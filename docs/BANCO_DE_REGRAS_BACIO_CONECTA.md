@@ -179,3 +179,7 @@ Versão inicial: 31/10/2026 · Repositório: `marinapereira-coder/Cold-Space`
 Toda regra nova aprovada entra aqui com data, alcance e teste correspondente. Se existir conflito com regra anterior, obter autorização para a substituição e registrar a alteração. **Nenhuma regra anterior é descartada apenas porque uma solicitação nova não a menciona.**
 
 *Este arquivo documenta o contrato do produto e orienta testes. Não substitui autorização efetiva no servidor nem garante ausência absoluta de regressões.*
+
+
+## Tema oficial único — 06/12/2026
+- Por aprovação expressa, o tema editorial escuro da versão 236 é o único tema para todos os perfis, inclusive ADM, lojas e login. Esta decisão substitui exclusivamente as regras anteriores de escolha/preferência de tema. Remover alternador e ignorar preferências antigas; preservar navegação, permissões, dados e demais funcionalidades.
