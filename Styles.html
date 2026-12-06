@@ -1,5 +1,6 @@
 
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&display=swap');
 :root{
   --cream:#f8f5f0;
   --cream2:#eee4d8;
@@ -3992,4 +3993,74 @@ body.dark-mode .app-shell #noticeList .announcement h4{font-size:13px}
 @media(max-width:760px){
   .app-shell .sidebar .nav-btn,.app-shell .sidebar .conecta-nav-fold-toggle{min-height:38px}
 }
+
+/* Tema editorial premium — exclusivamente modo escuro. */
+body.dark-mode{
+  --cream:#101112;--cream2:#171d28;--paper:#191c21;
+  --brown:#f3ede0;--brown2:#c5c0b6;--caramel:#c5a46a;--line:#41434a;
+  --conecta-ui-font:Inter,Arial,Helvetica,sans-serif;
+  --conecta-editorial-font:"Libre Baskerville",Georgia,"Times New Roman",serif;
+  font-family:var(--conecta-ui-font);
+}
+body.dark-mode .app-shell .main{background-color:var(--cream)}
+body.dark-mode .app-shell .sidebar,
+body.dark-mode .app-shell .topbar{background:#171d28;border-color:var(--line)}
+body.dark-mode .app-shell .brand h1,
+body.dark-mode .app-shell .content .page-title,
+body.dark-mode .app-shell #page-home .hero h2,
+body.dark-mode .app-shell .section-head h3,
+body.dark-mode .app-shell #page-home .section .section-head h3,
+body.dark-mode .app-shell #page-central .central-search-home .page-title,
+body.dark-mode .app-shell .bc-sched h2,
+body.dark-mode .app-shell .bc-sched h3,
+body.dark-mode .app-shell .campaign-card h4{
+  font-family:var(--conecta-editorial-font);color:var(--brown);font-weight:600;
+}
+body.dark-mode .app-shell #page-home .hero{background:linear-gradient(114deg,#242b39,#111215);border-color:var(--line)}
+body.dark-mode .app-shell .eyebrow,
+body.dark-mode .app-shell .menu-label,
+body.dark-mode .app-shell .brand small,
+body.dark-mode .app-shell .central-quick-card span{color:#c5a46a}
+body.dark-mode .app-shell .nav-btn,
+body.dark-mode .app-shell .conecta-nav-fold-toggle{color:#e3ded4}
+body.dark-mode .app-shell .nav-btn:hover,
+body.dark-mode .app-shell .conecta-nav-fold-toggle:hover,
+body.dark-mode .app-shell .conecta-nav-fold.is-open>.conecta-nav-fold-toggle{background:#292f39}
+body.dark-mode .app-shell .nav-btn.active,
+body.dark-mode .btn.primary,
+body.dark-mode .app-shell .store-activity-tab.active{background:#c5a46a;color:#101112;border-color:#c5a46a}
+body.dark-mode .btn.primary:hover{background:#e0c58e;color:#101112;border-color:#e0c58e}
+body.dark-mode .app-shell #homeSummary,
+body.dark-mode .app-shell #page-home .section,
+body.dark-mode .app-shell .kpi,
+body.dark-mode .app-shell .central-quick-card,
+body.dark-mode .app-shell .central-department-card,
+body.dark-mode .app-shell .central-info-panel,
+body.dark-mode .app-shell .central-governance-note,
+body.dark-mode .app-shell .central-approval-grid div,
+body.dark-mode .app-shell .campaign-dept-card,
+body.dark-mode .app-shell .table,
+body.dark-mode .app-shell .user-card,
+body.dark-mode .modal,body.dark-mode .modal-head,body.dark-mode .modal-body,body.dark-mode .modal-foot,
+body.dark-mode .detail-box,body.dark-mode .question{background:var(--paper);border-color:var(--line);color:var(--brown)}
+body.dark-mode .app-shell .kpi strong,
+body.dark-mode .app-shell #homeSummary .summary-number,
+body.dark-mode .app-shell #responseKpis .kpi strong{font-family:var(--conecta-editorial-font);color:#e0c58e;font-variant-numeric:lining-nums tabular-nums}
+body.dark-mode .app-shell .row.header,
+body.dark-mode .app-shell .central-card-icon,
+body.dark-mode .chat-list,
+body.dark-mode .bubble,
+body.dark-mode .chat-thread:hover,
+body.dark-mode .app-shell .notification-item.unread,
+body.dark-mode .notification-item:hover{background:#252b35;color:var(--brown)}
+body.dark-mode .bubble.me{background:#c5a46a;color:#101112}
+body.dark-mode input,body.dark-mode select,body.dark-mode textarea,
+body.dark-mode .field,body.dark-mode .select,body.dark-mode .textarea,
+body.dark-mode select option,body.dark-mode select optgroup{background-color:#20252d;color:var(--brown);border-color:var(--line)}
+body.dark-mode input::placeholder,body.dark-mode textarea::placeholder{color:#b9b6af}
+body.dark-mode .app-shell .subtitle,body.dark-mode .app-shell .section-head p,
+body.dark-mode .app-shell .muted,body.dark-mode .app-shell .helper,
+body.dark-mode .app-shell #page-home .hero p,
+body.dark-mode .app-shell #page-home .summary-text{color:#c5c0b6}
+
 </style>
