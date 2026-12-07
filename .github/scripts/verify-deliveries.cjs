@@ -226,12 +226,33 @@ ui.conectaEntregaPreencherLojas_();
 assert.ok(els.deliveryStoreFilter.innerHTML.includes('MOEMA'));
 assert.ok(!els.deliveryStoreFilter.innerHTML.includes('SHOP PATIO PAULISTA'),
   'Busca deve filtrar por código da loja');
+for(const query of ['LJ0006','LJ-0006','0006 Pátio Paulista','Paulista, 0006']) {
+ searchField.value=query;
+ ui.conectaEntregaPreencherLojas_();
+ assert.ok(els.deliveryStoreFilter.innerHTML.includes('SHOP PATIO PAULISTA'),
+   'Busca deve aceitar o código junto ao prefixo ou combinado ao nome: '+query);
+ assert.ok(!els.deliveryStoreFilter.innerHTML.includes('MOEMA'));
+}
+searchField.value='3106';
+ui.conectaEntregaPreencherLojas_();
+assert.ok(els.deliveryStoreFilter.innerHTML.includes('Nenhuma loja encontrada'));
+assert.ok(els.deliveryStoreCount.textContent.includes('0 de 2'));
+assert.ok(els.deliveryStoreFilter.disabled);
 searchField.value='';
+ui.APP_DATA=null;
+ui.DELIVERY_STORE_SCOPE=null;
+ui.conectaEntregaPreencherLojas_();
+ui.APP_DATA={stores:[{id:'6',codigo:'6',nome:'LJ 0006 - SHOP PATIO PAULISTA'}]};
+ui.conectaEntregaPreencherLojas_();
+assert.ok(els.deliveryStoreFilter.innerHTML.includes('SHOP PATIO PAULISTA'),
+ 'O seletor não pode congelar um bootstrap ainda vazio.');
 ui.renderConectaDeliveryCalendar_({month:'2026-11',status:'request_failed'});
 assert.ok(els.deliveryCalendarStatus.textContent.includes('Não foi possível consultar o servidor'));
 assert.ok(els.deliveryStoreFilter.innerHTML.includes('SHOP PATIO PAULISTA'),
   'Erro de comunicação não deve limpar a lista já autorizada');
+ui.DELIVERY_SELECTED_STORE='0006';
 ui.renderConectaDeliveryCalendar_({month:'2026-11',stores:[],status:'no_access'});
+assert.equal(ui.DELIVERY_SELECTED_STORE,'','A decisão no_access também deve limpar a seleção interna.');
 assert.ok(!els.deliveryStoreFilter.innerHTML.includes('SHOP PATIO PAULISTA'),
   'Resposta no_access autenticada deve remover as opções');
 assert.ok(els.deliveryCalendarStatus.textContent.includes('não possui lojas autorizadas'));

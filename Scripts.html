@@ -219,6 +219,8 @@ function startApp(data){
     APP_DATA=data||{};
     if(typeof DELIVERY_REQUEST_SEQ!=='undefined'){
       DELIVERY_REQUEST_SEQ++;DELIVERY_CALENDAR_CACHE={};DELIVERY_SELECTED_STORE='';DELIVERY_STORE_SCOPE=null;
+      var deliverySearch=document.getElementById('deliveryStoreSearch');
+      if(deliverySearch)deliverySearch.value='';
     }
     CURRENT_ROLE=String((APP_DATA.user||{}).role||'').toLowerCase();
     AUTH_MODE=APP_DATA.authMode||AUTH_MODE||'corporate';
@@ -2987,39 +2989,49 @@ function conectaEntregaLojasBootstrap_(){
     return {codigo:code,nome:String(store.nome||'Loja '+code)};
   }).filter(Boolean).sort(function(a,b){return a.codigo.localeCompare(b.codigo);});
 }
+function conectaEntregaTermosBusca_(raw){
+  return String(raw==null?'':raw).normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/\blj\s*[-.:]?\s*(?=\d)/g,' ')
+    .replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
+}
 function conectaEntregaPreencherLojas_(serverStores){
   var select=document.getElementById('deliveryStoreFilter');
   if(!select)return;
   if(Array.isArray(serverStores)){
     // Uma resposta autenticada do servidor sempre prevalece sobre a listagem da sessão.
     DELIVERY_STORE_SCOPE=serverStores;
-  }else if(!Array.isArray(DELIVERY_STORE_SCOPE)){
-    DELIVERY_STORE_SCOPE=conectaEntregaLojasBootstrap_();
   }
-  var stores=DELIVERY_STORE_SCOPE||[];
+  // Não congelar uma lista vazia antes de o bootstrap autenticado carregar.
+  var stores=Array.isArray(DELIVERY_STORE_SCOPE)?DELIVERY_STORE_SCOPE:conectaEntregaLojasBootstrap_();
   var search=document.getElementById('deliveryStoreSearch');
-  var query=String(search&&search.value||'').toLowerCase().normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'').trim();
+  var terms=conectaEntregaTermosBusca_(search&&search.value);
   var selected=DELIVERY_SELECTED_STORE||select.value||'';
+  if(!stores.some(function(store){return String(store.codigo)===selected;})){
+    selected='';DELIVERY_SELECTED_STORE='';
+  }
+  var matches=stores.filter(function(store){
+    var code=String(store.codigo||'');
+    var name=conectaEntregaTermosBusca_(store.nome).join(' ');
+    return terms.every(function(term){
+      if(/^\d+$/.test(term))return term.length<4?code.indexOf(term)>=0:code===term;
+      return name.indexOf(term)>=0;
+    });
+  });
   var visible=stores.filter(function(store){
-    var text=(String(store.codigo||'')+' '+String(store.nome||'')).toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-    return !query||text.indexOf(query)>=0||String(store.codigo||'')===selected;
+    return matches.indexOf(store)>=0||String(store.codigo)===selected;
   });
   select.innerHTML='<option value="">'+
-    (stores.length?'Selecione uma loja':'Nenhuma loja disponível')+'</option>'+
+    (!stores.length?'Nenhuma loja disponível':!matches.length?'Nenhuma loja encontrada':'Selecione uma loja')+'</option>'+
     visible.map(function(store){
       return '<option value="'+safe(store.codigo)+'">'+
         safe('LJ '+store.codigo+' — '+store.nome)+'</option>';
     }).join('');
-  if(stores.some(function(store){return String(store.codigo)===selected;})){
-    select.value=selected;
-  }
-  select.disabled=!stores.length;
+  select.value=selected;
+  select.disabled=!visible.length;
   var count=document.getElementById('deliveryStoreCount');
   if(count){
     count.textContent=stores.length?
-      visible.length+' de '+stores.length+' lojas disponíveis para este perfil.':
+      matches.length+' de '+stores.length+' lojas disponíveis para este perfil.':
       'Nenhuma loja disponível para este perfil.';
   }
 }
