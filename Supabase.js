@@ -1469,7 +1469,8 @@ function validateSheetCellAnswers_(answers,detail) {
  // preenchimento das confirmações da própria planilha, inclusive via API.
  if(!keys.length&&Number(meta.version||0)<5)return;
  if(keys.length>600)throw new Error('Número de células preenchidas excede o limite.');
- var allowed={},required={};
+ var allowed={},required={},partialAllowed={};
+ var campaignReceipt=String(detail.type||'').toLowerCase()==='campanha'&&Number(meta.version||0)>=5;
  sections.forEach(function(sec){
   var sheet=String(sec.sheet||''),index=(meta.sheets||[]).findIndex(function(t){return String(t.sheet)===sheet;});
   if(index<0)throw new Error('Aba de resposta não identificada.');
@@ -1480,6 +1481,11 @@ function validateSheetCellAnswers_(answers,detail) {
    if(['boolean','text','number'].indexOf(type)<0)return;
    var key='sheetcell_'+index+'_'+Number(sec.sourceRow)+'_'+Number(col);
    allowed[key]=type;
+   if(campaignReceipt&&type==='boolean'){
+    var header=(sec.sheetHeaders||[]).map(function(r){return String(r[Number(col)]||'').trim();}).filter(Boolean).slice(-2).join(' · ')
+     .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ');
+    if(/\b(?:insumos?\s+recebidos?|recebeu\s+(?:os\s+)?insumos?|recebimento\s+confirmado)\b/.test(header))partialAllowed[key]=true;
+   }
    if(rule.required===true)required[key]=true;
   });
  });
@@ -1489,7 +1495,7 @@ function validateSheetCellAnswers_(answers,detail) {
   if(typeof value!=='string'&&typeof value!=='number')throw new Error('Valor de resposta inválido.');
   value=String(value).trim();
   if(value.length>2000)throw new Error('O campo excede 2.000 caracteres.');
-  if(type==='boolean'&&value&&['Sim','Não','Recebimento errado / anotar observação','Não se aplica'].indexOf(value)<0)
+  if(type==='boolean'&&value&&['Sim','Não','Recebimento errado / anotar observação','Não se aplica'].indexOf(value)<0&&!(value==='Recebido parcial'&&partialAllowed[key]))
    throw new Error('Selecione uma opção válida de recebimento.');
   if(type==='number'&&value&&(!isFinite(Number(value))||Number(value)<0))throw new Error('Quantidade inválida.');
  });

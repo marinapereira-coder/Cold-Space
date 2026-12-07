@@ -1344,7 +1344,7 @@ function campaignSheetTableHtml(layout,opts){
        var hasAnswer=Object.prototype.hasOwnProperty.call(opts.answers||{},k);
        var submitted=hasAnswer?String(opts.answers[k]==null?'':opts.answers[k]).trim():'';
        var state=!submitted?'missing':submitted==='Sim'?'yes':
-         (submitted==='Não'||submitted.indexOf('Recebimento errado')===0)?'no':'other';
+         (submitted==='Não'||submitted.indexOf('Recebimento errado')===0)?'no':submitted==='Recebido parcial'?'partial':'other';
        return '<td class="bacio-review-cell bacio-review-'+state+
          '" title="Resposta enviada pela loja"><span class="bacio-review-value">'+
          safe(submitted||'Não informado')+'</span></td>';
@@ -1463,6 +1463,96 @@ function campaignSheetBindRails_(host){
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(size);
  });
 }
+// BR-069: cartões na própria resposta da campanha; chaves da planilha permanecem intactas.
+function campaignReceiptHeader_(text){
+ return /\b(?:insumos?\s+recebidos?|recebeu\s+(?:os\s+)?insumos?|recebimento\s+confirmado)\b/.test(
+  String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' '));
+}
+function campaignReceiptCardsData_(detail,meta){
+ if(!detail||String(detail.type||'').toLowerCase()!=='campanha'||Number(meta.version||0)<5)return [];
+ var sheets=meta.sheets||[],seen={},cards=[];
+ (meta.storeSections||[]).forEach(function(sec){
+  var layout={sheet:sec.sheet,headerRows:sec.sheetHeaders||[],hiddenColumns:sec.hiddenColumns||[]};
+  var index=sheets.findIndex(function(sheet){return String(sheet.sheet)===String(sec.sheet);});
+  if(index<0||!Number.isInteger(Number(sec.sourceRow))||Number(sec.sourceRow)<1)return;
+  var rowKey=index+'_'+Number(sec.sourceRow);
+  if(seen[rowKey])return;
+  seen[rowKey]=true;
+  var rules=campaignSheetRules_(meta,layout);
+  var fields=Object.keys(rules).map(function(col){
+   var j=Number(col),rule=rules[col]||{},label=campaignSheetColumnLabel_(layout,j);
+   return {id:'sheetcell_'+rowKey+'_'+j,label:label,type:rule.type,required:rule.required===true,
+    receipt:rule.type==='boolean'&&campaignReceiptHeader_(label)};
+  }).filter(function(f){return ['boolean','text','number'].indexOf(f.type)>=0;});
+  var reference=(sec.rowCells||[]).map(function(v,j){
+   return {label:campaignSheetColumnLabel_(layout,j),value:v,visible:j>0&&(!rules[j]||!['boolean','text','number'].includes(rules[j].type))&&
+    !(layout.hiddenColumns||[]).includes(j)&&!/^(loja|centro de custo)$/i.test(campaignSheetColumnLabel_(layout,j).trim())};
+  }).filter(function(f){return f.visible&&String(f.value==null?'':f.value).trim();});
+  cards.push({section:sec,fields:fields,reference:reference});
+ });
+ return cards.some(function(card){return card.fields.some(function(f){return f.receipt;});})?cards:[];
+}
+function selectCampaignReceipt_(button){
+ var group=button.closest('fieldset'),value=button.getAttribute('data-receipt-value');
+ var input=group.querySelector('.answer-input');input.value=value;
+ group.querySelectorAll('button[data-receipt-value]').forEach(function(b){
+  b.setAttribute('aria-pressed',b===button?'true':'false');
+ });
+}
+function campaignReceiptFieldHtml_(f,answers,locked){
+ var current=String(answers[f.id]==null?'':answers[f.id]);
+ if(f.receipt){
+  var opts=[['Sim','Recebido'],['Recebido parcial','Recebido parcial'],['Não','Não recebido'],['Não se aplica','Não se aplica']];
+  if(current==='Recebimento errado / anotar observação')opts.push([current,current]);
+  var selected=opts.find(function(o){return o[0]===current;});
+  if(locked)return '<div class="bacio-receipt-field"><strong>'+safe(f.label)+'</strong><span>'+
+   safe(selected?selected[1]:'Não informado')+'</span></div>';
+  return '<fieldset class="bacio-receipt-field"><legend>'+safe(f.label)+(f.required?' *':'')+'</legend>'+
+   '<input type="hidden" class="answer-input" data-key="'+safe(f.id)+'" value="'+safe(current)+'"'+
+    (f.required?' data-required="1"':'')+'><div class="bacio-receipt-options">'+
+    opts.map(function(o){return '<button type="button" class="btn" aria-pressed="'+(o[0]===current)+
+     '" data-receipt-value="'+safe(o[0])+'" onclick="selectCampaignReceipt_(this)">'+safe(o[1])+'</button>';}).join('')+'</div></fieldset>';
+ }
+ if(locked)return '<div class="bacio-receipt-field"><strong>'+safe(f.label)+'</strong><span>'+safe(current||'Não informado')+'</span></div>';
+ var attrs=' class="answer-input '+(f.type==='text'?'textarea':'field')+'" data-key="'+safe(f.id)+'"'+
+    (f.required?' data-required="1"':'');
+ var control=f.type==='text'?'<textarea rows="2" maxlength="2000"'+attrs+'>'+safe(current)+'</textarea>':
+  f.type==='number'?'<input type="number" min="0" step="any"'+attrs+' value="'+safe(current)+'">':
+  '<select'+attrs+'><option value="">Selecione</option>'+
+   ['Sim','Não','Recebimento errado / anotar observação','Não se aplica'].map(function(value){
+    return '<option'+(value===current?' selected':'')+'>'+safe(value)+'</option>';
+   }).join('')+'</select>';
+ return '<label class="bacio-receipt-field"><strong>'+safe(f.label)+(f.required?' *':'')+'</strong>'+control+'</label>';
+}
+function campaignReceiptFormHtml_(detail,cards,previousAnswers,response,locked){
+ var titles=cards.map(function(card){
+  var sec=card.section||{};
+  return String(sec.product||sec.sheet||'Insumos');
+ });
+ return '<div id="storeResponseForm" class="bacio-receipt-form"><h3>Conferência de insumos</h3>'+
+  '<p class="helper">'+(locked?'Consulte a conferência registrada para sua loja.':'Confirme o que sua loja recebeu. As informações da planilha são só para consulta.')+'</p>'+
+  (response&&!locked?'<div class="response-status-note ajuste_necessario"><strong>Aguardando correção</strong><p>'+
+    safe(response.feedback||'Revise a conferência e reenvie.')+'</p></div>':'')+
+  cards.map(function(card,i){
+   var sec=card.section;
+   var reference=card.reference.slice();
+   if(sec.sentQuantity!=null&&String(sec.sentQuantity).trim()){
+    reference.unshift({label:'Quantidade de referência',value:String(sec.sentQuantity)+(sec.unit?' '+sec.unit:'')});
+   }
+   if(sec.code)reference.unshift({label:'Código',value:sec.code});
+   return '<section class="bacio-receipt-card"><h4>'+safe(titles[i])+'</h4>'+
+    (reference.length?'<dl class="bacio-receipt-reference">'+reference.map(function(f){
+     return '<div><dt>'+safe(f.label)+'</dt><dd>'+safe(f.value)+'</dd></div>';
+    }).join('')+'</dl>':'')+
+    card.fields.map(function(f){return campaignReceiptFieldHtml_(f,previousAnswers,locked);}).join('')+'</section>';
+  }).join('')+
+  (locked?'<div class="response-status-note aprovada">Resposta registrada em '+safe(formatDateTime(response.createdAt))+
+    '. Para corrigir, aguarde a liberação da gestão.</div><p><strong>Observações gerais:</strong> '+safe(response.observacao||'—')+'</p>':
+    '<label class="label" for="storeResponseObs">Observações gerais (opcional)</label>'+
+    '<textarea id="storeResponseObs" class="textarea">'+safe(response&&response.observacao||'')+'</textarea>'+
+    '<button class="btn primary" type="button" onclick="submitStoreResponse(\''+safeJs(detail.id)+'\')">'+
+    (response?'Enviar correção':'Enviar conferência')+'</button>')+'</div>';
+}
 function renderCampaignSpreadsheet(meta,host){
  if(!host)return;
  var layouts=campaignSpreadsheetLayouts(meta);
@@ -1473,6 +1563,8 @@ function renderCampaignSpreadsheet(meta,host){
  var responseStatus=String(response&&response.status||'').toLowerCase();
  var locked=!!(response&&['ajuste_necessario','reprovada'].indexOf(responseStatus)<0);
  var previousAnswers=(response&&response.answers)||{};
+ var receiptCards=isInlineStore?campaignReceiptCardsData_(storeDetail,meta):[];
+ if(receiptCards.length){host.innerHTML=campaignReceiptFormHtml_(storeDetail,receiptCards,previousAnswers,response,locked);return;}
  if(!layouts.length){host.innerHTML='<div class="helper">Este modelo não possui dados de grade importados.</div>';return;}
  var directory=campaignSheetStoreDirectory_(meta,layouts),filters={store:'',regional:'',consultor:''};
  var allCodes=Object.keys(directory).sort(function(a,b){return Number(a)-Number(b);});

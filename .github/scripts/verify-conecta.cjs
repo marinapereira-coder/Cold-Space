@@ -1106,3 +1106,42 @@ assert.ok(/<body\s+class="dark-mode">/.test(index),'Tema escuro desde a primeira
 assert.ok(!index.includes('id="themeToggle"'),'Não oferecer alternador de tema');
 assert.ok(scripts.includes("document.body.classList.add('dark-mode')"),'Tema único em todos os perfis');
 assert.ok(!scripts.includes("localStorage.getItem('bacio-theme')"),'Ignorar preferência antiga');
+
+
+// BR-069: apresentação apenas no formulário de loja, sem criar modalidade.
+const rcCtx=vm.createContext({safe:value=>String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),safeJs:String,formatDateTime:String});
+const rcStart=scripts.indexOf('function campaignReceiptHeader_(');
+const rcEnd=scripts.indexOf('function renderCampaignSpreadsheet(',rcStart);
+assert.ok(rcStart>0&&rcEnd>rcStart&&rules.includes('BR-069'));
+const rcRulesStart=scripts.indexOf('function campaignSheetInferEditable_(');
+const rcRulesEnd=scripts.indexOf('function campaignSheetEditorHtml_(',rcRulesStart);
+vm.runInContext(scripts.slice(rcRulesStart,rcRulesEnd)+scripts.slice(rcStart,rcEnd),rcCtx);
+assert.ok(scripts.includes('var receiptCards=isInlineStore?campaignReceiptCardsData_'));
+const rcMeta={...serverMeta,version:5};
+const rcDetail={id:'teste',type:'campanha',importMeta:rcMeta};
+const cards=rcCtx.campaignReceiptCardsData_(rcDetail,rcMeta);
+assert.equal(cards.length,1);
+assert.equal(cards[0].fields.find(f=>f.receipt).id,'sheetcell_0_4_3');
+assert.equal(cards[0].fields.find(f=>f.id==='sheetcell_0_4_2').receipt,false);
+assert.equal(rcCtx.campaignReceiptCardsData_({type:'demanda'},rcMeta).length,0);
+assert.equal(rcCtx.campaignReceiptCardsData_(rcDetail,{...rcMeta,version:4}).length,0);
+assert.equal(rcCtx.campaignReceiptCardsData_(rcDetail,{...rcMeta,editableColumns:{'Para loja pedir - LCP':{2:{type:'boolean'}}}}).length,0);
+const rcPartial={...valid,sheetcell_0_4_3:'Recebido parcial'};
+const editableReceipt=rcCtx.campaignReceiptFormHtml_(rcDetail,cards,rcPartial,null,false);
+assert.match(editableReceipt,/aria-pressed="true" data-receipt-value="Recebido parcial"/);
+assert.match(editableReceipt,/data-key="sheetcell_0_4_4"/);
+assert.doesNotMatch(editableReceipt,/data-key="sheetcell_0_4_1"/);
+const submittedReceipt=rcCtx.campaignReceiptFormHtml_(rcDetail,cards,rcPartial,{createdAt:'2026-12-06',observacao:'Recebimento parcial já enviado'},true);
+assert.match(submittedReceipt,/Recebido parcial/);
+assert.doesNotMatch(submittedReceipt,/submitStoreResponse|data-receipt-value/);
+let mockValue='';
+const mockButton={getAttribute:()=> 'Não',setAttribute:(k,v)=>assert.equal(v,'true')};
+const otherButton={setAttribute:(k,v)=>assert.equal(v,'false')};
+mockButton.closest=()=>({querySelector:()=>({set value(v){mockValue=v;}}),querySelectorAll:()=>[mockButton,otherButton]});
+rcCtx.selectCampaignReceipt_(mockButton);
+assert.equal(mockValue,'Não');
+assert.doesNotThrow(()=>validationCtx.validateSheetCellAnswers_(rcPartial,rcDetail));
+assert.throws(()=>validationCtx.validateSheetCellAnswers_(rcPartial,{...rcDetail,type:'demanda'}),/opção válida/);
+assert.throws(()=>validationCtx.validateSheetCellAnswers_({...rcPartial,sheetcell_0_4_2:'Recebido parcial'},rcDetail),/opção válida/);
+assert.throws(()=>validationCtx.validateSheetCellAnswers_({...rcPartial,sheetcell_0_5_3:'Recebido parcial'},rcDetail),/não está autorizada/);
+console.log('Conferência de insumos em campanha: OK.');

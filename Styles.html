@@ -4074,4 +4074,18 @@ body.dark-mode .app-shell .report-eval-header{background:#242b36;color:#f3ede0}
 body.dark-mode .app-shell .report-demand-card span,body.dark-mode .app-shell .report-demand-card small,body.dark-mode .app-shell .report-info-item span,body.dark-mode .app-shell .report-mini-stats span,body.dark-mode .app-shell .report-eval-row small,body.dark-mode .app-shell .report-progress p,body.dark-mode .app-shell .report-test-label{color:#c5c0b6}
 body.dark-mode .app-shell .report-mini-stats strong{color:#e0c58e}
 body.dark-mode .app-shell .report-detail-head h3,body.dark-mode .app-shell .report-section-heading h4{font-family:var(--conecta-editorial-font);color:#f3ede0}
+
+/* BR-069: escopo da resposta da loja à campanha de insumos. */
+.bacio-receipt-form{display:grid;gap:12px}
+.bacio-receipt-form h3,.bacio-receipt-form h4,.bacio-receipt-form p{margin:0}
+.bacio-receipt-card{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px}
+.bacio-receipt-reference{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:0}
+.bacio-receipt-reference dt{font-size:.8rem;opacity:.8}
+.bacio-receipt-reference dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.bacio-receipt-field{display:grid;gap:6px;border:0;padding:0;margin:0;min-width:0}
+.bacio-receipt-field legend{padding:0 0 6px;font-weight:600}
+.bacio-receipt-options{display:flex;flex-wrap:wrap;gap:8px}
+.bacio-receipt-options button[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:2px;font-weight:700}
+.bacio-receipt-form>.btn{justify-self:start}
+.bacio-review-partial .bacio-review-value{font-weight:700}
 </style>

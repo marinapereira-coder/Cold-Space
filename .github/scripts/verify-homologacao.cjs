@@ -196,3 +196,107 @@ assert.ok(storeIndex.includes('<option value="ajuste_necessario">Ajuste necessá
  storeIndex.includes('<option value="aguardando_analise">Aguardando análise</option>'),
  'Filtro de status aceita revisão e análise');
 console.log('OK — Ajuste necessário aparece no status, reenvio aguarda análise e demais perfis preservados.');
+
+// BR-069 — fluxo integrado da loja fictícia; APIs externas são dublês e nunca há envio real.
+{
+const a=assert;
+const block=(file,from,to)=>{
+ const start=file.indexOf('function '+from);
+ const end=to?file.indexOf('function '+to,start+1):file.indexOf('\nfunction ',start+1);
+ a.ok(start>=0&&end>start,'Trecho necessário ao teste: '+from);
+ return file.slice(start,end);
+};
+const receiptSource=[
+ block(scripts,'storeCodeFromText','campaignSheetEditorHtml_'),
+ block(scripts,'parseMultiSheetCampaign','campaignSpreadsheetLayouts'),
+ block(scripts,'campaignReceiptHeader_','renderCampaignSpreadsheet'),
+ block(scripts,'campaignSpreadsheetLayouts','campaignSheetCode_'),
+ block(scripts,'responseSubmittedSheetHtml_','responseEvaluationEvidenceHtml_'),
+ block(scripts,'submitStoreResponse'),
+ block(features,'conectaTestSheetSectionsV2_','getResponsesWorkspace'),
+ block(features,'responseSheetPreviewV2_','buildResponsesWorkspaceV2_'),
+ block(backend,'validateSheetCellAnswers_','submitDemandResponse'),
+ ...['demandaVisivelNoEscopo_','getTargetStoreIds_','latestResponsesByStore_','isConectaTestStoreId_',
+    'isConectaTestDemand_','assertStoreResponseResubmissionAllowed_'].map(n=>block(backend,n))
+].join('\n');
+const fixture=[['Loja','Insumos recebidos?','Observações'],['LJ 9999 - MARCADOR FICTÍCIO','','']];
+const testId='TESTE_CONECTA', responses=[], notices=[];
+const demand={id:'campaign-fixture',tipo:'campanha',model_source:'spreadsheet',loja_ids:[testId],status:'active'};
+const normalizeHeader=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const db=(url,method,payload)=>{
+ if(url.includes('bacio_demandas')&&method==='get')return [demand];
+ if(url.includes('bacio_demanda_respostas')&&method==='get')return responses.slice().reverse();
+ if(url.includes('bacio_demanda_respostas')&&method==='post'){const r={...payload,id:'r'+(responses.length+1)};responses.push(r);return [r];}
+ throw Error('Unexpected mocked DB: '+method+' '+url);
+};
+const c=vm.createContext({console,normalizeHeader,FileReader:class{readAsArrayBuffer(_){this.onload({target:{result:new ArrayBuffer(0)}})}},XLSX:{read:()=>({SheetNames:['Kit teste'],Sheets:{'Kit teste':{}}}),utils:{sheet_to_json:()=>fixture}},safe:String,safeJs:String,formatDateTime:String,table_:(_,fallback)=>fallback,normalizeObjectArray_:v=>v||[],normalizeJsonObject_:v=>v||{},normalizeArray_:v=>v||[],isDirectInternalDemand_:()=>false,formatDeadline_:()=>'',timelineInfo_:()=>({}),getResponseCorrectionFeedback_:()=> 'Revisar quantidade',notifyManagementV2_:(...args)=>notices.push(args),storeLabelByIdV2_:String,supabaseRequest_:db,getVisibleStores_:u=>[{id:u.loja_id,nome:u.loja_id,codigo:u.loja_id}],getStoreAuthContext_:t=>({user:{loja_id:t},email:'fixture@example.invalid'})});
+vm.runInContext(receiptSource,c);
+c.parseMultiSheetCampaign({name:'campanha-teste.xlsx'},m=>demand.import_meta=m,e=>{throw e});
+a.deepEqual(Object.keys(demand.import_meta.perStore),['9999']);
+const ctx={user:{loja_id:testId}};let detail=c.getDemandDetailForStoreV2_(ctx,demand.id);
+a.equal(detail.importMeta.storeSections[0].sourceRow,90000);
+a.deepEqual(Array.from(detail.importMeta.storeSections[0].rowCells),['LOJA TESTE - HOMOLOGAÇÃO','','']);
+a.throws(()=>c.getDemandDetailForStoreV2_({user:{loja_id:'0001'}},demand.id),/não está disponível/);
+let cards=c.campaignReceiptCardsData_(detail,detail.importMeta);
+a.equal(cards.length,1);
+const key=cards[0].fields.find(f=>f.receipt).id;
+a.equal(key,'sheetcell_0_90000_1');
+a.match(c.campaignReceiptFormHtml_(detail,cards,{},null,false),/Enviar conferência/);
+a.throws(()=>c.submitStoreDemandResponse(testId,{demandaId:demand.id,answers:{sheetcell_0_2_1:'Sim'}}),/não está autorizada/);
+a.throws(()=>c.submitStoreDemandResponse(testId,{demandaId:demand.id,answers:{}}),/confirmação destacadas/);
+const ans={[key]:'Recebido parcial'};
+
+ // UI → ponte Apps Script → backend simulado. O ADM deve exibir o dado persistido.
+ const node={dataset:{key},value:'',getAttribute:()=> '1'};
+ let toast='', refreshes=0;
+ c.window={BACIO_CURRENT_DETAIL:detail};
+ c.document={
+  querySelectorAll:selector=>selector.endsWith('.answer-input')?[node]:[],
+  getElementById:id=>id==='storeResponseObs'?{value:'Conferência de homologação'}:{}
+ };
+ c.APP_DATA={user:{lojaId:testId}};
+ c.AUTH_MODE='store';
+ c.STORE_ACCESS_TOKEN=testId;
+ c.collectMultipleAnswers_=()=>[];
+ c.showToast=s=>{toast=s;};
+ c.closeModal=()=>{};
+ c.refreshBootstrap=()=>{refreshes++;};
+ c.serverError=e=>{throw e;};
+ c.google={script:{run:{withSuccessHandler(ok){return {withFailureHandler(){return {
+  submitStoreDemandResponse(token,input){ok(c.submitStoreDemandResponse(token,input));}
+ };}};}}}};
+ c.submitStoreResponse(demand.id);
+ a.match(toast,/obrigatórias/);
+ a.equal(responses.length,0);
+ const partialOption={
+  getAttribute:()=> 'Recebido parcial',
+  setAttribute:(name,value)=>{a.equal(name,'aria-pressed');a.equal(value,'true');},
+  closest:()=>({querySelector:()=>node,querySelectorAll:()=>[partialOption]})
+ };
+ c.selectCampaignReceipt_(partialOption);
+ c.submitStoreResponse(demand.id);
+ a.equal(refreshes,1);
+ a.match(toast,/Resposta enviada/);
+ a.equal(responses.at(-1).observacao,'Conferência de homologação');
+ c.CURRENT_ROLE='admin';
+ const adminPreview=c.responseSubmittedSheetHtml_({
+  submittedSheet:c.responseSheetPreviewV2_(demand,{id:testId}),
+  answers:responses.at(-1).resposta_json
+ });
+ a.match(adminPreview,/bacio-review-partial[^>]*>[\s\S]*?Recebido parcial/);
+ a.doesNotMatch(adminPreview,/data-receipt-value|MARCADOR FICTÍCIO/);
+
+detail=c.getDemandDetailForStoreV2_(ctx,demand.id);
+a.equal(detail.myResponse.answers[key],'Recebido parcial');
+a.equal(c.responseSheetPreviewV2_(demand,{id:testId}).storeSections[0].sourceRow,90000);
+a.equal(notices.length,1);
+a.match(c.campaignReceiptFormHtml_(detail,cards,ans,detail.myResponse,true),/Recebido parcial/);
+a.doesNotMatch(c.campaignReceiptFormHtml_(detail,cards,ans,detail.myResponse,true),/Enviar conferência|Enviar correção/);
+a.throws(()=>c.submitStoreDemandResponse(testId,{demandaId:demand.id,answers:ans}),/gestão solicitar correção/);
+responses[0].status='ajuste_necessario';
+detail=c.getDemandDetailForStoreV2_(ctx,demand.id);
+a.match(c.campaignReceiptFormHtml_(detail,cards,ans,detail.myResponse,false),/Enviar correção/);
+c.submitStoreDemandResponse(testId,{demandaId:demand.id,answers:{[key]:'Sim'}});
+a.equal(c.getDemandDetailForStoreV2_(ctx,demand.id).myResponse.answers[key],'Sim');
+console.log('PASS: XLSX extraction fixture → virtual row → scoped store response → mocked persistence → ADM preview keys → correction and resubmission; no real DB or notifications');
+}
