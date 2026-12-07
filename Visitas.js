@@ -37,7 +37,7 @@ function getConectaVisitas(year) {
   visitasRequire_();
   year=String(year||'');
   if (!/^20\d{2}$/.test(year)) throw new Error('Selecione um ano válido.');
-  return { checklist:VISITAS_CHECKLIST_, visits:visitasDb_('?select=id,payload,revision,updated_at&visit_year=eq.'+year+'&order=visit_date.asc,id.asc&limit=501','get').map(function(r){return {id:r.id,data:r.payload,revision:r.revision,updatedAt:r.updated_at};}) };
+  return { checklist:VISITAS_CHECKLIST_, visits:visitasDb_('?select=id,payload,revision,updated_at&visit_year=eq.'+year+'&order=visit_date.asc.nullslast,id.asc&limit=501','get').map(function(r){return {id:r.id,data:r.payload,revision:r.revision,updatedAt:r.updated_at};}) };
 }
 function visitasText_(value,max,required) {
   if (value!=null && typeof value!=='string') throw new Error('Dados de visita inválidos.');
@@ -61,6 +61,9 @@ function visitasPayload_(form) {
   var code=visitasText_(form.storeCode,4,true);
   if (!/^\d{4}$/.test(code)) throw new Error('Informe os quatro dígitos do código da loja.');
   var status=visitasEnum_(form.status,['sugerida','confirmada','realizada','cancelada']);
+  var date=visitasDate_(form.date,status==='confirmada'||status==='realizada');
+  var year=date?date.slice(0,4):visitasText_(form.year,4,true);
+  if (!/^20\d{2}$/.test(year)) throw new Error('Selecione o ano da visita.');
   var marks={};
   VISITAS_CHECKLIST_.forEach(function(row){
     marks[row[0]]=visitasEnum_((form.checklist||{})[row[0]]||'nao_verificado',['nao_verificado','ok','ajuste','nao_se_aplica']);
@@ -75,7 +78,7 @@ function visitasPayload_(form) {
   });
   if (status==='realizada' && Object.keys(marks).some(function(k){return marks[k]==='nao_verificado';})) throw new Error('Complete o checklist antes de marcar a visita como realizada.');
   if (status==='realizada' && Object.keys(marks).some(function(k){return marks[k]==='ajuste';}) && !actions.length) throw new Error('Registre ações com responsável e prazo para os ajustes encontrados.');
-  return { storeCode:code, storeName:visitasText_(form.storeName,140,true), date:visitasDate_(form.date,true),
+  return { storeCode:code, storeName:visitasText_(form.storeName,140,true), date:date,year:year,
     owner:visitasText_(form.owner,100,true), priority:visitasEnum_(form.priority,['critica','alta','moderada','baixa','estrategica','a_definir']),
     status:status, focus:visitasText_(form.focus,500,false), checklist:marks,
     diagnosis:visitasText_(form.diagnosis,1200,false), training:visitasText_(form.training,1200,false),
@@ -84,7 +87,7 @@ function visitasPayload_(form) {
 function saveConectaVisita(id,revision,form) {
   var actor=visitasRequire_();
   var data=visitasPayload_(form);
-  var row={payload:data,visit_date:data.date,updated_by:actor.email,updated_at:new Date().toISOString()};
+  var row={payload:data,visit_date:data.date||null,visit_year:Number(data.year),updated_by:actor.email,updated_at:new Date().toISOString()};
   var result;
   if (id==null && revision==null) {
     row.created_by=actor.email;
@@ -104,12 +107,12 @@ function importConectaVisitas(forms) {
   var seen={}, rows=[];
   forms.forEach(function(raw){
     if (!raw || typeof raw!=='object') throw new Error('Linha de escala inválida.');
-    var data=visitasPayload_({storeCode:raw.storeCode,storeName:raw.storeName,date:raw.date,owner:raw.owner,
+    var data=visitasPayload_({storeCode:raw.storeCode,storeName:raw.storeName,date:raw.date,year:raw.year,owner:raw.owner,
       priority:raw.priority,status:'sugerida',focus:raw.focus});
-    var key=data.date+':'+data.storeCode;
-    if(seen[key])throw new Error('Há lojas repetidas na mesma data. Revise a planilha.');
+    var key=(data.date||data.year+':sem-data')+':'+data.storeCode;
+    if(seen[key])throw new Error('Há lojas repetidas na mesma data ou no mesmo ano sem data. Revise a planilha.');
     seen[key]=true;
-    rows.push({payload:data,visit_date:data.date,import_key:key,created_by:actor.email,updated_by:actor.email});
+    rows.push({payload:data,visit_date:data.date||null,visit_year:Number(data.year),import_key:key,created_by:actor.email,updated_by:actor.email});
   });
   var result;
   try{

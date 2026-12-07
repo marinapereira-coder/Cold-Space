@@ -70,6 +70,7 @@ function visitasLoad_(){
     if(current())visitasById_('visitasMessage').textContent=e.message||'Não foi possível carregar a escala.';
   }).getConectaVisitas(selectedYear);
 }
+function visitasDateLabel_(date){return date?date.split('-').reverse().join('/'):'Data a definir';}
 function visitasRenderList_(){
   var root=visitasById_('visitasList');root.replaceChildren();
   var query=visitasById_('visitasSearch').value.trim().toLowerCase().replace(/^lj\s*/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -84,7 +85,7 @@ function visitasRenderList_(){
     var card=visitasEl_('article',root,null,'task');
     var main=visitasEl_('div',card);
     visitasEl_('h4',main,'LJ '+v.storeCode+' · '+v.storeName);
-    visitasEl_('p',main,v.date.split('-').reverse().join('/')+' · '+v.owner+' · '+visitasPriority_[v.priority]+' · '+visitasStatus_[v.status]);
+    visitasEl_('p',main,visitasDateLabel_(v.date)+' · '+v.owner+' · '+visitasPriority_[v.priority]+' · '+visitasStatus_[v.status]);
     if(v.focus)visitasEl_('p',main,v.focus);
     var open=(v.actions||[]).filter(function(a){return a.status!=='concluida';}).length;
     if(open)visitasEl_('p',main,open+(open===1?' ação pendente':' ações pendentes'));
@@ -102,7 +103,7 @@ function visitasEdit_(row){
   var inputs={
     storeCode:visitasField_(fields,'Código da loja (4 dígitos)',v.storeCode,'text',null,4,true),
     storeName:visitasField_(fields,'Nome da loja',v.storeName,'text',null,140,true),
-    date:visitasField_(fields,'Data da visita',v.date,'date',null,0,true),
+    date:visitasField_(fields,'Data da visita (pode ficar a definir)',v.date,'date'),
     owner:visitasField_(fields,'Responsável pela visita',v.owner,'text',null,100,true),
     priority:visitasField_(fields,'Criticidade',v.priority||'a_definir',null,visitasPriority_),
     status:visitasField_(fields,'Situação da visita',v.status||'sugerida',null,visitasStatus_),
@@ -148,12 +149,12 @@ function visitasEdit_(row){
   f.onsubmit=function(event){
     event.preventDefault();
     if(!visitasAllowed_||save.disabled)return;
-    var payload=extract(inputs);payload.checklist=extract(checks);payload.actions=actions.map(extract);
+    var payload=extract(inputs);payload.year=v.year||visitasById_('visitasYear').value;payload.checklist=extract(checks);payload.actions=actions.map(extract);
     var epoch=visitasEpoch_;
     save.disabled=true;msg.textContent='Salvando…';
     google.script.run.withSuccessHandler(function(){
       if(epoch!==visitasEpoch_||!visitasAllowed_||!f.isConnected)return;
-      visitasById_('visitasYear').value=payload.date.slice(0,4);visitasLoad_();showToast('Visita salva.');
+      visitasById_('visitasYear').value=(payload.date?payload.date.slice(0,4):payload.year);visitasLoad_();showToast('Visita salva.');
     }).withFailureHandler(function(e){
       if(epoch===visitasEpoch_&&f.isConnected){save.disabled=false;msg.textContent=e.message||'Não foi possível salvar.';}
     }).saveConectaVisita(row?row.id:null,row?row.revision:null,payload);
@@ -166,14 +167,14 @@ function visitasImport_(){
   var box=visitasEl_('section',base,null,'visitas-panel');
   visitasEl_('h3',box,'Importar sugestões de visitas');
   visitasEl_('p',box,'Cole as linhas da escala preparada ou as seis colunas abaixo, separadas por tabulação. Nenhuma loja será notificada.');
-  var input=visitasField_(box,'Data (AAAA-MM-DD), Código, Loja, Responsável, Criticidade e Foco',null,'textarea',null,60000);
+  var input=visitasField_(box,'Data (AAAA-MM-DD) ou ano (AAAA) se não definida, Código, Loja, Responsável, Criticidade e Foco',null,'textarea',null,60000);
   var preview=visitasEl_('div',box), rows=[], epoch=visitasEpoch_;
   var commit=visitasBtn_(box,'Importar como sugeridas',function(){
     if(!rows.length||!visitasAllowed_||commit.disabled)return;
     commit.disabled=true;input.disabled=true;
     google.script.run.withSuccessHandler(function(out){
       if(epoch!==visitasEpoch_||!box.isConnected)return;
-      visitasById_('visitasYear').value=rows[0].date.slice(0,4);visitasLoad_();
+      visitasById_('visitasYear').value=rows[0].year;visitasLoad_();
       showToast(out.created+' importadas · '+out.skipped+' já importadas.');
     }).withFailureHandler(function(e){
       if(epoch===visitasEpoch_&&box.isConnected){visitasEl_('p',preview,e.message);commit.disabled=false;input.disabled=false;}
@@ -186,15 +187,15 @@ function visitasImport_(){
     try {
       rows=input.value.trim().split(/\r?\n/).filter(function(row){return row.trim();}).map(function(line,i){
         var cols=line.split('\t').map(function(c){return c.trim();});
-        var date=cols[0],code=cols[1],name=cols[2],owner=cols[3],pri=String(cols[4]||'').toLowerCase();
+        var when=cols[0],date=/^20\d{2}$/.test(when)?'':when,year=when.slice(0,4),code=cols[1],name=cols[2],owner=cols[3],pri=String(cols[4]||'').toLowerCase();
         var priority=Object.keys(visitasPriority_).find(function(k){return visitasPriority_[k].toLowerCase()===pri||k===pri;})||'a_definir';
-        if(cols.length<5||cols.length>6||!/^20\d{2}-\d{2}-\d{2}$/.test(date)||!/^\d{4}$/.test(code||'')||!name||!owner)throw new Error('Confira a data, o código da loja e o responsável na linha '+(i+1)+'.');
-        return {date:date,storeCode:code,storeName:name,owner:owner,priority:priority,focus:cols[5]||''};
+        if(cols.length<5||cols.length>6||!/^20\d{2}(?:-\d{2}-\d{2})?$/.test(when)||!/^\d{4}$/.test(code||'')||!name||!owner)throw new Error('Confira a data, o código da loja e o responsável na linha '+(i+1)+'.');
+        return {date:date,year:year,storeCode:code,storeName:name,owner:owner,priority:priority,focus:cols[5]||''};
       });
       if(!rows.length||rows.length>100)throw new Error('Cole até 100 sugestões por vez.');
       visitasEl_('p',preview,rows.length+' sugestões para revisar:');
       var list=visitasEl_('ul',preview);
-      rows.forEach(function(r){visitasEl_('li',list,r.date.split('-').reverse().join('/')+' · LJ '+r.storeCode+' '+r.storeName+' · '+r.owner);});
+      rows.forEach(function(r){visitasEl_('li',list,visitasDateLabel_(r.date)+' · LJ '+r.storeCode+' '+r.storeName+' · '+r.owner);});
       commit.disabled=false;
     }catch(e){rows=[];visitasEl_('p',preview,e.message);}
   });

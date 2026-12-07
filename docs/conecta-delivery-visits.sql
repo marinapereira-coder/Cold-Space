@@ -2,8 +2,9 @@
 begin;
 create table public.conecta_delivery_visits (
   id uuid primary key default gen_random_uuid(),
-  visit_date date not null,
-  visit_year integer generated always as (extract(year from visit_date)::integer) stored,
+  visit_date date,
+  visit_year integer not null check (visit_year between 2000 and 2099),
+  check (visit_date is null or extract(year from visit_date) = visit_year),
   payload jsonb not null check (jsonb_typeof(payload) = 'object'),
   import_key text unique,
   revision integer not null default 1 check (revision > 0),
