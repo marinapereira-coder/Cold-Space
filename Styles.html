@@ -4259,4 +4259,56 @@ body:not(.dark-mode) #page-visitas .visitas-grid-cell.is-outside{background:#f8f
   .app-shell .topbar .conecta-theme-switch button{min-width:33px;padding-inline:5px;min-height:32px}
   .app-shell .topbar .conecta-theme-switch button span{display:none}
 }
+
+/* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
+body:not(.dark-mode){
+  --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
+  --brown:#4f2b1f;--brown2:#68493e;--caramel:#80513a;--line:#ddcfc4;
+}
+body:not(.dark-mode) .app-shell .sidebar{
+  background:#4f2b1f;color:#fff8f0;border-color:#4f2b1f;
+}
+body:not(.dark-mode) .app-shell .sidebar :is(.brand h1,.nav-btn,.conecta-nav-fold-toggle,.user-card strong){
+  color:#fff8f0;
+}
+body:not(.dark-mode) .app-shell .sidebar :is(.brand small,.menu-label,.user-card span){
+  color:#f1d2bb;
+}
+body:not(.dark-mode) .app-shell .sidebar :is(.nav-btn.active,.nav-btn:hover,.conecta-nav-fold-toggle:hover){
+  background:#80513a;color:#fff;
+}
+body:not(.dark-mode) .app-shell .sidebar .conecta-nav-fold.is-open>.conecta-nav-fold-toggle{
+  background:#693d2a;color:#fff8f0;
+}
+body:not(.dark-mode) .app-shell .sidebar .conecta-nav-fold-content{border-color:#9e735c}
+body:not(.dark-mode) .app-shell .sidebar .user-card{background:#603725;border-color:#9e735c}
+body:not(.dark-mode) .app-shell .sidebar :is(.nav-btn,.conecta-nav-fold-toggle):focus-visible{
+  outline-color:#f1d2bb;
+}
+body:not(.dark-mode) .app-shell .topbar{
+  background:#ffffff;color:#4f2b1f;border-color:#ddcfc4;box-shadow:none;
+}
+body:not(.dark-mode) .app-shell .topbar :is(.topbar-title,#topName,.weather){
+  color:#4f2b1f;border-color:#ddcfc4;
+}
+body:not(.dark-mode) .app-shell .topbar :is(.icon-btn,.notification-btn,#switchProfileLoginBtn,.conecta-theme-switch){
+  background:#fcf7f2;color:#4f2b1f;border-color:#ddcfc4;
+}
+body:not(.dark-mode) .app-shell .topbar .conecta-theme-switch button{color:#4f2b1f}
+body:not(.dark-mode) .app-shell .topbar .conecta-theme-switch button[aria-pressed="true"],
+body:not(.dark-mode) .app-shell .btn.primary,
+body:not(.dark-mode) .app-shell #page-calendario .calendar-view-tab.active,
+body:not(.dark-mode) #page-visitas .visitas-views [aria-pressed="true"]{
+  background:#4f2b1f;color:#fff8f0;border-color:#4f2b1f;
+}
+body:not(.dark-mode) .app-shell .btn.primary:hover{background:#693d2a;border-color:#693d2a}
+body:not(.dark-mode) .app-shell .topbar .conecta-theme-switch button:focus-visible{outline-color:#80513a}
+body:not(.dark-mode) .app-shell #page-home .hero{
+  background:#ffffff;border-color:#ddcfc4;color:#4f2b1f;
+}
+body:not(.dark-mode) .app-shell #page-home .hero :is(.eyebrow,h2,p){color:#4f2b1f}
+body:not(.dark-mode) .app-shell #page-home .hero:after{opacity:.2}
+body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-panel,.central-info-panel){
+  background:#ffffff;border-color:#ddcfc4;
+}
 </style>

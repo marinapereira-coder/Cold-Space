@@ -38,3 +38,12 @@ c.buttons[1].handler();assert.equal(c.dark(),true);assert.equal(c.stored(),'dark
 c=setup('light',true);assert.equal(c.dark(),true);c.buttons[0].handler();assert.equal(c.dark(),false);
 assert.ok(read('docs/BANCO_DE_REGRAS_BACIO_CONECTA.md').includes('BR-073'));
 console.log('OK — dois temas, padrão escuro, paleta clara original, seleção acessível e armazenamento opcional.');
+
+const prisma=css.split('/* BR-074')[1];
+assert.ok(prisma.includes('--cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff'));
+assert.match(prisma,/body:not\(\.dark-mode\) \.app-shell \.sidebar\{\s*background:#4f2b1f;color:#fff8f0/);
+assert.match(prisma,/body:not\(\.dark-mode\) \.app-shell \.topbar\{\s*background:#ffffff;color:#4f2b1f/);
+assert.ok(prisma.includes('background:#80513a;color:#fff'));
+assert.ok(!/font-(size|family|weight)|font:/.test(prisma));
+assert.ok(read('docs/BANCO_DE_REGRAS_BACIO_CONECTA.md').includes('BR-074'));
+console.log('OK — paleta Prisma restrita ao modo claro, sem trocar tipografia.');
