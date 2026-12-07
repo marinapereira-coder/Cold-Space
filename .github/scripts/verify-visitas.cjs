@@ -1,0 +1,130 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), path=require('node:path');
+const root=path.join(__dirname,'../..');
+const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
+let email='teste@exemplo.invalid',role='admin',active=true,enabled='true',allow='teste@exemplo.invalid';
+let requests=[],updated=true;
+const ctx=vm.createContext({
+ Session:{getActiveUser:()=>({getEmail:()=>email})},
+ prop_:(name)=>name==='CONECTA_VISITAS_ENABLED'?enabled:allow,
+ getCurrentAuthContext_:()=>({email,user:{role,ativo:active}}),
+ roleOf_:(u)=>u.role,
+ supabaseRequest_:(path,method,data,prefer)=>{
+  requests.push({path,method,data,prefer});
+  if(method==='get')return [{id:'record',payload:{status:'sugerida'},revision:1,updated_at:'2026-12-07'}];
+  if(Array.isArray(data))return [{id:'imported'}];
+  return updated?[{id:'12345678-1234-1234-1234-123456789abc',revision:data.revision||1}]:[];
+ }
+});
+new vm.Script(read('Visitas.js')).runInContext(ctx);
+new vm.Script(read('Visitas.html').split('<script>')[1].split('</script>')[0]);
+const payload={date:'2026-12-09',storeCode:'9999',storeName:'LOJA FICTÍCIA',owner:'Teste',priority:'critica',status:'sugerida'};
+for(const scenario of [
+ ()=>{email='';}, ()=>{email='outra@exemplo.invalid';}, ()=>{role='loja';}, ()=>{active=false;}, ()=>{enabled='false';}, ()=>{allow='';}
+]){
+ email='teste@exemplo.invalid';role='admin';active=true;enabled='true';allow=email;requests=[];
+ scenario();
+ assert.equal(ctx.getConectaVisitasAccess(),false);
+ assert.throws(()=>ctx.getConectaVisitas('2026'),/restrita/);
+ assert.throws(()=>ctx.saveConectaVisita(null,null,payload),/restrita/);
+ assert.throws(()=>ctx.importConectaVisitas([payload]),/restrita/);
+ assert.equal(requests.length,0,'Os perfis não autorizados não consultam o banco de visitas');
+}
+email='teste@exemplo.invalid';role='consultor';active=true;enabled='true';allow=email;
+assert.equal(ctx.getConectaVisitasAccess(),true,'Autorização explícita independe de ser admin');
+assert.equal(ctx.getConectaVisitas('2026').checklist.length,11);
+assert.match(requests.at(-1).path,/visit_year=eq\.2026/);
+assert.throws(()=>ctx.getConectaVisitas('2026&select=*'),/ano/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...payload,date:'2026-11-31'}),/data/);
+const id=ctx.saveConectaVisita(null,null,{...payload,password:'not persisted',actor:'forged'}).id;
+assert.equal(requests.at(-1).data.created_by,email);
+assert.equal(Object.hasOwn(requests.at(-1).data.payload,'password'),false);
+assert.equal(Object.hasOwn(requests.at(-1).data.payload,'actor'),false);
+assert.equal(ctx.saveConectaVisita(id,1,{...payload,status:'confirmada'}).revision,2);
+assert.match(requests.at(-1).path,/revision=eq\.1/);
+updated=false;
+assert.throws(()=>ctx.saveConectaVisita(id,1,payload),/outra sessão/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...payload,status:'realizada'}),/checklist/);
+const marks=Object.fromEntries(ctx.VISITAS_CHECKLIST_.map(([k])=>[k,'ajuste']));
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...payload,status:'realizada',checklist:marks}),/ações/);
+updated=true;
+const action={issue:'Fluxo de expedição',task:'Revisar conferência',owner:'Teste',due:'2026-12-10',status:'aberta'};
+ctx.saveConectaVisita(null,null,{...payload,status:'realizada',checklist:marks,actions:[action]});
+assert.equal(requests.at(-1).data.payload.actions[0].due,'2026-12-10');
+assert.throws(()=>ctx.importConectaVisitas([payload,payload]),/repetidas/);
+const result=ctx.importConectaVisitas([{...payload,status:'realizada',actions:[action]},{...payload,storeCode:'9998'}]);
+assert.equal(result.created,1);assert.equal(result.skipped,1);
+assert.equal(requests.at(-1).data[0].payload.status,'sugerida');
+assert.equal(requests.at(-1).data[0].payload.actions.length,0);
+assert.match(requests.at(-1).prefer,/ignore-duplicates/);
+assert.match(read('docs/conecta-delivery-visits.sql'),/enable row level security/);
+assert.match(read('docs/conecta-delivery-visits.sql'),/from public, anon, authenticated/);
+assert.match(read('Index.html'),/id="visitasNav"[^>]+display:none/);
+assert.match(read('Scripts.html'),/page==='visitas'&&\(!visitasAllowed_/);
+console.log('OK — Visitas: acesso verificado no servidor, escala, checklist, ações, importação sem sobrescrita e conflito de edição.');
+
+// Exercise the rendered workflow without invoking a real app, sending notifications or writing records.
+class El {
+  constructor(tag){this.tagName=tag;this.children=[];this.style={};this.value='';this.textContent='';this.attrs={};this.isConnected=true;}
+  appendChild(n){n.parent=this;this.children.push(n);return n;}
+  replaceChildren(){this.children.forEach(el=>el.isConnected=false);this.children=[];}
+  remove(){this.parent.children=this.parent.children.filter(n=>n!==this);}
+  setAttribute(k,v){this.attrs[k]=v;}
+  scrollIntoView(){} focus(){}
+}
+const nodes=Object.fromEntries(['visitasNav','visitasEditor','visitasList','visitasMessage','visitasYear','visitasImport','visitasNew','visitasSearch','visitasFilter'].map(id=>[id,new El('div')]));
+const browserCalls=[];
+let pendingAccess;
+const uiRpc={
+ withSuccessHandler(ok){this.ok=ok;return this;},
+ withFailureHandler(err){this.err=err;return this;},
+ getConectaVisitasAccess(){pendingAccess=this.ok;},
+ getConectaVisitas(year){browserCalls.push({year});this.ok({visits:[{id:'aaa',data:payload,revision:1}],checklist:ctx.VISITAS_CHECKLIST_});},
+ importConectaVisitas(rows){browserCalls.push({rows});this.ok({created:1,skipped:0});}
+};
+const uiCtx=vm.createContext({
+ document:{getElementById:id=>nodes[id],createElement:tag=>new El(tag)},
+ google:{script:{run:uiRpc}},AUTH_MODE:'corporate',CURRENT_ROLE:'consultor',window:{BACIO_PORTAL_MODE:'escritorio'},
+ syncNavigationFoldVisibility_(){},showToast(){}
+});
+new vm.Script(read('Visitas.html').split('<script>')[1].split('</script>')[0]).runInContext(uiCtx);
+uiCtx.visitasReset_();
+uiCtx.visitasCheckAccess_();
+const stale=pendingAccess;
+uiCtx.visitasReset_();stale(true);
+assert.equal(uiCtx.visitasAllowed_,false,'Resposta atrasada não concede acesso após troca de perfil');
+uiCtx.visitasCheckAccess_();pendingAccess(true);
+assert.equal(nodes.visitasNav.style.display,'');
+nodes.visitasYear.value='2026';
+uiCtx.visitasLoad_();
+assert.equal(nodes.visitasList.children[0].children[0].children[0].textContent,'LJ 9999 · LOJA FICTÍCIA');
+uiCtx.visitasImport_();
+const importForm=nodes.visitasEditor.children[0];
+const input=importForm.children.find(el=>el.tagName==='label').children[0];
+const findButton=(label)=>importForm.children.find(el=>el.tagName==='button'&&el.textContent===label);
+input.value=['2026-12-09','0099','LOJA TESTE','Teste','Crítica','Checar embalagem'].join('\t');
+findButton('Conferir linhas').onclick();
+assert.equal(browserCalls.length,1,'Prévia não grava');
+findButton('Importar como sugeridas').onclick();
+assert.equal(browserCalls[1].rows[0].storeCode,'0099');
+assert.equal(browserCalls[1].rows[0].priority,'critica');
+console.log('OK — Tela de Visitas: conta trocada, escala renderizada, prévia sem gravação e zeros preservados.');
+
+const undated={...payload,date:'',year:'2026'};
+assert.equal(ctx.visitasPayload_(undated).date,'');
+assert.equal(ctx.visitasPayload_(undated).year,'2026');
+assert.throws(()=>ctx.visitasPayload_({...undated,status:'confirmada'}),/campos obrigatórios/);
+ctx.saveConectaVisita(null,null,undated);
+assert.equal(requests.at(-1).data.visit_date,null);
+assert.equal(requests.at(-1).data.visit_year,2026);
+ctx.importConectaVisitas([{...undated,storeCode:'0099'}]);
+assert.equal(requests.at(-1).data[0].import_key,'2026:sem-data:0099');
+assert.equal(requests.at(-1).data[0].visit_date,null);
+assert.equal(uiCtx.visitasDateLabel_(''),'Data a definir');
+uiCtx.visitasImport_();
+const draft=nodes.visitasEditor.children[0], tsv=draft.children.find(el=>el.tagName==='label').children[0];
+tsv.value=['2026','0099','LOJA TESTE','Teste','Crítica','Checar embalagem'].join('\t');
+draft.children.find(el=>el.textContent==='Conferir linhas').onclick();
+draft.children.find(el=>el.textContent==='Importar como sugeridas').onclick();
+assert.equal(browserCalls.findLast(x=>x.rows).rows[0].date,'');
+assert.equal(browserCalls.findLast(x=>x.rows).rows[0].year,'2026');
+console.log('OK — Escala sem data: ano preservado, prévia sem data fictícia e confirmação exige data.');

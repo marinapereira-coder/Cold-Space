@@ -17,7 +17,7 @@ for(const id of ['homeStoreActivity','homeStoreActivityTabs','homeStoreActivityL
  'homeStoreRating','homeStoreRatingContent']){
  assert.ok(index.includes('id="'+id+'"'),'Home da loja ausente: '+id);
 }
-assert.equal((index.match(/class="nav-btn(?: active)?"/g)||[]).length,13,
+assert.equal((index.replace(/<button id="visitasNav"[^>]*>/,"").match(/class="nav-btn(?: active)?"/g)||[]).length,13,
  'O menu com 13 ícones deve continuar disponível');
 for(const id of ['home','agenda','cronograma','calendario','avaliacoes','campanhas',
  'comunicados','central','chat','respostas','relatorios','lojas','acessos']){
