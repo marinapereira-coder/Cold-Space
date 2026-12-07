@@ -5,7 +5,10 @@ const js=html.match(/<script id="conectaThemeScript">([\s\S]*?)<\/script>/)[1];
 assert.match(html,/<body\s+class="dark-mode">/);
 assert.match(html,/id="themeToggle".*role="group".*Tema do Conecta/);
 assert.ok(!scripts.includes("document.body.classList.add('dark-mode')"));
-assert.match(css,/body.dark-mode .app-shell :is\(\.page-head,#page-home \.hero\)\{\s*background:linear-gradient\(115deg,#3f1c5a 0%,#6f2858 72%,#94366d/);
+const theme=css.split('/* BR-073')[1];
+assert.ok(!theme.includes('#3f1c5a')&&!theme.includes('#94366d')&&!theme.includes('#392645'));
+assert.ok(theme.includes('background:#292f39;color:#f3ede0;border-color:#c5a46a'));
+assert.ok(css.includes('--paper:#191c21'));
 assert.match(css,/--cream:#f8f5f0/);assert.match(css,/--brown:#65483c/);
 function setup(saved,stopStorage=false){
  let dark=true, stored=saved, ready;
