@@ -1650,6 +1650,11 @@
             </select></label>
             <div><button id="visitasImport" class="btn soft" type="button" onclick="visitasImport_()" disabled>Importar escala</button></div>
           </div>
+          <nav class="visitas-views" aria-label="Visualizações de visitas">
+            <button id="visitasView_escala" class="btn soft" type="button" aria-pressed="true" onclick="visitasTab_('escala')">Escala</button>
+            <button id="visitasView_calendario" class="btn soft" type="button" aria-pressed="false" onclick="visitasTab_('calendario')">Calendário</button>
+            <button id="visitasView_plano" class="btn soft" type="button" aria-pressed="false" onclick="visitasTab_('plano')">Plano de ação</button>
+          </nav>
           <p id="visitasMessage" role="status" aria-live="polite"></p>
           <div id="visitasEditor"></div>
           <div id="visitasList"></div>
