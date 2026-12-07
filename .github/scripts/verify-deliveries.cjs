@@ -49,17 +49,34 @@ const rows=[
  ['2026-11-16','CONGELADO','0017','LOJA 17','Rota B','2026-11-17','2026-11-18','2026-11-19'],
  ['2026-12-01','CONGELADO','0006','LOJA 6','Rota C','2026-12-02','2026-12-03','2026-12-04']
 ];
-let sheet={
- getLastRow:()=>rows.length+1,
- getRange(r,c,n,m){
-  if(r===1&&c===1&&n===1&&m===8) return {getDisplayValues:()=>[['PEDIDO','TIPO','LOJA','NOME','ROTA','SEPARACAO','CARREGAMENTO','ENTREGA']]};
-  if(r===2&&c===1&&n===rows.length&&m===8)return {getValues:()=>rows};
-  throw Error('Consulta não prevista: '+[r,c,n,m].join('/'));
- }
-};
+const normalizedHead=['PEDIDO','TIPO','LOJA','NOME','ROTA','SEPARACAO','CARREGAMENTO','ENTREGA'];
+const legacyHead=Array(16).fill('');
+legacyHead[2]='Tipologia';legacyHead[3]='Lojas';legacyHead[14]='DD/MM/AA';
+function fakeSheet(body,normalized,trace=[]){
+ const head=normalized?normalizedHead:legacyHead;
+ const first=normalized?2:5,width=normalized?8:15;
+ return {
+  getLastRow:()=>body.length+first-1,
+  getRange(r,c,n,m){
+   trace.push([r,c,n,m]);
+   if(r===first-1 && c===1 && n===1 && m===head.length)
+    return {getDisplayValues:()=>[head]};
+   assert.ok(r>=first && r+n<=first+body.length && c>=1 && c+m<=width+1,
+    'Consulta fora da área esperada: '+[r,c,n,m].join('/'));
+   return {getValues:()=>body.slice(r-first,r-first+n).map(row=>row.slice(c-1,c-1+m))};
+  }
+ };
+}
+let sheet=fakeSheet(rows,true);
 const cache=new Map();
 const context=vm.createContext({
- Date,Utilities:{formatDate:()=>''},console:{log(){}},Object,
+ Date,Utilities:{formatDate(date, zone){
+  const parts=new Intl.DateTimeFormat('en-US',{
+   timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(date);
+  const val=type=>parts.find(p=>p.type===type).value;
+  return [val('year'),val('month'),val('day')].join('-');
+ }},console:{log(){}},Object,
  PropertiesService:{getScriptProperties:()=>({getProperty:name=>name==='CONECTA_PRISMA_EXPEDICAO_SHEET_ID'?propertySheet:propertyTab})},
  CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,v)})},
  SpreadsheetApp:{openById(id){
@@ -109,21 +126,55 @@ propertyTab='CALENDÁRIO';
 const legacyRow=Array(15).fill('');
 legacyRow[0]='2026-11-16';legacyRow[2]='CONGELADO';legacyRow[3]='0006';
 legacyRow[7]='Rota D';legacyRow[10]='2026-11-17';legacyRow[12]='2026-11-18';legacyRow[14]='2026-11-19';
-sheet={
- getLastRow:()=>5,
- getRange(r,c,n,m) {
-  if(r===4&&c===1&&n===1&&m===16){
-   const head=Array(16).fill('');
-   head[2]='Tipologia';head[3]='Lojas';head[14]='DD/MM/AA';
-   return {getDisplayValues:()=>[head]};
-  }
-  if(r===5&&c===1&&n===1&&m===15)return {getValues:()=>[legacyRow]};
-  throw Error('Consulta legacy não prevista');
- }
-};
+sheet=fakeSheet([legacyRow],false);
 data=context.getConectaDeliveryCalendar('2026-11','0006');
 assert.equal(data.status,'ok','Planilha base deve continuar legível');
 assert.equal(data.records[0].tipo,'CONGELADO');
+
+// BR-065 — com uma planilha grande, só buscar detalhes de loja/mês autorizados.
+for(const normalized of [false,true]){
+ const tab=normalized?'PRISMA_CE_FICTICIO':'CALENDÁRIO';
+ const first=normalized?2:5,width=normalized?8:15;
+ const storeCol=normalized?3:4,dateCol=normalized?8:15;
+ const template=normalized?rows[0]:legacyRow;
+ const body=Array.from({length:13318},()=>{
+  const row=template.slice();
+  row[storeCol-1]='LJ 0017';
+  row[dateCol-1]='2026-11-19';
+  return row;
+ });
+ const put=(offset,code,date,type)=>{
+  const row=body[offset];
+  row[storeCol-1]=code;
+  row[dateCol-1]=date;
+  if(type)row[(normalized?2:3)-1]=type;
+ };
+ put(10,'LJ 0006','19/11/2026');
+ put(11,6,(Date.UTC(2026,10,19)-Date.UTC(1899,11,30))/86400000); // duplicata por outro formato
+ put(12,'LJ 0006','2026-12-19');                               // fora do mês
+ put(13,'LJ 0006','2026-11-20','TIPO NÃO ACEITO');               // filtro de tipologia
+ put(2500,'LJ 0006 - FICTÍCIA',new Date('2026-12-01T02:30:00Z')); // 30/11 no Brasil
+ put(4010,'LJ 0006',new Date('2026-12-01T03:30:00Z'));          // 01/12 no Brasil
+ put(9010,'LJ 3106','2026-11-19');                              // outro código
+ const trace=[];
+ const scoped=fakeSheet(body,normalized,trace);
+ const selected=context.conectaEntregaLerPlanilha_(scoped,'2026-11','0006',tab);
+ assert.deepEqual(Array.from(selected,d=>d.entrega),['2026-11-19','2026-11-30']);
+ assert.deepEqual(trace.slice(1),[
+  [first,storeCol,13318,1],[first,dateCol,13318,1],
+  [first+10,1,2,width],[first+13,1,1,width],[first+2500,1,1,width]
+ ],'Ler duas colunas delgadas e todos os detalhes apenas dos candidatos contíguos.');
+ const volume=trace.reduce((sum,[,,h,w])=>sum+h*w,0);
+ assert.ok(volume<13318*width/3,'Não trazer a faixa completa de todos os registros.');
+ trace.length=0;
+ assert.equal(context.conectaEntregaLerPlanilha_(scoped,'2026-11','1111',tab).length,0);
+ assert.deepEqual(trace.slice(1),[[first,storeCol,13318,1]],
+  'Sem loja correspondente, não precisa consultar datas nem detalhes.');
+}
+assert.throws(()=>context.conectaEntregaLerPlanilha_({
+ getLastRow:()=>30005,
+ getRange:()=>({getDisplayValues:()=>[legacyHead]})
+},'2026-11','0006','CALENDÁRIO'),/limite de consulta/);
 
 // BR-067 — diferenciar erro de abertura, aba ausente, formato inválido e leitura.
 const originalOpen=context.SpreadsheetApp.openById;
@@ -280,4 +331,5 @@ for(const [status,fragment] of [
 
 console.log('OK — BR-065: contraste, três calendários, 2 formatos da origem, escopo, cache, erros e renderização.');
 console.log('OK — BR-067: falhas distintas com mensagens seguras e manutenção de escopo.');
+console.log('OK — BR-065: leitura seletiva para loja/mês com faixa de 13.318 linhas.');
 console.log('OK — BR-066: lojas autorizadas no bootstrap, busca por código, falha sem esvaziar e no_access protegido.');
