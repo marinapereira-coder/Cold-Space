@@ -4202,4 +4202,28 @@ body.dark-mode .app-shell :is(#page-agenda,#page-calendario)
   #page-calendario .upcoming-event{grid-template-columns:minmax(0,1fr);gap:5px}
   #page-calendario .upcoming-event .btn{justify-self:start}
 }
+
+/* BR-072: contraste no editor de solicitações, sem alterar outros formulários. */
+body.dark-mode #campaignModal .check{
+  background:#1f242c;color:#f3ede0;border-color:#41434a;
+}
+body.dark-mode #campaignModal .check:has(input:checked){
+  background:#292f39;color:#f3ede0;border-color:#c5a46a;
+}
+body.dark-mode #campaignModal .check input[type="checkbox"]{accent-color:#c5a46a}
+body.dark-mode #campaignModal .bacio-builder-option{
+  background:#1f242c;color:#f3ede0;border-color:#41434a;
+}
+body.dark-mode #campaignModal .bacio-builder-option:hover,
+body.dark-mode #campaignModal .bacio-builder-option.active{
+  background:#292f39;border-color:#c5a46a;color:#f3ede0;
+}
+body.dark-mode #campaignModal :is(.bacio-builder-option span,.bacio-row-counter,.bacio-grid-readonly,.tab){
+  color:#c5c0b6;
+}
+body.dark-mode #campaignModal .tab.active{color:#f3ede0;border-color:#c5a46a}
+body.dark-mode #campaignModal .bacio-manual-grid :is(thead,tbody) th{background:#242b36;color:#f3ede0}
+body.dark-mode #campaignModal :is(.check:focus-within,.bacio-builder-option:focus-visible,.tab:focus-visible){
+  outline:2px solid #e0c58e;outline-offset:2px;
+}
 </style>

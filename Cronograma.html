@@ -39,14 +39,32 @@
 @media(max-width:950px){.bc-sched-overview{grid-template-columns:1fr}.bc-sched-controls{width:100%}}
 @media(max-width:600px){.bc-sched-card{padding:12px}.bc-sched input[type=search]{min-width:100px;flex:1}}
 
-body.dark-mode .bc-sched-note,body.dark-mode .bc-sched-day small,body.dark-mode .bc-sched-table td small{color:#dec9b7}
-body.dark-mode .bc-sched input,body.dark-mode .bc-sched select,body.dark-mode .bc-sched-day,body.dark-mode .bc-sched-tab,body.dark-mode .bc-sched-action{background:#302720;color:#f5eadf;border-color:#705849}
-body.dark-mode .bc-sched-day.selected,body.dark-mode .bc-sched-day:hover,body.dark-mode .bc-sched-preview{background:#433327;color:#fff1e5}
-body.dark-mode .bc-sched-tab.active{background:#ead9c8;color:#2b201a}
-body.dark-mode .bc-sched-table th{background:#362d27;color:#e2cebd}
-body.dark-mode .bc-sched-table td,body.dark-mode .bc-sched-scroll{border-color:#59473c}
-body.dark-mode .bc-sched-track{background:#514034}
-body.dark-mode .bc-sched-fill.done{background:#d3a17b}
+/* BR-072: mesmos grafites e linha do tema de Relatórios, sem mudar o cronograma. */
+body.dark-mode .bc-sched{color:#f3ede0}
+body.dark-mode .bc-sched h2,body.dark-mode .bc-sched h3{font-family:var(--conecta-editorial-font,Georgia,serif)}
+body.dark-mode .bc-sched-note,body.dark-mode .bc-sched-day small,body.dark-mode .bc-sched-table td small,
+body.dark-mode .bc-sched input::placeholder{color:#c5c0b6}
+body.dark-mode .bc-sched input,body.dark-mode .bc-sched select,body.dark-mode .bc-sched-day,
+body.dark-mode .bc-sched-tab,body.dark-mode .bc-sched-action,body.dark-mode .bc-sched-preview{
+  background:#1f242c;color:#f3ede0;border-color:#41434a;
+}
+body.dark-mode .bc-sched-day:hover,body.dark-mode .bc-sched-action:hover,body.dark-mode .bc-sched-tab:hover{
+  background:#292f39;border-color:#a68b61;
+}
+body.dark-mode .bc-sched-day.selected,body.dark-mode .bc-sched-tab.active{
+  background:#292f39;color:#f3ede0;border-color:#c5a46a;
+}
+body.dark-mode .bc-sched-table th{background:#242b36;color:#f3ede0}
+body.dark-mode .bc-sched-table td,body.dark-mode .bc-sched-scroll{border-color:#41434a}
+body.dark-mode .bc-sched-track{background:#343d4b}
+body.dark-mode .bc-sched-fill{background:#8e9bb0}
+body.dark-mode .bc-sched-fill.done{background:#c5a46a}
+body.dark-mode .bc-sched-check input{accent-color:#c5a46a}
+body.dark-mode .bc-sched-badge{background:#292f39;color:#f3ede0}
+body.dark-mode .bc-sched-badge.late{background:#3b242b;color:#ffd4dc}
+body.dark-mode .bc-sched-badge.completed,body.dark-mode .bc-sched-pill{background:#263a34;color:#d7eee0}
+body.dark-mode .bc-sched-badge.pending_approval,body.dark-mode .bc-sched-pill.warn{background:#35312b;color:#f1d7a0}
+body.dark-mode .bc-sched :is(button,input,select):focus-visible{outline:2px solid #e0c58e;outline-offset:2px}
 </style>
 <script>
 /* Somente dados já filtrados por permissão no bootstrap do Conecta. */
