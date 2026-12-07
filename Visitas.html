@@ -6,12 +6,30 @@
 #page-visitas .visitas-panel fieldset{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px}
 #page-visitas .visitas-panel .btn{margin:6px 8px 6px 0}
 #visitasEditor .visitas-panel{scroll-margin-top:90px}
+#page-visitas .visitas-views{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+#page-visitas .visitas-views [aria-pressed="true"]{background:#292f39;color:#f3ede0;border-color:#c5a46a}
+#visitasList .task p,#page-visitas .visitas-panel p{color:var(--brown2);overflow-wrap:anywhere}
+#visitasList .task{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+#visitasList>h3{margin:15px 0}
+#page-visitas .visitas-month-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#page-visitas .visitas-month-bar h3{text-transform:capitalize}
+#page-visitas .visitas-calendar-viewport{overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}
+#page-visitas .visitas-grid{display:grid;grid-template-columns:repeat(7,minmax(100px,1fr));min-width:700px;gap:1px;background:var(--line)}
+#page-visitas .visitas-grid-dayname{background:#242b36;padding:8px;text-align:center}
+#page-visitas .visitas-grid-cell{min-height:76px;padding:7px;background:var(--paper);overflow-wrap:anywhere}
+#page-visitas .visitas-grid-cell.is-outside{background:#161a20}
+#page-visitas .visitas-grid-cell .btn{width:100%;white-space:normal;padding:5px;text-align:left;margin-top:5px}
+#page-visitas .visitas-grid-cell small{display:block;margin-top:3px;color:var(--brown2)}
+#page-visitas .visitas-file{display:block;margin:8px 0 13px}
 </style>
 <script>
 var visitasAllowed_ = false, visitasEpoch_ = 0, visitasRead_ = 0, visitasRows_ = [], visitasChecklist_ = [];
+var visitasView_='escala', visitasMonth_=new Date().getMonth();
 function visitasById_(id){return document.getElementById(id);}
 function visitasReset_(){
   visitasAllowed_=false; visitasEpoch_++; visitasRead_++; visitasRows_=[]; visitasChecklist_=[];
+  visitasView_='escala';visitasMonth_=new Date().getMonth();
+  ['escala','calendario','plano'].forEach(function(key){var b=visitasById_('visitasView_'+key);if(b)b.setAttribute('aria-pressed',String(key==='escala'));});
   visitasById_('visitasNav').style.display='none';
   visitasById_('visitasList').replaceChildren();
   visitasById_('visitasEditor').replaceChildren();
@@ -79,8 +97,12 @@ function visitasRenderList_(){
     var v=row.data;
     return (!status||v.status===status)&&(!query||[v.storeCode,v.storeName,v.owner,visitasPriority_[v.priority]].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf(query)>=0);
   });
+  if(visitasView_==='calendario'){visitasCalendar_(root,rows);return;}
+  if(visitasView_==='plano'){visitasPlans_(root,rows);return;}
   if(!rows.length){visitasEl_('p',root,'Nenhuma visita encontrada.');return;}
-  rows.forEach(function(row){
+  rows.forEach(function(row){visitasRow_(root,row);});
+}
+function visitasRow_(root,row,plan){
     var v=row.data;
     var card=visitasEl_('article',root,null,'task');
     var main=visitasEl_('div',card);
@@ -89,10 +111,81 @@ function visitasRenderList_(){
     if(v.focus)visitasEl_('p',main,v.focus);
     var open=(v.actions||[]).filter(function(a){return a.status!=='concluida';}).length;
     if(open)visitasEl_('p',main,open+(open===1?' ação pendente':' ações pendentes'));
-    visitasBtn_(visitasEl_('div',card),'Abrir visita',function(){visitasEdit_(row);},false);
-  });
+    visitasBtn_(visitasEl_('div',card),plan?'Montar plano':'Abrir visita',function(){visitasEdit_(row,plan);},false);
 }
-function visitasEdit_(row){
+function visitasShiftMonth_(delta){
+  visitasMonth_=(visitasMonth_+delta+12)%12;
+  var year=visitasById_('visitasYear'), current=Number(year.value), next=current+(delta<0&&visitasMonth_===11?-1:delta>0&&visitasMonth_===0?1:0);
+  if(next!==current&&next>=2000&&next<=2099){year.value=String(next);visitasLoad_();}
+  else visitasRenderList_();
+}
+function visitasCalendar_(root,rows){
+  var year=Number(visitasById_('visitasYear').value);
+  if(!Number.isInteger(year)||year<2000||year>2099)return;
+  var bar=visitasEl_('div',root,null,'visitas-month-bar');
+  visitasBtn_(bar,'Mês anterior',function(){visitasShiftMonth_(-1);}).disabled=year===2000&&visitasMonth_===0;
+  var first=new Date(year,visitasMonth_,1);
+  var month=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  visitasEl_('h3',bar,month);
+  visitasBtn_(bar,'Próximo mês',function(){visitasShiftMonth_(1);}).disabled=year===2099&&visitasMonth_===11;
+  var days=new Date(year,visitasMonth_+1,0).getDate(),offset=(first.getDay()+6)%7, byDay={};
+  var prefix=year+'-'+String(visitasMonth_+1).padStart(2,'0')+'-';
+  rows.forEach(function(row){
+    var date=row.data.date;
+    if(date&&date.indexOf(prefix)===0)(byDay[Number(date.slice(8))]||(byDay[Number(date.slice(8))]=[])).push(row);
+  });
+  var viewport=visitasEl_('div',root,null,'visitas-calendar-viewport');
+  viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Calendário de visitas de '+month);
+  var grid=visitasEl_('div',viewport,null,'visitas-grid');
+  ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].forEach(function(d){visitasEl_('strong',grid,d,'visitas-grid-dayname');});
+  for(var n=0;n<Math.ceil((offset+days)/7)*7;n++){
+    var d=n-offset+1, inMonth=d>0&&d<=days;
+    var cell=visitasEl_('div',grid,null,inMonth?'visitas-grid-cell':'visitas-grid-cell is-outside');
+    if(!inMonth){cell.setAttribute('aria-hidden','true');continue;}
+    visitasEl_('strong',cell,String(d));
+    (byDay[d]||[]).forEach(function(row){
+      var v=row.data, text='LJ '+v.storeCode+' · '+v.storeName+' · '+v.owner;
+      var button=visitasBtn_(cell,text,function(){visitasEdit_(row);});
+      button.setAttribute('aria-label',visitasDateLabel_(v.date)+' · '+text+' · '+visitasStatus_[v.status]);
+      visitasEl_('small',cell,visitasStatus_[v.status]);
+    });
+  }
+  if(!Object.keys(byDay).length)visitasEl_('p',root,'Nenhuma visita com data neste mês para os filtros selecionados.');
+  var pending=rows.filter(function(row){return !row.data.date;});
+  visitasEl_('h3',root,'Visitas sem data ('+pending.length+')');
+  if(!pending.length)visitasEl_('p',root,'Nenhuma visita sem data para os filtros selecionados.');
+  pending.forEach(function(row){visitasRow_(root,row);});
+}
+function visitasPlans_(root,rows){
+  var pending=[], actions=[];
+  rows.forEach(function(row){
+    if(!(row.data.actions||[]).length){pending.push(row);return;}
+    row.data.actions.forEach(function(a){actions.push({action:a,row:row});});
+  });
+  actions.sort(function(a,b){return Number(a.action.status==='concluida')-Number(b.action.status==='concluida')||a.action.due.localeCompare(b.action.due);});
+  visitasEl_('h3',root,'Ações da equipe ('+actions.length+')');
+  if(!actions.length)visitasEl_('p',root,'Nenhuma ação registrada para as visitas selecionadas.');
+  actions.forEach(function(record){
+    var a=record.action,v=record.row.data;
+    var card=visitasEl_('article',root,null,'visitas-panel');
+    visitasEl_('h4',card,a.task);
+    visitasEl_('p',card,'LJ '+v.storeCode+' · '+v.storeName+' | '+a.issue);
+    visitasEl_('p',card,'Responsável: '+a.owner+' · Prazo: '+visitasDateLabel_(a.due)+' · '+visitasActionStatus_[a.status]);
+    visitasBtn_(card,'Abrir plano da visita',function(){visitasEdit_(record.row,true);});
+  });
+  if(pending.length)visitasEl_('h3',root,'Visitas sem plano registrado ('+pending.length+')');
+  pending.forEach(function(row){visitasRow_(root,row,true);});
+}
+function visitasTab_(view){
+  if(!visitasAllowed_||['escala','calendario','plano'].indexOf(view)<0)return;
+  visitasView_=view;
+  ['escala','calendario','plano'].forEach(function(key){
+    var b=visitasById_('visitasView_'+key);
+    if(b)b.setAttribute('aria-pressed',String(key===view));
+  });
+  if(visitasChecklist_.length)visitasRenderList_();
+}
+function visitasEdit_(row,focusPlan){
   if(!visitasAllowed_||!visitasChecklist_.length)return;
   var root=visitasById_('visitasEditor');root.replaceChildren();
   var v=row?row.data:{};
@@ -120,7 +213,7 @@ function visitasEdit_(row){
   inputs.training=visitasField_(f,'Que rotina a equipe praticou ou recebeu como orientação?',v.training,'textarea',null,1200);
   inputs.followup=visitasField_(f,'Data da revisão',v.followup,'date');
   inputs.metrics=visitasField_(f,'Indicadores antes e depois (período, cancelamentos, desativações e fechamentos)',v.metrics,'textarea',null,800);
-  visitasEl_('h3',f,'Plano de ação');
+  var plan=visitasEl_('h3',f,'Plano de ação');plan.tabIndex=-1;
   var actionBox=visitasEl_('div',f), actions=[];
   var add=visitasBtn_(f,'Adicionar ação',function(){addAction({});});
   function addAction(a){
@@ -154,52 +247,114 @@ function visitasEdit_(row){
     save.disabled=true;msg.textContent='Salvando…';
     google.script.run.withSuccessHandler(function(){
       if(epoch!==visitasEpoch_||!visitasAllowed_||!f.isConnected)return;
+      if(payload.date&&visitasView_==='calendario')visitasMonth_=Number(payload.date.slice(5,7))-1;
       visitasById_('visitasYear').value=(payload.date?payload.date.slice(0,4):payload.year);visitasLoad_();showToast('Visita salva.');
     }).withFailureHandler(function(e){
       if(epoch===visitasEpoch_&&f.isConnected){save.disabled=false;msg.textContent=e.message||'Não foi possível salvar.';}
     }).saveConectaVisita(row?row.id:null,row?row.revision:null,payload);
   };
-  f.scrollIntoView({block:'start'});inputs.storeCode.focus();
+  if(focusPlan){plan.scrollIntoView({block:'center'});plan.focus();}
+  else{f.scrollIntoView({block:'start'});inputs.storeCode.focus();}
+}
+function visitasParseImport_(raw,defaultYear){
+  raw=String(raw||'').replace(/^\uFEFF/,'');
+  if(raw.length>100000||raw.indexOf('\0')>=0)throw new Error('Arquivo inválido ou muito grande. Use CSV, TSV ou TXT.');
+  var first=raw.split(/\r?\n/).find(function(s){return s.trim();})||'';
+  var delimiter=first.indexOf('\t')>=0?'\t':first.indexOf(';')>=0?';':',';
+  var rows=[],line=[],value='',quoted=false;
+  for(var i=0;i<raw.length;i++){
+    var c=raw[i];
+    if(c==='"'&&quoted&&raw[i+1]==='"'){value+='"';i++;}
+    else if(c==='"'&&(quoted||!value)){quoted=!quoted;}
+    else if(!quoted&&(c===delimiter||c==='\n'||c==='\r')){
+      line.push(value.trim());value='';
+      if(c!==delimiter){if(line.some(Boolean))rows.push(line);line=[];if(c==='\r'&&raw[i+1]==='\n')i++;}
+    }else value+=c;
+  }
+  if(quoted)throw new Error('Há aspas abertas no arquivo. Revise o CSV.');
+  line.push(value.trim());if(line.some(Boolean))rows.push(line);
+  var norm=function(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();};
+  var aliases=[['data','data sugerida','data da visita','ano','data ou ano'],['codigo','codigo da loja'],['loja','nome da loja'],['responsavel','responsavel pela visita'],['criticidade','prioridade'],['foco','foco da visita']];
+  var indexes=[0,1,2,3,4,5],h=rows.findIndex(function(r){
+    var n=r.map(norm);
+    return aliases.slice(1,4).every(function(a){return a.some(function(k){return n.indexOf(k)>=0;});});
+  });
+  if(h>=0){
+    var columns=rows[h].map(norm);
+    indexes=aliases.map(function(a){return columns.findIndex(function(k){return a.indexOf(k)>=0;});});
+    rows=rows.slice(h+1);
+  }
+  if(!rows.length||rows.length>100)throw new Error('Use de 1 a 100 sugestões por vez.');
+  var found={};
+  return rows.map(function(cols,j){
+    var read=function(n){return cols[indexes[n]]||'';};
+    if(h<0&&(cols.length<5||cols.length>6))throw new Error('Confira as colunas da linha '+(j+1)+'.');
+    var when=read(0)||String(defaultYear),br=when.match(/^(\d{1,2})\/(\d{1,2})\/(20\d{2})$/);
+    if(br)when=br[3]+'-'+br[2].padStart(2,'0')+'-'+br[1].padStart(2,'0');
+    var date=/^20\d{2}$/.test(when)?'':when, year=when.slice(0,4);
+    var code=read(1).replace(/^lj\s*/i,''),name=read(2),owner=read(3),pri=norm(read(4)),focus=read(5);
+    var priority=Object.keys(visitasPriority_).find(function(k){return norm(visitasPriority_[k])===pri||k===pri;})||'a_definir';
+    var parsed=date?new Date(date+'T00:00:00Z'):null;
+    if(!/^20\d{2}(?:-\d{2}-\d{2})?$/.test(when)||(parsed&&(!Number.isFinite(+parsed)||parsed.toISOString().slice(0,10)!==date))||
+       !/^\d{1,4}$/.test(code)||!name||!owner||name.length>140||owner.length>100||focus.length>500)
+      throw new Error('Confira data, código, loja e responsável na linha '+(j+1+(h>=0?h+1:0))+'.');
+    code=code.padStart(4,'0');
+    var key=(date||year)+':'+code;
+    if(found[key])throw new Error('A mesma loja aparece mais de uma vez na mesma data ou no mesmo ano sem data.');
+    found[key]=true;
+    return {date:date,year:year,storeCode:code,storeName:name,owner:owner,priority:priority,focus:focus};
+  });
 }
 function visitasImport_(){
   if(!visitasAllowed_)return;
   var base=visitasById_('visitasEditor');base.replaceChildren();
   var box=visitasEl_('section',base,null,'visitas-panel');
   visitasEl_('h3',box,'Importar sugestões de visitas');
-  visitasEl_('p',box,'Cole as linhas da escala preparada ou as seis colunas abaixo, separadas por tabulação. Nenhuma loja será notificada.');
+  visitasEl_('p',box,'Escolha um arquivo CSV, TSV ou TXT, ou cole as linhas abaixo. No Excel, exporte apenas a aba da escala como CSV UTF-8. Nenhuma loja será notificada.');
+  var file=visitasField_(box,'Escolher arquivo da escala',null,'file');file.accept='.csv,.tsv,.txt';file.className='field visitas-file';
   var input=visitasField_(box,'Data (AAAA-MM-DD) ou ano (AAAA) se não definida, Código, Loja, Responsável, Criticidade e Foco',null,'textarea',null,60000);
-  var preview=visitasEl_('div',box), rows=[], epoch=visitasEpoch_;
+  var preview=visitasEl_('div',box), rows=[], epoch=visitasEpoch_, selection=0;
+  preview.setAttribute('role','status');
   var commit=visitasBtn_(box,'Importar como sugeridas',function(){
     if(!rows.length||!visitasAllowed_||commit.disabled)return;
-    commit.disabled=true;input.disabled=true;
+    commit.disabled=true;input.disabled=true;file.disabled=true;
     google.script.run.withSuccessHandler(function(out){
       if(epoch!==visitasEpoch_||!box.isConnected)return;
       visitasById_('visitasYear').value=rows[0].year;visitasLoad_();
       showToast(out.created+' importadas · '+out.skipped+' já importadas.');
     }).withFailureHandler(function(e){
-      if(epoch===visitasEpoch_&&box.isConnected){visitasEl_('p',preview,e.message);commit.disabled=false;input.disabled=false;}
+      if(epoch===visitasEpoch_&&box.isConnected){visitasEl_('p',preview,e.message);commit.disabled=false;input.disabled=false;file.disabled=false;}
     }).importConectaVisitas(rows);
   },true);
   commit.disabled=true;
   visitasBtn_(box,'Voltar sem importar',function(){base.replaceChildren();});
-  visitasBtn_(box,'Conferir linhas',function(){
+  function confer(){
     rows=[];commit.disabled=true;preview.replaceChildren();
     try {
-      rows=input.value.trim().split(/\r?\n/).filter(function(row){return row.trim();}).map(function(line,i){
-        var cols=line.split('\t').map(function(c){return c.trim();});
-        var when=cols[0],date=/^20\d{2}$/.test(when)?'':when,year=when.slice(0,4),code=cols[1],name=cols[2],owner=cols[3],pri=String(cols[4]||'').toLowerCase();
-        var priority=Object.keys(visitasPriority_).find(function(k){return visitasPriority_[k].toLowerCase()===pri||k===pri;})||'a_definir';
-        if(cols.length<5||cols.length>6||!/^20\d{2}(?:-\d{2}-\d{2})?$/.test(when)||!/^\d{4}$/.test(code||'')||!name||!owner)throw new Error('Confira a data, o código da loja e o responsável na linha '+(i+1)+'.');
-        return {date:date,year:year,storeCode:code,storeName:name,owner:owner,priority:priority,focus:cols[5]||''};
-      });
-      if(!rows.length||rows.length>100)throw new Error('Cole até 100 sugestões por vez.');
+      rows=visitasParseImport_(input.value,visitasById_('visitasYear').value);
       visitasEl_('p',preview,rows.length+' sugestões para revisar:');
       var list=visitasEl_('ul',preview);
       rows.forEach(function(r){visitasEl_('li',list,visitasDateLabel_(r.date)+' · LJ '+r.storeCode+' '+r.storeName+' · '+r.owner);});
       commit.disabled=false;
     }catch(e){rows=[];visitasEl_('p',preview,e.message);}
-  });
-  input.oninput=function(){rows=[];commit.disabled=true;preview.replaceChildren();};
+  }
+  visitasBtn_(box,'Conferir linhas',confer);
+  input.oninput=function(){selection++;file.value='';rows=[];commit.disabled=true;preview.replaceChildren();};
+  file.onchange=async function(){
+    var selected=file.files&&file.files[0], ticket=++selection;
+    rows=[];commit.disabled=true;preview.replaceChildren();
+    if(!selected)return;
+    if(!/\.(csv|tsv|txt)$/i.test(selected.name)||selected.size>100000){
+      visitasEl_('p',preview,'Escolha um CSV, TSV ou TXT de até 100 KB.');return;
+    }
+    try{
+      var bytes=await selected.arrayBuffer();
+      if(ticket!==selection||epoch!==visitasEpoch_||!box.isConnected)return;
+      try{input.value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+      catch(_){input.value=new TextDecoder('windows-1252').decode(bytes);}
+      confer();
+    }catch(_){if(ticket===selection&&box.isConnected)visitasEl_('p',preview,'Não consegui ler o arquivo. Tente um CSV UTF-8.');}
+  };
 }
 </script>
 
