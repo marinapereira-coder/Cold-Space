@@ -15,7 +15,7 @@ const ctx=vm.createContext({
   return updated?[{id:'12345678-1234-1234-1234-123456789abc',revision:data.revision||1}]:[];
  }
 });
-new vm.Script(read('Visitas.js')).runInContext(ctx);
+new vm.Script(read('VisitasBackend.js')).runInContext(ctx);
 new vm.Script(read('Visitas.html').split('<script>')[1].split('</script>')[0]);
 const payload={date:'2026-12-09',storeCode:'9999',storeName:'LOJA FICTÍCIA',owner:'Teste',priority:'critica',status:'sugerida'};
 for(const scenario of [
