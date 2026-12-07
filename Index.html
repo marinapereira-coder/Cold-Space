@@ -14,6 +14,30 @@
 </head>
 
 <body class="dark-mode">
+  <script id="conectaThemeScript">
+  (function(){
+    var key='conecta-theme-v2';
+    var mode='dark';
+    try{if(window.localStorage.getItem(key)==='light')mode='light';}catch(_){}
+    function apply(next){
+      mode=next==='light'?'light':'dark';
+      document.body.classList.toggle('dark-mode',mode==='dark');
+      document.querySelectorAll('[data-conecta-theme]').forEach(function(button){
+        button.setAttribute('aria-pressed',String(button.getAttribute('data-conecta-theme')===mode));
+      });
+    }
+    apply(mode);
+    document.addEventListener('DOMContentLoaded',function(){
+      apply(mode);
+      document.querySelectorAll('[data-conecta-theme]').forEach(function(button){
+        button.addEventListener('click',function(){
+          apply(button.getAttribute('data-conecta-theme'));
+          try{window.localStorage.setItem(key,mode);}catch(_){}
+        });
+      });
+    });
+  })();
+  </script>
 
   <div id="loading" class="loading-screen" role="status" aria-live="polite">
     <div class="conecta-loading-content">
@@ -449,6 +473,17 @@
 
 
           
+
+          <div id="themeToggle" class="conecta-theme-switch" role="group" aria-label="Tema do Conecta">
+            <button type="button" data-conecta-theme="light" aria-label="Modo claro" aria-pressed="false" title="Modo claro">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+              <span>Claro</span>
+            </button>
+            <button type="button" data-conecta-theme="dark" aria-label="Modo escuro" aria-pressed="true" title="Modo escuro">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 13.4A9 9 0 0 1 10.6 3 9 9 0 1 0 21 13.4Z"/></svg>
+              <span>Escuro</span>
+            </button>
+          </div>
 
           <button id="switchProfileLoginBtn" class="btn soft" type="button" style="font-size:11px" onclick="switchProfileLogin()">Testar outro perfil</button>
 

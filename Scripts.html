@@ -43,12 +43,7 @@ var REPORTS_DATA=null;
 var REPORTS_SELECTED='';
 var ACCESS_DATA=null;
 
-function initTheme(){
-  document.body.classList.add('dark-mode');
-}
-
 window.addEventListener('load',function(){
-  initTheme();
   try{bindEvents();}catch(e){showError('Erro ao iniciar a interface: '+(e.message||e));return;}
   if(typeof google==='undefined'||!google.script||!google.script.run){showError('O aplicativo foi aberto fora do ambiente do Google Apps Script.');return;}
   google.script.run

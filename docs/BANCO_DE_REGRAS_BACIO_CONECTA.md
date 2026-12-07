@@ -181,7 +181,7 @@ Toda regra nova aprovada entra aqui com data, alcance e teste correspondente. Se
 *Este arquivo documenta o contrato do produto e orienta testes. Não substitui autorização efetiva no servidor nem garante ausência absoluta de regressões.*
 
 
-## Tema oficial único — 06/12/2026
+## Tema oficial único — 06/12/2026 (substituído por BR-073)
 - Por aprovação expressa, o tema editorial escuro da versão 236 é o único tema para todos os perfis, inclusive ADM, lojas e login. Esta decisão substitui exclusivamente as regras anteriores de escolha/preferência de tema. Remover alternador e ignorar preferências antigas; preservar navegação, permissões, dados e demais funcionalidades.
 
 ## Visitas & Plano de Ação — homologação (07/12/2026)
@@ -196,3 +196,5 @@ Toda regra nova aprovada entra aqui com data, alcance e teste correspondente. Se
 - **BR-071 — Visitas: escala, calendário e plano de ação:** exibir três visões internas, sem novos dados ou permissões. Calendário mensal mostra loja e responsável no dia cadastrado; propostas sem data ficam em seção própria. Plano de ação agrega ações por responsável, prazo e situação e abre a seção editável da visita. Importar arquivo CSV/TSV/TXT ou colar linhas, sempre com prévia antes de salvar, sem notificar lojas nem substituir registros já importados; sem mudar o status 'Sugerida'. O arquivo é lido no navegador e apenas os campos normalizados e confirmados são gravados pelo endpoint com a mesma autorização de Visitas.
 
 - **BR-072 — Contraste no Cronograma e na Nova solicitação (07/12/2026):** no tema escuro, alinhar campos, cartões, filtros, cabeçalhos e barras do Cronograma aos grafites de Relatórios. Manter status identificáveis por rótulos e realces. No editor da Central de Solicitações, manter rótulos de lembretes e campos obrigatórios legíveis em todos os estados, destacar a seleção sem fundo branco com texto claro e harmonizar as opções Formulário, Planilha e Relatório. Alteração somente visual, sem mudar persistência, notificações, datas ou permissões.
+
+- **BR-073 — Temas Claro e Escuro (07/12/2026):** substitui apenas a exclusividade do tema escuro. Escuro é o padrão para sessões novas, com degradê roxo/ameixa nos cabeçalhos e os painéis grafite preservados. Claro retorna ao creme e aos marrons originais Bacio, sem degradê roxo. Seletor acessível no topo e escolha guardada somente no navegador, sem reaproveitar preferência antiga. Abertura clara com casquinha permanece em ambos; não trocar de página, reabrir o painel nem modificar dados, permissões, formulários ou regras ao alternar o tema.

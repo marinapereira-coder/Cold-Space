@@ -1102,10 +1102,7 @@ require('./verify-promo-calendars.cjs');
 // BR-065: terceira guia, expedição Prisma por perfil e contraste dos comunicados.
 require('./verify-deliveries.cjs');
 
-assert.ok(/<body\s+class="dark-mode">/.test(index),'Tema escuro desde a primeira renderização');
-assert.ok(!index.includes('id="themeToggle"'),'Não oferecer alternador de tema');
-assert.ok(scripts.includes("document.body.classList.add('dark-mode')"),'Tema único em todos os perfis');
-assert.ok(!scripts.includes("localStorage.getItem('bacio-theme')"),'Ignorar preferência antiga');
+require('./verify-conecta-themes.cjs');
 
 require('./verify-visitas.cjs');
 
