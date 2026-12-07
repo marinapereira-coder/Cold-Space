@@ -210,6 +210,9 @@ const receiptSource=[
  block(scripts,'storeCodeFromText','campaignSheetEditorHtml_'),
  block(scripts,'parseMultiSheetCampaign','campaignSpreadsheetLayouts'),
  block(scripts,'campaignReceiptHeader_','renderCampaignSpreadsheet'),
+ block(scripts,'campaignSpreadsheetLayouts','campaignSheetCode_'),
+ block(scripts,'responseSubmittedSheetHtml_','responseEvaluationEvidenceHtml_'),
+ block(scripts,'submitStoreResponse'),
  block(features,'conectaTestSheetSectionsV2_','getResponsesWorkspace'),
  block(features,'responseSheetPreviewV2_','buildResponsesWorkspaceV2_'),
  block(backend,'validateSheetCellAnswers_','submitDemandResponse'),
@@ -242,7 +245,47 @@ a.match(c.campaignReceiptFormHtml_(detail,cards,{},null,false),/Enviar conferên
 a.throws(()=>c.submitStoreDemandResponse(testId,{demandaId:demand.id,answers:{sheetcell_0_2_1:'Sim'}}),/não está autorizada/);
 a.throws(()=>c.submitStoreDemandResponse(testId,{demandaId:demand.id,answers:{}}),/confirmação destacadas/);
 const ans={[key]:'Recebido parcial'};
-c.submitStoreDemandResponse(testId,{demandaId:demand.id,answers:ans});
+
+ // UI → ponte Apps Script → backend simulado. O ADM deve exibir o dado persistido.
+ const node={dataset:{key},value:'',getAttribute:()=> '1'};
+ let toast='', refreshes=0;
+ c.window={BACIO_CURRENT_DETAIL:detail};
+ c.document={
+  querySelectorAll:selector=>selector.endsWith('.answer-input')?[node]:[],
+  getElementById:id=>id==='storeResponseObs'?{value:'Conferência de homologação'}:{}
+ };
+ c.APP_DATA={user:{lojaId:testId}};
+ c.AUTH_MODE='store';
+ c.STORE_ACCESS_TOKEN=testId;
+ c.collectMultipleAnswers_=()=>[];
+ c.showToast=s=>{toast=s;};
+ c.closeModal=()=>{};
+ c.refreshBootstrap=()=>{refreshes++;};
+ c.serverError=e=>{throw e;};
+ c.google={script:{run:{withSuccessHandler(ok){return {withFailureHandler(){return {
+  submitStoreDemandResponse(token,input){ok(c.submitStoreDemandResponse(token,input));}
+ };}};}}}};
+ c.submitStoreResponse(demand.id);
+ a.match(toast,/obrigatórias/);
+ a.equal(responses.length,0);
+ const partialOption={
+  getAttribute:()=> 'Recebido parcial',
+  setAttribute:(name,value)=>{a.equal(name,'aria-pressed');a.equal(value,'true');},
+  closest:()=>({querySelector:()=>node,querySelectorAll:()=>[partialOption]})
+ };
+ c.selectCampaignReceipt_(partialOption);
+ c.submitStoreResponse(demand.id);
+ a.equal(refreshes,1);
+ a.match(toast,/Resposta enviada/);
+ a.equal(responses.at(-1).observacao,'Conferência de homologação');
+ c.CURRENT_ROLE='admin';
+ const adminPreview=c.responseSubmittedSheetHtml_({
+  submittedSheet:c.responseSheetPreviewV2_(demand,{id:testId}),
+  answers:responses.at(-1).resposta_json
+ });
+ a.match(adminPreview,/bacio-review-partial[^>]*>[\s\S]*?Recebido parcial/);
+ a.doesNotMatch(adminPreview,/data-receipt-value|MARCADOR FICTÍCIO/);
+
 detail=c.getDemandDetailForStoreV2_(ctx,demand.id);
 a.equal(detail.myResponse.answers[key],'Recebido parcial');
 a.equal(c.responseSheetPreviewV2_(demand,{id:testId}).storeSections[0].sourceRow,90000);
