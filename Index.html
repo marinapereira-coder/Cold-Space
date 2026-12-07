@@ -305,6 +305,13 @@
         </button>
 
 
+        <button id="visitasNav" class="nav-btn" data-page="visitas" style="display:none">
+          <svg class="nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><path d="m9 10 2 2 4-4"/>
+          </svg>
+          <span>Visitas &amp; Plano de Ação</span>
+        </button>
+
         <button id="reportsNavBtn" class="nav-btn" data-page="relatorios">
           <svg class="nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 20V10h4v10 M10 20V4h4v16 M16 20v-7h4v7 M3 20h18"/></svg>
           Relatórios
@@ -1619,6 +1626,27 @@
 
 
         <!-- RELATÓRIOS DE AVALIAÇÕES POR DEMANDA -->
+        <section id="page-visitas" class="page">
+          <div class="page-head">
+            <div><span class="eyebrow">Operação de delivery · Área restrita</span>
+              <h2 class="page-title">Visitas &amp; Plano de Ação</h2>
+              <p>Escala, diagnóstico na loja e acompanhamento dos ajustes.</p>
+            </div>
+            <button id="visitasNew" class="btn primary" type="button" onclick="visitasEdit_(null)" disabled>Nova visita</button>
+          </div>
+          <div class="form-grid">
+            <label class="label">Ano<input id="visitasYear" class="field" type="number" min="2000" max="2099" onchange="visitasLoad_()"></label>
+            <label class="label">Buscar loja, responsável ou criticidade<input id="visitasSearch" class="field" type="search" oninput="visitasRenderList_()"></label>
+            <label class="label">Situação<select id="visitasFilter" class="field" onchange="visitasRenderList_()">
+              <option value="">Todas</option><option value="sugerida">Sugerida</option><option value="confirmada">Confirmada</option><option value="realizada">Realizada</option><option value="cancelada">Cancelada</option>
+            </select></label>
+            <div><button id="visitasImport" class="btn soft" type="button" onclick="visitasImport_()" disabled>Importar escala</button></div>
+          </div>
+          <p id="visitasMessage" role="status" aria-live="polite"></p>
+          <div id="visitasEditor"></div>
+          <div id="visitasList"></div>
+        </section>
+
         <section id="page-relatorios" class="page">
           <div class="page-head">
             <div>
@@ -2553,7 +2581,8 @@
 
   <!-- JAVASCRIPT DO PROJETO -->
 
- <?!= include('Scripts'); ?>
+ <?!= include('Visitas'); ?>
+<?!= include('Scripts'); ?>
 <?!= include('Cronograma'); ?>
 <?!= include('FAQ'); ?>
 <?!= include('AutoRefresh'); ?>

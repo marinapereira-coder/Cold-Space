@@ -244,6 +244,8 @@ function startApp(data){
       if(passwordDepartment)nav.style.display=['home','campanhas','respostas','cronograma'].indexOf(page)>=0?'':'none';
       else nav.style.display=page==='cronograma'&&CURRENT_ROLE==='loja'?'none':'';
     });
+    visitasReset_();
+    visitasCheckAccess_();
     document.getElementById('switchProfileLoginBtn').style.display=CURRENT_ROLE==='admin'?'inline-flex':'none';
     document.getElementById('campaignAdminActions').style.display=(CURRENT_ROLE==='admin'||['marketing','rh','qualidade','treinamento','comercial','growth','ti','departamento'].indexOf(CURRENT_ROLE)>=0)?'flex':'none';
     document.getElementById('noticeAdminActions').style.display=CURRENT_ROLE==='admin'?'flex':'none';
@@ -297,6 +299,7 @@ function renderAllCore(){
 }
 
 function showPage(page){
+  if(page==='visitas'&&(!visitasAllowed_||AUTH_MODE!=='corporate'||CURRENT_ROLE==='loja')){showToast('Área restrita às pessoas autorizadas.');return;}
   if(AUTH_MODE==='store'&&CURRENT_ROLE!=='loja'&&['home','campanhas','respostas','cronograma'].indexOf(page)<0){
     showToast('Essa área ainda não está habilitada para o perfil de departamento.');return;
   }
@@ -311,7 +314,7 @@ function showPage(page){
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});target.classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(function(n){n.classList.toggle('active',n.getAttribute('data-page')===page);});
   expandNavigationFoldForPage_(page);
-  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Central de Operações',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',acessos:'Usuários & Acessos'};
+  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Central de Operações',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
   document.getElementById('topbarTitle').textContent=titles[page]||'Conecta';
   closeMobileSidebar_();
   if(page==='chat')document.getElementById('topChatBtn').setAttribute('aria-current','page');
@@ -319,6 +322,7 @@ function showPage(page){
   closeNotificationPanel();
   if(page==='respostas'&&CURRENT_ROLE!=='loja'&&!RESPONSES_DATA)loadResponses();if(page==='respostas')renderTestResponses();
   if(page==='avaliacoes'&&!EVALUATION_DATA)loadEvaluations();
+  if(page==='visitas')visitasLoad_();
   if(page==='relatorios'){if(!REPORTS_DATA)loadReports();else renderReports();}
   if(page==='calendario'&&!CALENDAR_DATA)loadCalendar();
   if(page==='calendario')selectConectaCalendarView_(CALENDAR_VIEW);
@@ -392,7 +396,7 @@ function initNavigationGroups_(){
  var defs=[
   {id:'rotina',name:'Minha rotina',pages:['agenda','cronograma','calendario','avaliacoes']},
   {id:'operacao',name:'Operação',pages:['campanhas','comunicados','central','chat'],label:'Operação'},
-  {id:'gestao',name:'Gestão',pages:['respostas','relatorios','lojas','acessos'],label:'Gestão'}
+  {id:'gestao',name:'Gestão',pages:['respostas','visitas','relatorios','lojas','acessos'],label:'Gestão'}
  ];
  defs.forEach(function(def){
   var controls=def.pages.map(function(p){return sidebar.querySelector('.nav-btn[data-page="'+p+'"]');});
@@ -2758,8 +2762,8 @@ function backToCorporateSession(){
  clearStoreSession();
  google.script.run.withSuccessHandler(function(data){AUTH_MODE='corporate';startApp(data);}).withFailureHandler(serverError).getBootstrapData();
 }
-function showStoreLogin(){document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
-function showStorePasswordChange(){document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
+function showStoreLogin(){visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
+function showStorePasswordChange(){visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
 function doStoreLogin(){var email=document.getElementById('storeLoginEmail').value.trim(),password=document.getElementById('storeLoginPassword').value;setBusy('storeLoginBtn',true,'Entrando...');document.getElementById('storeLoginMessage').textContent='';google.script.run.withSuccessHandler(function(result){setBusy('storeLoginBtn',false,'Entrar');STORE_REMEMBER_UNTIL=document.getElementById('storeRememberMe').checked?Date.now()+30*86400000:0;document.getElementById('storeLoginPassword').value='';STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||'';persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');AUTH_MODE='store';var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(e){setBusy('storeLoginBtn',false,'Entrar');document.getElementById('storeLoginMessage').textContent=e&&e.message?e.message:String(e);}).storeLogin(email,password);}
 function doStorePasswordChange(){var a=document.getElementById('storeNewPassword').value,b=document.getElementById('storeNewPassword2').value;if(a.length<8){showToast('A senha deve ter pelo menos 8 caracteres.');return;}if(a!==b){showToast('As senhas não são iguais.');return;}setBusy('storeChangePasswordBtn',true,'Salvando...');google.script.run.withSuccessHandler(function(){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');showToast('Senha alterada.');google.script.run.withSuccessHandler(function(data){data.authMode='store';startApp(data);}).withFailureHandler(serverError).getStoreBootstrap(STORE_ACCESS_TOKEN);}).withFailureHandler(function(e){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');serverError(e);}).storeChangePassword(STORE_ACCESS_TOKEN,a);}
 function tryStoreRefreshOrLogin(){if(!STORE_REFRESH_TOKEN){clearStoreSession();showStoreLogin();return;}google.script.run.withSuccessHandler(function(result){STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||STORE_REFRESH_TOKEN;persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(){clearStoreSession();showStoreLogin();}).storeRefreshSession(STORE_REFRESH_TOKEN);}

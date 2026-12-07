@@ -1,0 +1,204 @@
+<style>
+#page-visitas .visitas-panel{padding:18px;margin:0 0 18px;border:1px solid var(--line);background:var(--paper);border-radius:16px}
+#page-visitas .visitas-panel h3{margin:16px 0 8px}
+#page-visitas .visitas-panel p{margin:8px 0}
+#page-visitas .visitas-panel textarea{min-height:4.5em;padding-top:10px}
+#page-visitas .visitas-panel fieldset{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px}
+#page-visitas .visitas-panel .btn{margin:6px 8px 6px 0}
+#visitasEditor .visitas-panel{scroll-margin-top:90px}
+</style>
+<script>
+var visitasAllowed_ = false, visitasEpoch_ = 0, visitasRead_ = 0, visitasRows_ = [], visitasChecklist_ = [];
+function visitasById_(id){return document.getElementById(id);}
+function visitasReset_(){
+  visitasAllowed_=false; visitasEpoch_++; visitasRead_++; visitasRows_=[]; visitasChecklist_=[];
+  visitasById_('visitasNav').style.display='none';
+  visitasById_('visitasList').replaceChildren();
+  visitasById_('visitasEditor').replaceChildren();
+  visitasById_('visitasMessage').textContent='';
+}
+function visitasCheckAccess_(){
+  if(AUTH_MODE!=='corporate'||CURRENT_ROLE==='loja'||window.BACIO_PORTAL_MODE==='loja')return;
+  var ticket=visitasEpoch_;
+  google.script.run.withSuccessHandler(function(ok){
+    if(ticket!==visitasEpoch_||AUTH_MODE!=='corporate'||CURRENT_ROLE==='loja')return;
+    visitasAllowed_=ok===true;
+    visitasById_('visitasNav').style.display=visitasAllowed_?'':'none';
+    syncNavigationFoldVisibility_();
+  }).withFailureHandler(function(){}).getConectaVisitasAccess();
+}
+function visitasEl_(tag, parent, text, cls){
+  var node=document.createElement(tag);
+  if(text!=null)node.textContent=text;
+  if(cls)node.className=cls;
+  if(parent)parent.appendChild(node);
+  return node;
+}
+var visitasPriority_={critica:'Crítica',alta:'Alta',moderada:'Moderada',baixa:'Baixa',estrategica:'Estratégica',a_definir:'A definir'};
+var visitasStatus_={sugerida:'Sugerida',confirmada:'Confirmada',realizada:'Realizada',cancelada:'Cancelada'};
+var visitasCheckStatus_={nao_verificado:'Não verificado',ok:'OK',ajuste:'Precisa de ajuste',nao_se_aplica:'Não se aplica'};
+var visitasActionStatus_={aberta:'Aberta',em_andamento:'Em andamento',concluida:'Concluída'};
+function visitasBtn_(parent,label,handler,primary){
+  var b=visitasEl_('button',parent,label,primary?'btn primary':'btn soft');
+  b.type='button';b.onclick=handler;return b;
+}
+function visitasField_(parent,label,value,kind,opts,max,required){
+  var wrap=visitasEl_('label',parent,label,'label');
+  var f=visitasEl_(opts?'select':kind==='textarea'?'textarea':'input',wrap,null,'field');
+  if(!opts&&kind!=='textarea')f.type=kind||'text';
+  if(opts)Object.keys(opts).forEach(function(k){var o=visitasEl_('option',f,opts[k]);o.value=k;});
+  if(value!=null)f.value=value;
+  if(max)f.maxLength=max;
+  f.required=!!required;
+  return f;
+}
+function visitasLoad_(){
+  if(!visitasAllowed_)return;
+  var year=visitasById_('visitasYear'), ticket=++visitasRead_, epoch=visitasEpoch_;
+  if(!year.value)year.value=String(new Date().getFullYear());
+  var selectedYear=year.value;
+  visitasRows_=[];visitasChecklist_=[];visitasById_('visitasList').replaceChildren();visitasById_('visitasEditor').replaceChildren();
+  visitasById_('visitasNew').disabled=true;visitasById_('visitasImport').disabled=true;
+  visitasById_('visitasMessage').textContent='Carregando escala…';
+  var current=function(){return visitasAllowed_&&ticket===visitasRead_&&epoch===visitasEpoch_;};
+  google.script.run.withSuccessHandler(function(data){
+    if(!current())return;
+    visitasRows_=(data.visits||[]).slice(0,500);visitasChecklist_=data.checklist||[];
+    visitasById_('visitasMessage').textContent=(data.visits||[]).length>500?'Mostrando as primeiras 500 visitas do ano.':'';
+    visitasById_('visitasNew').disabled=false;visitasById_('visitasImport').disabled=false;visitasRenderList_();
+  }).withFailureHandler(function(e){
+    if(current())visitasById_('visitasMessage').textContent=e.message||'Não foi possível carregar a escala.';
+  }).getConectaVisitas(selectedYear);
+}
+function visitasRenderList_(){
+  var root=visitasById_('visitasList');root.replaceChildren();
+  var query=visitasById_('visitasSearch').value.trim().toLowerCase().replace(/^lj\s*/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  var status=visitasById_('visitasFilter').value;
+  var rows=visitasRows_.filter(function(row){
+    var v=row.data;
+    return (!status||v.status===status)&&(!query||[v.storeCode,v.storeName,v.owner,visitasPriority_[v.priority]].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf(query)>=0);
+  });
+  if(!rows.length){visitasEl_('p',root,'Nenhuma visita encontrada.');return;}
+  rows.forEach(function(row){
+    var v=row.data;
+    var card=visitasEl_('article',root,null,'task');
+    var main=visitasEl_('div',card);
+    visitasEl_('h4',main,'LJ '+v.storeCode+' · '+v.storeName);
+    visitasEl_('p',main,v.date.split('-').reverse().join('/')+' · '+v.owner+' · '+visitasPriority_[v.priority]+' · '+visitasStatus_[v.status]);
+    if(v.focus)visitasEl_('p',main,v.focus);
+    var open=(v.actions||[]).filter(function(a){return a.status!=='concluida';}).length;
+    if(open)visitasEl_('p',main,open+(open===1?' ação pendente':' ações pendentes'));
+    visitasBtn_(visitasEl_('div',card),'Abrir visita',function(){visitasEdit_(row);},false);
+  });
+}
+function visitasEdit_(row){
+  if(!visitasAllowed_||!visitasChecklist_.length)return;
+  var root=visitasById_('visitasEditor');root.replaceChildren();
+  var v=row?row.data:{};
+  var f=visitasEl_('form',root,null,'visitas-panel');
+  visitasEl_('h3',f,row?'Registro da visita':'Nova visita');
+  visitasEl_('p',f,'Não registre senhas, códigos de acesso ou dados de clientes, nem em observações ou evidências.');
+  var fields=visitasEl_('div',f,null,'form-grid');
+  var inputs={
+    storeCode:visitasField_(fields,'Código da loja (4 dígitos)',v.storeCode,'text',null,4,true),
+    storeName:visitasField_(fields,'Nome da loja',v.storeName,'text',null,140,true),
+    date:visitasField_(fields,'Data da visita',v.date,'date',null,0,true),
+    owner:visitasField_(fields,'Responsável pela visita',v.owner,'text',null,100,true),
+    priority:visitasField_(fields,'Criticidade',v.priority||'a_definir',null,visitasPriority_),
+    status:visitasField_(fields,'Situação da visita',v.status||'sugerida',null,visitasStatus_),
+    focus:visitasField_(fields,'Foco da visita',v.focus,'textarea',null,500)
+  };
+  inputs.storeCode.inputMode='numeric';inputs.storeCode.pattern='[0-9]{4}';
+  visitasEl_('h3',f,'Checklist de delivery');
+  var checks={};
+  visitasChecklist_.forEach(function(a){
+    checks[a[0]]=visitasField_(f,a[1]+' · '+a[2],(v.checklist||{})[a[0]],null,visitasCheckStatus_);
+  });
+  visitasEl_('h3',f,'Diagnóstico, treinamento e retorno');
+  inputs.diagnosis=visitasField_(f,'O que foi encontrado?',v.diagnosis,'textarea',null,1200);
+  inputs.training=visitasField_(f,'Que rotina a equipe praticou ou recebeu como orientação?',v.training,'textarea',null,1200);
+  inputs.followup=visitasField_(f,'Data da revisão',v.followup,'date');
+  inputs.metrics=visitasField_(f,'Indicadores antes e depois (período, cancelamentos, desativações e fechamentos)',v.metrics,'textarea',null,800);
+  visitasEl_('h3',f,'Plano de ação');
+  var actionBox=visitasEl_('div',f), actions=[];
+  var add=visitasBtn_(f,'Adicionar ação',function(){addAction({});});
+  function addAction(a){
+    if(actions.length>=20)return;
+    var card=visitasEl_('fieldset',actionBox,null,'form-grid');
+    var item={
+      issue:visitasField_(card,'Problema encontrado',a.issue,'text',null,300,true),
+      task:visitasField_(card,'O que será feito?',a.task,'textarea',null,500,true),
+      owner:visitasField_(card,'Responsável pela ação',a.owner,'text',null,100,true),
+      due:visitasField_(card,'Prazo',a.due,'date',null,0,true),
+      status:visitasField_(card,'Situação da ação',a.status,null,visitasActionStatus_),
+      evidence:visitasField_(card,'Evidência ou confirmação (sem dados sensíveis)',a.evidence,'textarea',null,500)
+    };
+    actions.push(item);
+    visitasBtn_(card,'Remover ação deste formulário',function(){
+      actions.splice(actions.indexOf(item),1);card.remove();add.disabled=false;
+    });
+    add.disabled=actions.length>=20;
+  }
+  (v.actions||[]).forEach(addAction);
+  var controls=visitasEl_('div',f), msg=visitasEl_('p',f);
+  msg.setAttribute('role','status');
+  var save=visitasEl_('button',controls,'Salvar visita','btn primary');save.type='submit';
+  visitasBtn_(controls,'Voltar sem salvar',function(){root.replaceChildren();});
+  var extract=function(fields){var o={};Object.keys(fields).forEach(function(k){o[k]=fields[k].value;});return o;};
+  f.onsubmit=function(event){
+    event.preventDefault();
+    if(!visitasAllowed_||save.disabled)return;
+    var payload=extract(inputs);payload.checklist=extract(checks);payload.actions=actions.map(extract);
+    var epoch=visitasEpoch_;
+    save.disabled=true;msg.textContent='Salvando…';
+    google.script.run.withSuccessHandler(function(){
+      if(epoch!==visitasEpoch_||!visitasAllowed_||!f.isConnected)return;
+      visitasById_('visitasYear').value=payload.date.slice(0,4);visitasLoad_();showToast('Visita salva.');
+    }).withFailureHandler(function(e){
+      if(epoch===visitasEpoch_&&f.isConnected){save.disabled=false;msg.textContent=e.message||'Não foi possível salvar.';}
+    }).saveConectaVisita(row?row.id:null,row?row.revision:null,payload);
+  };
+  f.scrollIntoView({block:'start'});inputs.storeCode.focus();
+}
+function visitasImport_(){
+  if(!visitasAllowed_)return;
+  var base=visitasById_('visitasEditor');base.replaceChildren();
+  var box=visitasEl_('section',base,null,'visitas-panel');
+  visitasEl_('h3',box,'Importar sugestões de visitas');
+  visitasEl_('p',box,'Cole as linhas da escala preparada ou as seis colunas abaixo, separadas por tabulação. Nenhuma loja será notificada.');
+  var input=visitasField_(box,'Data (AAAA-MM-DD), Código, Loja, Responsável, Criticidade e Foco',null,'textarea',null,60000);
+  var preview=visitasEl_('div',box), rows=[], epoch=visitasEpoch_;
+  var commit=visitasBtn_(box,'Importar como sugeridas',function(){
+    if(!rows.length||!visitasAllowed_||commit.disabled)return;
+    commit.disabled=true;input.disabled=true;
+    google.script.run.withSuccessHandler(function(out){
+      if(epoch!==visitasEpoch_||!box.isConnected)return;
+      visitasById_('visitasYear').value=rows[0].date.slice(0,4);visitasLoad_();
+      showToast(out.created+' importadas · '+out.skipped+' já importadas.');
+    }).withFailureHandler(function(e){
+      if(epoch===visitasEpoch_&&box.isConnected){visitasEl_('p',preview,e.message);commit.disabled=false;input.disabled=false;}
+    }).importConectaVisitas(rows);
+  },true);
+  commit.disabled=true;
+  visitasBtn_(box,'Voltar sem importar',function(){base.replaceChildren();});
+  visitasBtn_(box,'Conferir linhas',function(){
+    rows=[];commit.disabled=true;preview.replaceChildren();
+    try {
+      rows=input.value.trim().split(/\r?\n/).filter(function(row){return row.trim();}).map(function(line,i){
+        var cols=line.split('\t').map(function(c){return c.trim();});
+        var date=cols[0],code=cols[1],name=cols[2],owner=cols[3],pri=String(cols[4]||'').toLowerCase();
+        var priority=Object.keys(visitasPriority_).find(function(k){return visitasPriority_[k].toLowerCase()===pri||k===pri;})||'a_definir';
+        if(cols.length<5||cols.length>6||!/^20\d{2}-\d{2}-\d{2}$/.test(date)||!/^\d{4}$/.test(code||'')||!name||!owner)throw new Error('Confira a data, o código da loja e o responsável na linha '+(i+1)+'.');
+        return {date:date,storeCode:code,storeName:name,owner:owner,priority:priority,focus:cols[5]||''};
+      });
+      if(!rows.length||rows.length>100)throw new Error('Cole até 100 sugestões por vez.');
+      visitasEl_('p',preview,rows.length+' sugestões para revisar:');
+      var list=visitasEl_('ul',preview);
+      rows.forEach(function(r){visitasEl_('li',list,r.date.split('-').reverse().join('/')+' · LJ '+r.storeCode+' '+r.storeName+' · '+r.owner);});
+      commit.disabled=false;
+    }catch(e){rows=[];visitasEl_('p',preview,e.message);}
+  });
+  input.oninput=function(){rows=[];commit.disabled=true;preview.replaceChildren();};
+}
+</script>
+

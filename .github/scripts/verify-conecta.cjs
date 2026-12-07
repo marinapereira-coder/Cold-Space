@@ -956,12 +956,12 @@ require('./verify-response-notices-deadlines.cjs');
  const iconCss=fs.readFileSync(path.join(__dirname,'../../Styles.html'),'utf8');
  const expectedPages=[
   'home','agenda','cronograma','calendario','avaliacoes',
-  'campanhas','comunicados','central','chat','respostas','relatorios',
+  'campanhas','comunicados','central','chat','respostas','visitas','relatorios',
   'lojas','acessos'
  ];
  const expectedNames=['Minha Área','Agenda','Cronograma de demandas','Calendário','Avaliações',
   'Central de Solicitações','Comunicados','Central de Operações','Chat',
-  'Respostas das Lojas','Relatórios','Lojas & Estrutura','Usuários & Acessos'];
+  'Respostas das Lojas','Visitas & Plano de Ação','Relatórios','Lojas & Estrutura','Usuários & Acessos'];
  const found=[];
  for(const match of iconHtml.matchAll(/<button\b([^>]*\bdata-page="([^"]+)"[^>]*)>([\s\S]*?)<\/button>/g)){
    if(!/\bnav-btn\b/.test(match[1]))continue;
@@ -976,10 +976,10 @@ require('./verify-response-notices-deadlines.cjs');
      symbols[0].includes('viewBox="0 0 24 24"'),
      'Ícones devem ser decorativos e ter dimensões uniformes: '+page);
    assert.ok(!content.includes('class="nav-dot"'),'Ícone antigo repetido ainda presente: '+page);
-   found.push({page,svg:symbols[0],text:content.replace(/<[^>]+>/g,'').trim()});
+   found.push({page,svg:symbols[0],text:content.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').trim()});
  }
  assert.deepEqual(found.map(x=>x.page),expectedPages,
-   'Manter ordem, ações e 13 itens de navegação em todos os perfis');
+   'Manter ordem, ações e 14 itens de navegação em todos os perfis');
  assert.deepEqual(found.map(x=>x.text.replace(/\s+/g,' ')),expectedNames,
    'Nenhum rótulo da navegação pode mudar');
  assert.equal(new Set(found.map(x=>x.svg.replace(/<svg\b[^>]*>/,''))).size,expectedPages.length,
@@ -992,7 +992,7 @@ require('./verify-response-notices-deadlines.cjs');
  assert.ok(!iconCss.includes('body.dark-mode .app-shell .nav-btn .nav-icon{filter:'),
    'Os ícones SVG não podem depender de filtros que invertam cores no modo escuro');
  assert.ok(rules.includes('BR-049'),'Banco de regras registra a alteração visual autorizada');
- console.log('OK — 13 ícones semânticos, rótulos intactos e cores responsivas preservadas.');
+ console.log('OK — 14 ícones semânticos, rótulos intactos e cores responsivas preservadas.');
 }
 
 
@@ -1106,3 +1106,5 @@ assert.ok(/<body\s+class="dark-mode">/.test(index),'Tema escuro desde a primeira
 assert.ok(!index.includes('id="themeToggle"'),'Não oferecer alternador de tema');
 assert.ok(scripts.includes("document.body.classList.add('dark-mode')"),'Tema único em todos os perfis');
 assert.ok(!scripts.includes("localStorage.getItem('bacio-theme')"),'Ignorar preferência antiga');
+
+require('./verify-visitas.cjs');
