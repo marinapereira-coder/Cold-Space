@@ -3994,7 +3994,7 @@ body.dark-mode .app-shell #noticeList .announcement h4{font-size:13px}
   .app-shell .sidebar .nav-btn,.app-shell .sidebar .conecta-nav-fold-toggle{min-height:38px}
 }
 
-/* Tema editorial premium — exclusivamente modo escuro. */
+/* Tema editorial premium — paleta do modo escuro. */
 body.dark-mode{
   --cream:#101112;--cream2:#171d28;--paper:#191c21;
   --brown:#f3ede0;--brown2:#c5c0b6;--caramel:#c5a46a;--line:#41434a;
@@ -4225,5 +4225,55 @@ body.dark-mode #campaignModal .tab.active{color:#f3ede0;border-color:#c5a46a}
 body.dark-mode #campaignModal .bacio-manual-grid :is(thead,tbody) th{background:#242b36;color:#f3ede0}
 body.dark-mode #campaignModal :is(.check:focus-within,.bacio-builder-option:focus-visible,.tab:focus-visible){
   outline:2px solid #e0c58e;outline-offset:2px;
+}
+
+/* BR-073 — seletor local e degradê de ameixa apenas nos cabeçalhos no escuro. */
+.app-shell .topbar .conecta-theme-switch{
+  display:inline-flex;align-items:center;flex:none;gap:2px;padding:2px;
+  border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(255,255,255,.08);
+}
+.app-shell .topbar .conecta-theme-switch button{
+  display:flex;align-items:center;justify-content:center;gap:5px;min-height:30px;
+  padding:4px 7px;border:1px solid transparent;border-radius:7px;background:transparent;
+  color:#fff8ef;font-size:11px;font-weight:600;cursor:pointer;
+}
+.app-shell .topbar .conecta-theme-switch svg{
+  width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;
+}
+.app-shell .topbar .conecta-theme-switch button[aria-pressed="true"]{
+  background:#f7eee3;color:#4f2b1f;border-color:#e4d0bd;
+}
+body.dark-mode .app-shell .topbar .conecta-theme-switch button[aria-pressed="true"]{
+  background:#392645;color:#f7e8f5;border-color:#986a9e;
+}
+.app-shell .topbar .conecta-theme-switch button:focus-visible{
+  outline:2px solid #ead5ed;outline-offset:2px;
+}
+body.dark-mode .app-shell :is(.page-head,#page-home .hero){
+  background:linear-gradient(115deg,#3f1c5a 0%,#6f2858 72%,#94366d 100%);
+  border:1px solid #704065;border-radius:14px;color:#f7edf8;padding:14px 17px;
+}
+body.dark-mode .app-shell :is(.page-head,#page-home .hero) :is(.page-title,h2,.eyebrow,.subtitle,p){
+  color:#f7edf8;
+}
+body.dark-mode .app-shell :is(.page-head,#page-home .hero) :is(.btn.soft,.field,.select){
+  background:#25212c;color:#f3edf4;border-color:#765370;
+}
+body.dark-mode .app-shell :is(.page-head,#page-home .hero) .btn.primary{
+  background:#63305b;color:#fff7fb;border-color:#ba88aa;
+}
+body.dark-mode .app-shell :is(.page-head,#page-home .hero) .btn.primary:hover{
+  background:#51284e;color:#fff7fb;
+}
+/* Previne regressão das vistas de Visitas ao voltar ao claro histórico. */
+body:not(.dark-mode) #page-visitas .visitas-views [aria-pressed="true"]{
+  background:#eee4d8;color:#4f2b1f;border-color:#a06e55;
+}
+body:not(.dark-mode) #page-visitas .visitas-grid-dayname{background:#eee4d8;color:#4f2b1f}
+body:not(.dark-mode) #page-visitas .visitas-grid-cell.is-outside{background:#f8f5f0}
+@media(max-width:760px){
+  .app-shell .topbar .conecta-theme-switch button{min-width:33px;padding-inline:5px;min-height:32px}
+  .app-shell .topbar .conecta-theme-switch button span{display:none}
+  body.dark-mode .app-shell :is(.page-head,#page-home .hero){padding:11px 12px}
 }
 </style>
