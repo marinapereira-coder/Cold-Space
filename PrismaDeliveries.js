@@ -101,9 +101,31 @@ function conectaEntregaLerPlanilha_(sheet, month, code, tab) {
   }
   var total = Math.max(0,sheet.getLastRow()-first+1);
   if (total > 30000) throw new Error('O calendário ultrapassou o limite de consulta.');
-  var rows = total ? sheet.getRange(first,1,total,width).getValues() : [];
+  if (!total) return [];
+
+  // Pré-selecionar pela mesma normalização dos registros completos.
+  // Evita carregar a largura da planilha de todas as lojas e de vários meses.
+  var storeColumn = normalized ? 3 : 4;
+  var dateColumn = normalized ? 8 : 15;
+  var storeCells = sheet.getRange(first,storeColumn,total,1).getValues();
+  var candidates = [];
+  for (var i=0; i<storeCells.length; i++) {
+    if (conectaEntregaCodigo_(storeCells[i][0])===code) candidates.push(i);
+  }
+  if (!candidates.length) return [];
+
+  var dateCells = sheet.getRange(first,dateColumn,total,1).getValues();
+  var groups = [];
+  candidates.forEach(function(offset) {
+    if (conectaEntregaData_((dateCells[offset] || [])[0]).slice(0,7)!==month) return;
+    var rowNumber = first+offset;
+    var current = groups[groups.length-1];
+    if (current && rowNumber===current.first+current.count) current.count++;
+    else groups.push({first:rowNumber,count:1});
+  });
+
   var dedupe = Object.create(null),result=[];
-  rows.forEach(function(row) {
+  function collectRow(row) {
     var r = conectaEntregaRegistro_(row,normalized);
     if (r.codigo !== code || r.entrega.slice(0,7) !== month ||
         !/^(SECO|CONGELADO)$/.test(r.tipo)) return;
@@ -114,6 +136,11 @@ function conectaEntregaLerPlanilha_(sheet, month, code, tab) {
       pedido:r.pedido,separacao:r.separacao,carregamento:r.carregamento,
       entrega:r.entrega,tipo:r.tipo,rota:r.rota
     });
+  }
+  // Ler as colunas de detalhe apenas para sequências de linhas selecionadas.
+  // A validação em collectRow também protege contra edições durante a leitura.
+  groups.forEach(function(group) {
+    sheet.getRange(group.first,1,group.count,width).getValues().forEach(collectRow);
   });
   result.sort(function(a,b) {
     return a.entrega.localeCompare(b.entrega) ||
