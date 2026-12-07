@@ -1108,3 +1108,19 @@ assert.ok(scripts.includes("document.body.classList.add('dark-mode')"),'Tema ún
 assert.ok(!scripts.includes("localStorage.getItem('bacio-theme')"),'Ignorar preferência antiga');
 
 require('./verify-visitas.cjs');
+
+// BR-070: tela inicial decorativa e paleta dos módulos de programação sem mudar estado.
+{
+ const index=fs.readFileSync(path.join(__dirname,'../../Index.html'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'../../Styles.html'),'utf8');
+ const loading=index.match(/<div id="loading"[^>]+>[\s\S]+?<\/svg>/)?.[0]||'';
+ assert.ok(loading.includes('role="status"')&&loading.includes('Carregando Conecta...')&&
+   loading.includes('conecta-loading-cone')&&loading.includes('aria-hidden="true"'));
+ assert.ok(css.includes('#loading.loading-screen{')&&css.includes('background:#fbfaf7')&&
+   /prefers-reduced-motion:reduce\)\{\s*\.conecta-loading-cone\{animation:none\}/.test(css));
+ const style=css.split('/* BR-070')[2];
+ assert.ok(style.includes(':is(#page-agenda,#page-calendario)')&&style.includes('--schedule-panel:#191c21;--schedule-card:#1f242c'));
+ for(const cls of ['calendar-event','calendar-weekday','promotional-calendar-weekday','delivery-calendar-item','calendar-view-tab.active'])assert.ok(style.includes(cls),cls);
+ assert.ok(rules.includes('BR-070'));
+ console.log('OK — abertura clara acessível e tema de agenda/calendários escopado.');
+}
