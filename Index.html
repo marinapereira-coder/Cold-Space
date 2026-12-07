@@ -15,8 +15,16 @@
 
 <body class="dark-mode">
 
-  <div id="loading" class="loading-screen">
-    Carregando Conecta...
+  <div id="loading" class="loading-screen" role="status" aria-live="polite">
+    <div class="conecta-loading-content">
+      <span>Carregando Conecta...</span>
+      <svg class="conecta-loading-cone" width="42" height="54" viewBox="0 0 42 54" aria-hidden="true" focusable="false">
+        <path d="M9 23h24L22.8 49.8a1.9 1.9 0 0 1-3.6 0Z" fill="#e4b979" stroke="#785338" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M14 29l11 12m-8-4l5 6m7-14l-11 10" stroke="#9a6b41" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M10 25a4 4 0 0 1-1.1-7.85C9 10.4 14.5 5 21 5s12 5.4 12.1 12.15A4 4 0 0 1 32 25Z" fill="#f4e4cb" stroke="#785338" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M14 16c.6-3.7 3.6-6 7-6" fill="none" stroke="#fffdf9" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
   </div>
 
   <div id="errorBox" class="error-box"></div>

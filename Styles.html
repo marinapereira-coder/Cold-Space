@@ -4074,4 +4074,132 @@ body.dark-mode .app-shell .report-eval-header{background:#242b36;color:#f3ede0}
 body.dark-mode .app-shell .report-demand-card span,body.dark-mode .app-shell .report-demand-card small,body.dark-mode .app-shell .report-info-item span,body.dark-mode .app-shell .report-mini-stats span,body.dark-mode .app-shell .report-eval-row small,body.dark-mode .app-shell .report-progress p,body.dark-mode .app-shell .report-test-label{color:#c5c0b6}
 body.dark-mode .app-shell .report-mini-stats strong{color:#e0c58e}
 body.dark-mode .app-shell .report-detail-head h3,body.dark-mode .app-shell .report-section-heading h4{font-family:var(--conecta-editorial-font);color:#f3ede0}
+
+/* BR-070 — abertura clara, sem trocar o tema do portal após a sessão carregar. */
+#loading.loading-screen{
+  min-height:100vh;min-height:100dvh;background:#fbfaf7;color:#282621;
+  padding:24px;text-align:center;color-scheme:light;
+}
+.conecta-loading-content{
+  display:flex;flex-direction:column;align-items:center;gap:15px;
+  font:600 15px/1.5 var(--conecta-ui-font,Arial,sans-serif);
+}
+.conecta-loading-cone{
+  display:block;flex:none;animation:conecta-cone-loading 1.25s ease-in-out infinite;
+}
+@keyframes conecta-cone-loading{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-5px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .conecta-loading-cone{animation:none}
+}
+
+/* BR-070 — paleta de Relatórios, somente na Agenda e nas três visões do Calendário. */
+body.dark-mode .app-shell :is(#page-agenda,#page-calendario){
+  --schedule-panel:#191c21;--schedule-card:#1f242c;--schedule-header:#242b36;
+  --schedule-active:#292f39;--schedule-outside:#161a20;--schedule-input:#20252d;
+  --schedule-line:#41434a;--schedule-ink:#f3ede0;--schedule-muted:#c5c0b6;
+  --schedule-gold:#c5a46a;--schedule-gold-light:#e0c58e;
+}
+body.dark-mode .app-shell :is(#page-agenda,#page-calendario) :is(.empty,.btn.soft,.btn.primary,.calendar-view-tab){
+  background:var(--schedule-panel);color:var(--schedule-ink);border-color:var(--schedule-line);
+}
+body.dark-mode .app-shell :is(#page-agenda,#page-calendario) .btn.primary{border-color:var(--schedule-gold)}
+body.dark-mode .app-shell #page-agenda :is(.kpi,.calendar){
+  background:var(--schedule-panel);border:1px solid var(--schedule-line);border-radius:14px;
+}
+body.dark-mode .app-shell #page-agenda .calendar{padding:0 clamp(10px,2vw,17px)}
+body.dark-mode .app-shell #page-agenda .calendar-row{border-color:var(--schedule-line)}
+body.dark-mode .app-shell #page-agenda .calendar-row:last-child{border-bottom:0}
+body.dark-mode .app-shell #page-agenda .calendar-day strong{
+  font-family:var(--conecta-editorial-font);color:var(--schedule-ink);
+}
+body.dark-mode .app-shell #page-agenda .calendar-event{
+  background:var(--schedule-card);color:var(--schedule-ink);border-color:var(--schedule-line);
+  min-width:min(220px,100%);max-width:100%;overflow-wrap:anywhere;
+}
+body.dark-mode .app-shell #page-agenda :is(.calendar-event span,.calendar-day span,.kpi span){
+  color:var(--schedule-muted);
+}
+body.dark-mode .app-shell #page-calendario .calendar-view-tab.active{
+  background:var(--schedule-active);color:var(--schedule-ink);border-color:var(--schedule-gold);
+}
+body.dark-mode .app-shell :is(#page-agenda,#page-calendario) :is(.btn.soft,.btn.primary,.calendar-view-tab,.calendar-event):hover{
+  background:var(--schedule-active);color:var(--schedule-ink);border-color:var(--schedule-gold);
+}
+body.dark-mode .app-shell #page-calendario :is(.calendar-toolbar,.promotional-calendar-toolbar,
+.promotional-calendar-viewport,.promotional-calendar-fixed,.delivery-calendar-filters,.month-calendar){
+  background:var(--schedule-panel);color:var(--schedule-ink);border-color:var(--schedule-line);
+}
+body.dark-mode .app-shell #page-calendario .calendar-toolbar{
+  padding:12px 15px;border:1px solid var(--schedule-line);border-radius:12px;flex-wrap:wrap;
+}
+body.dark-mode .app-shell #page-calendario :is(.calendar-toolbar>strong,.promotional-calendar-toolbar strong){
+  color:var(--schedule-ink);font-family:var(--conecta-editorial-font);
+}
+body.dark-mode .app-shell #page-calendario :is(.calendar-weekday,.promotional-calendar-weekday){
+  background:var(--schedule-header);color:var(--schedule-muted);border-color:var(--schedule-line);
+}
+body.dark-mode .app-shell #page-calendario :is(.calendar-cell,.promotional-calendar-cell){
+  background:var(--schedule-panel);color:var(--schedule-ink);border-color:var(--schedule-line);
+}
+body.dark-mode .app-shell #page-calendario :is(.calendar-cell,.promotional-calendar-cell).other{
+  background:var(--schedule-outside);color:var(--schedule-muted);
+}
+body.dark-mode .app-shell #page-calendario :is(.calendar-cell,.promotional-calendar-cell).today{
+  box-shadow:inset 0 0 0 2px var(--schedule-gold);
+}
+body.dark-mode .app-shell #page-calendario :is(.promotional-calendar-heading,.delivery-calendar-heading) .page-title{
+  font-family:var(--conecta-editorial-font);color:var(--schedule-ink);
+}
+body.dark-mode .app-shell #page-calendario :is(.calendar-legend,.promotional-calendar-help,
+.promotional-calendar-status,.promotional-calendar-footnote,.promotional-calendar-vigente small,
+.delivery-calendar-filter-caption,.upcoming-event time,.upcoming-event p){
+  color:var(--schedule-muted);
+}
+body.dark-mode .app-shell #page-calendario :is(.promotional-calendar-vigentes,.delivery-calendar-item,.upcoming-event){
+  background:var(--schedule-card);color:var(--schedule-ink);border-color:var(--schedule-line);
+}
+body.dark-mode .app-shell #page-calendario .upcoming-event{
+  border:1px solid var(--schedule-line);border-radius:12px;padding:12px 14px;margin-bottom:8px;
+}
+body.dark-mode .app-shell #page-calendario :is(.promotional-calendar-vigentes summary,.delivery-calendar-item h4){
+  color:var(--schedule-ink);
+}
+body.dark-mode .app-shell #page-calendario .delivery-calendar-item-head span{
+  background:var(--schedule-active);color:var(--schedule-ink);
+}
+body.dark-mode .app-shell #page-calendario #deliveryStoreSearch{
+  background:var(--schedule-input);color:var(--schedule-ink);border-color:var(--schedule-line);
+}
+body.dark-mode .app-shell #page-calendario #deliveryStoreSearch::placeholder{color:var(--schedule-muted)}
+body.dark-mode .app-shell #page-calendario :is(.month-event,.delivery-calendar-event,.promotional-calendar-start){
+  background:var(--schedule-active);color:var(--schedule-ink);
+  border-left:3px solid var(--schedule-event-accent,#aebbd0);
+}
+body.dark-mode .app-shell #page-calendario .month-event.more{
+  background:transparent;color:var(--schedule-muted);border-left:0;
+}
+body.dark-mode .app-shell #page-calendario :is(.month-event.manual,.month-event.promo,.delivery-calendar-event[data-step="separacao"]){
+  --schedule-event-accent:var(--schedule-gold-light);
+}
+body.dark-mode .app-shell #page-calendario :is(.month-event.training,.promotional-calendar-start,.delivery-calendar-event[data-step="entrega"]){
+  --schedule-event-accent:#a2c98b;
+}
+body.dark-mode .app-shell #page-calendario .delivery-calendar-event[data-step="pedido"]{--schedule-event-accent:#b6a7df}
+body.dark-mode .app-shell #page-calendario .delivery-calendar-event[data-step="carregamento"]{--schedule-event-accent:#96bed0}
+body.dark-mode .app-shell #page-calendario .legend-dot.demand{background:#aebbd0}
+body.dark-mode .app-shell #page-calendario .legend-dot.promo{background:var(--schedule-gold-light)}
+body.dark-mode .app-shell :is(#page-agenda,#page-calendario)
+:is(.btn,.calendar-view-tab,.field,.input,.select,.promotional-calendar-viewport,.promotional-calendar-vigentes summary,#deliveryStoreSearch,#deliveryStoreFilter):focus-visible{
+  outline:2px solid var(--schedule-gold-light);outline-offset:2px;
+}
+@media(max-width:520px){
+  #page-agenda .calendar-row{grid-template-columns:minmax(0,1fr)}
+  #page-agenda .calendar-day{padding:12px 0 0}
+  #page-agenda .calendar-event{width:100%}
+  #page-calendario .upcoming-event{grid-template-columns:minmax(0,1fr);gap:5px}
+  #page-calendario .upcoming-event .btn{justify-self:start}
+}
 </style>
