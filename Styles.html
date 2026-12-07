@@ -4227,7 +4227,7 @@ body.dark-mode #campaignModal :is(.check:focus-within,.bacio-builder-option:focu
   outline:2px solid #e0c58e;outline-offset:2px;
 }
 
-/* BR-073 — seletor local e degradê de ameixa apenas nos cabeçalhos no escuro. */
+/* BR-073 — seletor local; tema escuro editorial em grafite. */
 .app-shell .topbar .conecta-theme-switch{
   display:inline-flex;align-items:center;flex:none;gap:2px;padding:2px;
   border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(255,255,255,.08);
@@ -4244,26 +4244,10 @@ body.dark-mode #campaignModal :is(.check:focus-within,.bacio-builder-option:focu
   background:#f7eee3;color:#4f2b1f;border-color:#e4d0bd;
 }
 body.dark-mode .app-shell .topbar .conecta-theme-switch button[aria-pressed="true"]{
-  background:#392645;color:#f7e8f5;border-color:#986a9e;
+  background:#292f39;color:#f3ede0;border-color:#c5a46a;
 }
 .app-shell .topbar .conecta-theme-switch button:focus-visible{
-  outline:2px solid #ead5ed;outline-offset:2px;
-}
-body.dark-mode .app-shell :is(.page-head,#page-home .hero){
-  background:linear-gradient(115deg,#3f1c5a 0%,#6f2858 72%,#94366d 100%);
-  border:1px solid #704065;border-radius:14px;color:#f7edf8;padding:14px 17px;
-}
-body.dark-mode .app-shell :is(.page-head,#page-home .hero) :is(.page-title,h2,.eyebrow,.subtitle,p){
-  color:#f7edf8;
-}
-body.dark-mode .app-shell :is(.page-head,#page-home .hero) :is(.btn.soft,.field,.select){
-  background:#25212c;color:#f3edf4;border-color:#765370;
-}
-body.dark-mode .app-shell :is(.page-head,#page-home .hero) .btn.primary{
-  background:#63305b;color:#fff7fb;border-color:#ba88aa;
-}
-body.dark-mode .app-shell :is(.page-head,#page-home .hero) .btn.primary:hover{
-  background:#51284e;color:#fff7fb;
+  outline:2px solid #e0c58e;outline-offset:2px;
 }
 /* Previne regressão das vistas de Visitas ao voltar ao claro histórico. */
 body:not(.dark-mode) #page-visitas .visitas-views [aria-pressed="true"]{
@@ -4274,6 +4258,5 @@ body:not(.dark-mode) #page-visitas .visitas-grid-cell.is-outside{background:#f8f
 @media(max-width:760px){
   .app-shell .topbar .conecta-theme-switch button{min-width:33px;padding-inline:5px;min-height:32px}
   .app-shell .topbar .conecta-theme-switch button span{display:none}
-  body.dark-mode .app-shell :is(.page-head,#page-home .hero){padding:11px 12px}
 }
 </style>
