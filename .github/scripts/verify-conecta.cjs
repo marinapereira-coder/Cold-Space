@@ -1124,3 +1124,22 @@ require('./verify-visitas.cjs');
  assert.ok(rules.includes('BR-070'));
  console.log('OK — abertura clara acessível e tema de agenda/calendários escopado.');
 }
+
+// BR-072: contraste de texto pequeno em ambas as telas no modo escuro.
+{
+ const css=fs.readFileSync(path.join(__dirname,'../../Styles.html'),'utf8').split('/* BR-072:')[1];
+ const cron=fs.readFileSync(path.join(__dirname,'../../Cronograma.html'),'utf8').split('/* BR-072:')[1].split('</style>')[0];
+ assert.match(css,/#campaignModal \.check\{\s*background:#1f242c;color:#f3ede0/);
+ assert.match(css,/\.check:has\(input:checked\)\{\s*background:#292f39;color:#f3ede0/);
+ assert.match(css,/#campaignModal \.bacio-builder-option\{\s*background:#1f242c/);
+ assert.match(cron,/\.bc-sched-tab\.active\{\s*background:#292f39;color:#f3ede0/);
+ assert.match(cron,/\.bc-sched-table th\{background:#242b36;color:#f3ede0/);
+ const light=(hex)=>[0,2,4].reduce((sum,i,j)=>{const x=parseInt(hex.slice(i,i+2),16)/255;
+   return sum+[.2126,.7152,.0722][j]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ },0);
+ for(const [fg,bg] of [['f3ede0','1f242c'],['f3ede0','292f39'],['c5c0b6','292f39'],['f3ede0','242b36']]){
+   assert.ok((light(fg)+.05)/(light(bg)+.05)>=4.5);
+ }
+ assert.ok(rules.includes('BR-072'));
+ console.log('OK — Contraste no Cronograma e em Nova solicitação, incluindo seleção e títulos.');
+}
