@@ -1140,3 +1140,5 @@ require('./verify-visitas.cjs');
  assert.ok(rules.includes('BR-072'));
  console.log('OK — Contraste no Cronograma e em Nova solicitação, incluindo seleção e títulos.');
 }
+
+require('./verify-checklist-models.cjs');

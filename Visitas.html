@@ -21,6 +21,14 @@
 #page-visitas .visitas-grid-cell .btn{width:100%;white-space:normal;padding:5px;text-align:left;margin-top:5px}
 #page-visitas .visitas-grid-cell small{display:block;margin-top:3px;color:var(--brown2)}
 #page-visitas .visitas-file{display:block;margin:8px 0 13px}
+#page-visitas :is(.visitas-checklist,.visitas-template-editor) .label{
+  text-transform:none;letter-spacing:normal;line-height:1.5;color:var(--brown);font-weight:600;
+}
+#page-visitas .visitas-check-rows{display:grid;gap:8px}
+#page-visitas .visitas-check-rows>div{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+#page-visitas .visitas-check-rows label{display:block}
+#page-visitas .visitas-check-rows small{display:block;color:var(--brown2);font-weight:400;margin:3px 0 6px}
+#page-visitas .visitas-model-controls{margin:0 0 10px}
 </style>
 <script>
 var visitasAllowed_ = false, visitasEpoch_ = 0, visitasRead_ = 0, visitasRows_ = [], visitasChecklist_ = [];
@@ -29,7 +37,7 @@ function visitasById_(id){return document.getElementById(id);}
 function visitasReset_(){
   visitasAllowed_=false; visitasEpoch_++; visitasRead_++; visitasRows_=[]; visitasChecklist_=[];
   visitasView_='escala';visitasMonth_=new Date().getMonth();
-  ['escala','calendario','plano'].forEach(function(key){var b=visitasById_('visitasView_'+key);if(b)b.setAttribute('aria-pressed',String(key==='escala'));});
+  ['escala','calendario','plano','modelos'].forEach(function(key){var b=visitasById_('visitasView_'+key);if(b)b.setAttribute('aria-pressed',String(key==='escala'));});
   visitasById_('visitasNav').style.display='none';
   visitasById_('visitasList').replaceChildren();
   visitasById_('visitasEditor').replaceChildren();
@@ -91,6 +99,7 @@ function visitasLoad_(){
 function visitasDateLabel_(date){return date?date.split('-').reverse().join('/'):'Data a definir';}
 function visitasRenderList_(){
   var root=visitasById_('visitasList');root.replaceChildren();
+  if(visitasView_==='modelos'){visitasModels_(root);return;}
   var query=visitasById_('visitasSearch').value.trim().toLowerCase().replace(/^lj\s*/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   var status=visitasById_('visitasFilter').value;
   var rows=visitasRows_.filter(function(row){
@@ -177,13 +186,89 @@ function visitasPlans_(root,rows){
   pending.forEach(function(row){visitasRow_(root,row,true);});
 }
 function visitasTab_(view){
-  if(!visitasAllowed_||['escala','calendario','plano'].indexOf(view)<0)return;
+  if(!visitasAllowed_||['escala','calendario','plano','modelos'].indexOf(view)<0)return;
   visitasView_=view;
-  ['escala','calendario','plano'].forEach(function(key){
+  ['escala','calendario','plano','modelos'].forEach(function(key){
     var b=visitasById_('visitasView_'+key);
     if(b)b.setAttribute('aria-pressed',String(key===view));
   });
   if(visitasChecklist_.length)visitasRenderList_();
+}
+function visitasFetchModels_(ok,fail){
+  var epoch=visitasEpoch_;
+  var run=google.script.run.withSuccessHandler(function(models){
+    if(epoch===visitasEpoch_&&visitasAllowed_)ok(Array.isArray(models)?models:[]);
+  }).withFailureHandler(function(e){
+    if(epoch===visitasEpoch_&&visitasAllowed_)fail(e&&e.message||'Não foi possível carregar os modelos.');
+  });
+  if(typeof run.getConectaChecklistModels!=='function'){fail('Os modelos ainda não estão disponíveis. Atualize a página.');return;}
+  run.getConectaChecklistModels();
+}
+function visitasModels_(root){
+  var block=visitasEl_('section',root,null,'visitas-panel visitas-template-editor');
+  var title=visitasEl_('h3',block,'Modelos de checklist');
+  visitasEl_('p',block,'Crie ou edite as perguntas aqui. Depois, abra uma visita e escolha “Associar checklist”. As visitas já vinculadas mantêm a versão que receberam.');
+  var list=visitasEl_('div',block), editor=visitasEl_('div',block);
+  var create=visitasBtn_(block,'Novo modelo',function(){visitasModelEdit_(editor,null,function(){visitasRenderList_();});},true);
+  create.disabled=true;
+  var info=visitasEl_('p',list,'Carregando modelos…');info.setAttribute('role','status');
+  visitasFetchModels_(function(models){
+    if(!block.isConnected||visitasView_!=='modelos')return;
+    list.replaceChildren();create.disabled=false;
+    if(!models.length)visitasEl_('p',list,'Nenhum modelo cadastrado.');
+    models.forEach(function(model){
+      var item=visitasEl_('article',list,null,'task');
+      var body=visitasEl_('div',item);
+      visitasEl_('h4',body,model.name);
+      visitasEl_('p',body,'Visitas em loja · '+model.items.length+' perguntas · versão '+model.revision);
+      visitasBtn_(item,'Editar modelo',function(){visitasModelEdit_(editor,model,function(){visitasRenderList_();});});
+    });
+  },function(message){if(info.isConnected)info.textContent=message;});
+}
+function visitasModelEdit_(root,model,onSaved){
+  root.replaceChildren();
+  var form=visitasEl_('form',root,null,'visitas-panel visitas-template-editor');
+  visitasEl_('h3',form,model?'Editar modelo':'Novo modelo');
+  var name=visitasField_(form,'Nome do modelo',model?model.name:'','text',null,100,true);
+  var items=model?model.items.map(function(r){return r.slice();}):[['','','']];
+  var list=visitasEl_('div',form);
+  var add=visitasBtn_(form,'Adicionar pergunta',function(){if(items.length<30){items.push(['','','']);render();}});
+  function render(){
+    list.replaceChildren();add.disabled=items.length>=30;
+    items.forEach(function(row,i){
+      var box=visitasEl_('fieldset',list);
+      visitasEl_('legend',box,'Pergunta '+(i+1));
+      var label=visitasField_(box,'Pergunta',row[1],'text',null,160,true);
+      var hint=visitasField_(box,'Orientação (opcional)',row[2],'textarea',null,500);
+      label.oninput=function(){row[1]=label.value;};
+      hint.oninput=function(){row[2]=hint.value;};
+      var ctrl=visitasEl_('div',box);
+      visitasBtn_(ctrl,'Subir pergunta',function(){items.splice(i,1);items.splice(i-1,0,row);render();}).disabled=i===0;
+      visitasBtn_(ctrl,'Descer pergunta',function(){items.splice(i,1);items.splice(i+1,0,row);render();}).disabled=i===items.length-1;
+      visitasBtn_(ctrl,'Remover pergunta',function(){items.splice(i,1);render();}).disabled=items.length===1;
+    });
+  }
+  render();
+  var controls=visitasEl_('div',form), save=visitasEl_('button',controls,'Salvar modelo','btn primary');
+  save.type='submit';
+  var cancel=visitasBtn_(controls,'Cancelar edição do modelo',function(){root.replaceChildren();});
+  var msg=visitasEl_('p',form);msg.setAttribute('role','status');
+  form.onsubmit=function(event){
+    event.preventDefault();
+    if(!visitasAllowed_||save.disabled)return;
+    var epoch=visitasEpoch_;
+    save.disabled=true;cancel.disabled=true;msg.textContent='Salvando modelo…';
+    var fail=function(e){
+      if(epoch!==visitasEpoch_||!form.isConnected)return;
+      save.disabled=false;cancel.disabled=false;msg.textContent=e&&e.message||'Não foi possível salvar o modelo.';
+    };
+    var run=google.script.run.withSuccessHandler(function(){
+      if(epoch===visitasEpoch_&&visitasAllowed_&&form.isConnected&&visitasView_==='modelos'){onSaved();showToast('Modelo salvo.');}
+    }).withFailureHandler(fail);
+    if(typeof run.saveConectaChecklistModel!=='function'){fail({message:'Atualize a página para salvar o modelo.'});return;}
+    run.saveConectaChecklistModel(model?model.id:null,model?model.revision:null,{name:name.value,items:items});
+  };
+  form.scrollIntoView({block:'start'});name.focus();
 }
 function visitasEdit_(row,focusPlan){
   if(!visitasAllowed_||!visitasChecklist_.length)return;
@@ -203,11 +288,50 @@ function visitasEdit_(row,focusPlan){
     focus:visitasField_(fields,'Foco da visita',v.focus,'textarea',null,500)
   };
   inputs.storeCode.inputMode='numeric';inputs.storeCode.pattern='[0-9]{4}';
-  visitasEl_('h3',f,'Checklist de delivery');
-  var checks={};
-  visitasChecklist_.forEach(function(a){
-    checks[a[0]]=visitasField_(f,a[1]+' · '+a[2],(v.checklist||{})[a[0]],null,visitasCheckStatus_);
+  var checkSection=visitasEl_('section',f,null,'visitas-checklist');
+  visitasEl_('h3',checkSection,'Checklist da visita');
+  var modelLabel=visitasEl_('p',checkSection);
+  var controlsModel=visitasEl_('div',checkSection,null,'visitas-model-controls');
+  var picker=visitasEl_('div',controlsModel), checkRows=visitasEl_('div',checkSection,null,'visitas-check-rows');
+  var checks={}, association=null, selectedModel=v.checklistModel||null;
+  function showChecks(values){
+    modelLabel.textContent=selectedModel?'Modelo: '+selectedModel.name+' · versão '+selectedModel.revision:'Modelo: Checklist de delivery original';
+    checks={};checkRows.replaceChildren();
+    (selectedModel?selectedModel.items:visitasChecklist_).forEach(function(a){
+      var card=visitasEl_('div',checkRows), wrap=visitasEl_('label',card,a[1],'label');
+      if(a[2])visitasEl_('small',wrap,a[2]);
+      var select=visitasEl_('select',wrap,null,'field');select.setAttribute('aria-label',a[1]);
+      Object.keys(visitasCheckStatus_).forEach(function(k){var opt=visitasEl_('option',select,visitasCheckStatus_[k]);opt.value=k;});
+      select.value=values[a[0]]||'nao_verificado';checks[a[0]]=select;
+    });
+  }
+  function hasMarks(){
+    return Object.keys(checks).some(function(k){return checks[k].value!=='nao_verificado';});
+  }
+  var pick=visitasBtn_(controlsModel,'Associar checklist',function(){
+    picker.replaceChildren();pick.disabled=true;
+    var hint=visitasEl_('p',picker,'Carregando modelos…');
+    visitasFetchModels_(function(models){
+      if(!f.isConnected||!picker.isConnected)return;
+      pick.disabled=false;picker.replaceChildren();
+      if(!models.length){visitasEl_('p',picker,'Crie um modelo na aba “Modelos de checklist”.');return;}
+      var ids={'':'Selecione um modelo'};models.forEach(function(m){ids[m.id]=m.name+' · versão '+m.revision;});
+      var choose=visitasField_(picker,'Modelo para esta visita','',null,ids);
+      var message=visitasEl_('p',picker);message.setAttribute('role','status');
+      visitasBtn_(picker,'Usar este modelo',function(){
+        var m=models.find(function(a){return a.id===choose.value;});
+        if(!m){message.textContent='Escolha um modelo.';return;}
+        if(hasMarks()){message.textContent='Já existem respostas nesta visita. O checklist original foi preservado.';return;}
+        selectedModel=m;association={id:m.id,revision:m.revision};showChecks({});
+        picker.replaceChildren();visitasEl_('p',picker,'Modelo selecionado. Salve a visita para confirmar.');
+      });
+    },function(error){if(hint.isConnected){hint.textContent=error;pick.disabled=false;}});
   });
+  if(v.status==='realizada'||Object.keys(v.checklist||{}).some(function(k){return v.checklist[k]&&v.checklist[k]!=='nao_verificado';})){
+    pick.disabled=true;
+    visitasEl_('p',controlsModel,'A versão do checklist é preservada depois que a visita recebe respostas.');
+  }
+  showChecks(v.checklist||{});
   visitasEl_('h3',f,'Diagnóstico, treinamento e retorno');
   inputs.diagnosis=visitasField_(f,'O que foi encontrado?',v.diagnosis,'textarea',null,1200);
   inputs.training=visitasField_(f,'Que rotina a equipe praticou ou recebeu como orientação?',v.training,'textarea',null,1200);
@@ -242,7 +366,7 @@ function visitasEdit_(row,focusPlan){
   f.onsubmit=function(event){
     event.preventDefault();
     if(!visitasAllowed_||save.disabled)return;
-    var payload=extract(inputs);payload.year=v.year||visitasById_('visitasYear').value;payload.checklist=extract(checks);payload.actions=actions.map(extract);
+    var payload=extract(inputs);payload.year=v.year||visitasById_('visitasYear').value;payload.checklist=extract(checks);payload.actions=actions.map(extract);if(association)payload.checklistAssociation=association;
     var epoch=visitasEpoch_;
     save.disabled=true;msg.textContent='Salvando…';
     google.script.run.withSuccessHandler(function(){
