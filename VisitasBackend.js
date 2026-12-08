@@ -56,7 +56,7 @@ function visitasDate_(value,required) {
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(+parsed) || parsed.toISOString().slice(0,10)!==date) throw new Error('Informe uma data válida.');
   return date;
 }
-function visitasPayload_(form) {
+function visitasPayload_(form,template,previous) {
   if (!form || typeof form!=='object' || Array.isArray(form)) throw new Error('Dados de visita inválidos.');
   var code=visitasText_(form.storeCode,4,true);
   if (!/^\d{4}$/.test(code)) throw new Error('Informe os quatro dígitos do código da loja.');
@@ -65,8 +65,10 @@ function visitasPayload_(form) {
   var year=date?date.slice(0,4):visitasText_(form.year,4,true);
   if (!/^20\d{2}$/.test(year)) throw new Error('Selecione o ano da visita.');
   var marks={};
-  VISITAS_CHECKLIST_.forEach(function(row){
-    marks[row[0]]=visitasEnum_((form.checklist||{})[row[0]]||'nao_verificado',['nao_verificado','ok','ajuste','nao_se_aplica']);
+  (template?template.items:VISITAS_CHECKLIST_).forEach(function(row){
+    var delivered=(form.checklist||{})[row[0]];
+    var fallback=(previous||{})[row[0]];
+    marks[row[0]]=visitasEnum_(delivered||fallback||'nao_verificado',['nao_verificado','ok','ajuste','nao_se_aplica']);
   });
   var actions=form.actions||[];
   if (!Array.isArray(actions) || actions.length>20) throw new Error('Registre até 20 ações por visita.');
@@ -86,18 +88,21 @@ function visitasPayload_(form) {
 }
 function saveConectaVisita(id,revision,form) {
   var actor=visitasRequire_();
-  var data=visitasPayload_(form);
-  var row={payload:data,visit_date:data.date||null,visit_year:Number(data.year),updated_by:actor.email,updated_at:new Date().toISOString()};
-  var result;
-  if (id==null && revision==null) {
-    row.created_by=actor.email;
-    result=visitasDb_('','post',row);
-  } else {
-    if (typeof id!=='string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id) ||
-        !Number.isSafeInteger(revision) || revision<1) throw new Error('Selecione uma visita válida.');
-    row.revision=revision+1;
-    result=visitasDb_('?id=eq.'+id+'&revision=eq.'+revision,'patch',row);
+  if(!form||typeof form!=='object'||Array.isArray(form))throw new Error('Dados de visita inválidos.');
+  var current={}, suffix='', existing=id!=null||revision!=null;
+  if(existing){
+    if(!visitasUuid_(id)||!Number.isSafeInteger(revision)||revision<1)throw new Error('Selecione uma visita válida.');
+    suffix='?id=eq.'+id+'&revision=eq.'+revision;
+    var records=visitasDb_(suffix+'&select=payload&limit=1','get');
+    if(!Array.isArray(records)||records.length!==1)throw new Error('A visita foi alterada em outra sessão. Recarregue antes de salvar novamente.');
+    current=records[0].payload||{};
   }
+  var template=visitasChecklistSnapshot_(form.checklistAssociation,current);
+  var data=visitasPayload_(form,template,current.checklist||{});
+  if(template)data.checklistModel=template;
+  var row={payload:data,visit_date:data.date||null,visit_year:Number(data.year),updated_by:actor.email,updated_at:new Date().toISOString()};
+  if(existing)row.revision=revision+1;else row.created_by=actor.email;
+  var result=visitasDb_(suffix,existing?'patch':'post',row);
   if (!Array.isArray(result) || result.length!==1) throw new Error('A visita foi alterada em outra sessão. Recarregue antes de salvar novamente.');
   return {id:result[0].id,revision:result[0].revision};
 }
@@ -122,3 +127,56 @@ function importConectaVisitas(forms) {
   return {created:result.length,skipped:rows.length-result.length};
 }
 
+
+// BR-075: reusable templates live separately; a visit stores the selected revision.
+function visitasUuid_(id) {
+  return typeof id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
+}
+function visitasModelDb_(suffix,method,data) {
+  try { return supabaseRequest_('/rest/v1/conecta_checklist_models'+suffix,method,data,method==='get'?'':'return=representation'); }
+  catch (_) { throw new Error('Não foi possível acessar os modelos. Confira se o nome já está em uso ou tente novamente.'); }
+}
+function visitasModelView_(row) {
+  return {id:row.id,revision:row.revision,name:row.name,items:row.items};
+}
+function getConectaChecklistModels() {
+  visitasRequire_();
+  return visitasModelDb_('?select=id,revision,name,items&application=eq.visitas&order=name.asc,id.asc&limit=500','get').map(visitasModelView_);
+}
+function saveConectaChecklistModel(id,revision,form) {
+  var actor=visitasRequire_();
+  if(!form || !Array.isArray(form.items) || !form.items.length || form.items.length>30)throw new Error('Tenha de 1 a 30 perguntas no modelo.');
+  var seen=Object.create(null);
+  var items=form.items.map(function(item){
+    if(!Array.isArray(item)||item.length!==3)throw new Error('Pergunta inválida.');
+    var key=item[0] || 'q_'+Utilities.getUuid().replace(/-/g,'');
+    if(typeof key!=='string'||! /^[a-z][a-z0-9_]{0,39}$/.test(key)||key==='constructor'||seen[key])throw new Error('Perguntas duplicadas ou inválidas.');
+    seen[key]=true;
+    return [key,visitasText_(item[1],160,true),visitasText_(item[2],500,false)];
+  });
+  var row={name:visitasText_(form.name,100,true),items:items,updated_by:actor.email,updated_at:new Date().toISOString()};
+  var result;
+  if(id==null&&revision==null){
+    row.created_by=actor.email;
+    row.application='visitas';
+    result=visitasModelDb_('','post',row);
+  }else{
+    if(!visitasUuid_(id)||!Number.isSafeInteger(revision)||revision<1)throw new Error('Selecione um modelo válido.');
+    row.revision=revision+1;
+    result=visitasModelDb_('?id=eq.'+id+'&revision=eq.'+revision+'&application=eq.visitas','patch',row);
+  }
+  if(!Array.isArray(result)||result.length!==1)throw new Error('O modelo foi alterado. Reabra antes de salvar novamente.');
+  return visitasModelView_(result[0]);
+}
+function visitasChecklistSnapshot_(requested,previous) {
+  var prior=previous.checklistModel||null;
+  if(requested==null)return prior;
+  if(!visitasUuid_(requested.id)||!Number.isSafeInteger(requested.revision)||requested.revision<1)throw new Error('Selecione um modelo válido.');
+  if(prior&&prior.id===requested.id&&prior.revision===requested.revision)return prior;
+  if(previous.status==='realizada'||Object.keys(previous.checklist||{}).some(function(k){
+    return previous.checklist[k]&&previous.checklist[k]!=='nao_verificado';
+  }))throw new Error('Esta visita já tem respostas. O modelo não pode ser trocado.');
+  var rows=visitasModelDb_('?id=eq.'+requested.id+'&revision=eq.'+requested.revision+'&application=eq.visitas&select=id,revision,name,items&limit=1','get');
+  if(!Array.isArray(rows)||rows.length!==1)throw new Error('O modelo mudou. Abra novamente a lista e escolha a versão atual.');
+  return visitasModelView_(rows[0]);
+}
