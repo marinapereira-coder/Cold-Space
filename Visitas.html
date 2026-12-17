@@ -225,23 +225,53 @@ function visitasModels_(root){
     });
   },function(message){if(info.isConnected)info.textContent=message;});
 }
+function visitasYesNo_(){
+  return {type:'single',required:true,choices:[{label:'Sim',action:false},{label:'Não',action:true},{label:'Não se aplica',action:false}]};
+}
 function visitasModelEdit_(root,model,onSaved){
   root.replaceChildren();
   var form=visitasEl_('form',root,null,'visitas-panel visitas-template-editor');
   visitasEl_('h3',form,model?'Editar modelo':'Novo modelo');
   var name=visitasField_(form,'Nome do modelo',model?model.name:'','text',null,100,true);
-  var items=model?model.items.map(function(r){return r.slice();}):[['','','']];
+  var items=model?JSON.parse(JSON.stringify(model.items)):[['','','',visitasYesNo_()]];
+  var quick=visitasEl_('div',form);
+  var add=visitasBtn_(quick,'Adicionar pergunta',function(){if(items.length<30){items.push(['','','',visitasYesNo_()]);render();}});
   var list=visitasEl_('div',form);
-  var add=visitasBtn_(form,'Adicionar pergunta',function(){if(items.length<30){items.push(['','','']);render();}});
+  var types={legacy:'Checklist original',single:'Escolha única',multiple:'Caixas de seleção',short:'Resposta curta',long:'Parágrafo'};
   function render(){
     list.replaceChildren();add.disabled=items.length>=30;
     items.forEach(function(row,i){
       var box=visitasEl_('fieldset',list);
       visitasEl_('legend',box,'Pergunta '+(i+1));
+      var settings=row[3], heading=visitasEl_('div',box,null,'form-grid');
+      var type=visitasField_(heading,'Tipo de resposta',settings?settings.type:'legacy',null,types);
+      visitasBtn_(heading,'Usar Sim / Não / Não se aplica',function(){row[3]=visitasYesNo_();render();});
+      type.onchange=function(){
+        if(type.value==='legacy')row.length=3;
+        else row[3]={type:type.value,required:settings?settings.required:true,choices:settings&&settings.choices.length?settings.choices:[{label:'',action:false},{label:'',action:false}]};
+        render();
+      };
       var label=visitasField_(box,'Pergunta',row[1],'text',null,160,true);
       var hint=visitasField_(box,'Orientação (opcional)',row[2],'textarea',null,500);
       label.oninput=function(){row[1]=label.value;};
       hint.oninput=function(){row[2]=hint.value;};
+      if(settings){
+        var required=visitasField_(box,'Resposta obrigatória para concluir a visita',null,'checkbox');
+        required.checked=settings.required;required.onchange=function(){settings.required=required.checked;};
+        if(settings.type==='single'||settings.type==='multiple'){
+          var choices=visitasEl_('div',box);
+          settings.choices.forEach(function(choice,j){
+            var fields=visitasEl_('div',choices,null,'form-grid');
+            var value=visitasField_(fields,'Opção '+(j+1),choice.label,'text',null,100,true);
+            value.oninput=function(){choice.label=value.value;};
+            var action=visitasField_(fields,'Exige plano de ação',null,'checkbox');
+            action.checked=choice.action;action.onchange=function(){choice.action=action.checked;};
+            visitasBtn_(fields,'Subir opção '+(j+1),function(){settings.choices.splice(j,1);settings.choices.splice(j-1,0,choice);render();}).disabled=j===0;
+            visitasBtn_(fields,'Remover opção '+(j+1),function(){settings.choices.splice(j,1);render();}).disabled=settings.choices.length<=2;
+          });
+          visitasBtn_(choices,'Adicionar opção',function(){settings.choices.push({label:'',action:false});render();}).disabled=settings.choices.length>=20;
+        }
+      }
       var ctrl=visitasEl_('div',box);
       visitasBtn_(ctrl,'Subir pergunta',function(){items.splice(i,1);items.splice(i-1,0,row);render();}).disabled=i===0;
       visitasBtn_(ctrl,'Descer pergunta',function(){items.splice(i,1);items.splice(i+1,0,row);render();}).disabled=i===items.length-1;
@@ -298,15 +328,43 @@ function visitasEdit_(row,focusPlan){
     modelLabel.textContent=selectedModel?'Modelo: '+selectedModel.name+' · versão '+selectedModel.revision:'Modelo: Checklist de delivery original';
     checks={};checkRows.replaceChildren();
     (selectedModel?selectedModel.items:visitasChecklist_).forEach(function(a){
-      var card=visitasEl_('div',checkRows), wrap=visitasEl_('label',card,a[1],'label');
-      if(a[2])visitasEl_('small',wrap,a[2]);
-      var select=visitasEl_('select',wrap,null,'field');select.setAttribute('aria-label',a[1]);
-      Object.keys(visitasCheckStatus_).forEach(function(k){var opt=visitasEl_('option',select,visitasCheckStatus_[k]);opt.value=k;});
-      select.value=values[a[0]]||'nao_verificado';checks[a[0]]=select;
+      var card=visitasEl_('div',checkRows), cfg=a[3], initial=values[a[0]];
+      var isChoice=cfg&&(cfg.type==='single'||cfg.type==='multiple');
+      var wrap=isChoice?null:visitasEl_('label',card,a[1],'label');
+      if(wrap&&a[2])visitasEl_('small',wrap,a[2]);
+      if(!cfg){
+        var select=visitasEl_('select',wrap,null,'field');select.setAttribute('aria-label',a[1]);
+        Object.keys(visitasCheckStatus_).forEach(function(k){var opt=visitasEl_('option',select,visitasCheckStatus_[k]);opt.value=k;});
+        select.value=initial||'nao_verificado';
+        checks[a[0]]={read:function(){return select.value;},has:function(){return select.value!=='nao_verificado';}};
+        return;
+      }
+      if(cfg.type==='short'||cfg.type==='long'){
+        if(cfg.required)visitasEl_('small',wrap,'Obrigatória para concluir a visita');
+        var input=visitasEl_(cfg.type==='short'?'input':'textarea',wrap,null,'field');
+        if(cfg.type==='short')input.type='text';
+        input.value=initial==null?'':initial;input.maxLength=cfg.type==='short'?250:1000;
+        input.setAttribute('aria-label',a[1]);
+        checks[a[0]]={read:function(){return input.value.trim();},has:function(){return !!input.value.trim();}};
+        return;
+      }
+      var group=visitasEl_('fieldset',card);visitasEl_('legend',group,a[1]);
+      if(a[2])visitasEl_('p',group,a[2]);
+      if(cfg.required)visitasEl_('small',group,'Obrigatória para concluir a visita');
+      var inputs=cfg.choices.map(function(choice,i){
+        var option=visitasEl_('label',group,null,'label');
+        var tick=visitasEl_('input',option);
+        tick.type=cfg.type==='single'?'radio':'checkbox';tick.name='visita_'+a[0];
+        tick.checked=cfg.type==='single'?initial===i:Array.isArray(initial)&&initial.indexOf(i)>=0;
+        visitasEl_('span',option,choice.label);return tick;
+      });
+      if(cfg.type==='single')visitasBtn_(group,'Limpar resposta',function(){inputs.forEach(function(tick){tick.checked=false;});});
+      var selected=function(){return inputs.map(function(tick,i){return tick.checked?i:-1;}).filter(function(i){return i>=0;});};
+      checks[a[0]]={read:function(){var found=selected();return cfg.type==='multiple'?found:(found.length?found[0]:null);},has:function(){return selected().length>0;}};
     });
   }
   function hasMarks(){
-    return Object.keys(checks).some(function(k){return checks[k].value!=='nao_verificado';});
+    return Object.keys(checks).some(function(k){return checks[k].has();});
   }
   var pick=visitasBtn_(controlsModel,'Associar checklist',function(){
     picker.replaceChildren();pick.disabled=true;
@@ -327,11 +385,11 @@ function visitasEdit_(row,focusPlan){
       });
     },function(error){if(hint.isConnected){hint.textContent=error;pick.disabled=false;}});
   });
-  if(v.status==='realizada'||Object.keys(v.checklist||{}).some(function(k){return v.checklist[k]&&v.checklist[k]!=='nao_verificado';})){
+  showChecks(v.checklist||{});
+  if(v.status==='realizada'||hasMarks()){
     pick.disabled=true;
     visitasEl_('p',controlsModel,'A versão do checklist é preservada depois que a visita recebe respostas.');
   }
-  showChecks(v.checklist||{});
   visitasEl_('h3',f,'Diagnóstico, treinamento e retorno');
   inputs.diagnosis=visitasField_(f,'O que foi encontrado?',v.diagnosis,'textarea',null,1200);
   inputs.training=visitasField_(f,'Que rotina a equipe praticou ou recebeu como orientação?',v.training,'textarea',null,1200);
@@ -366,7 +424,7 @@ function visitasEdit_(row,focusPlan){
   f.onsubmit=function(event){
     event.preventDefault();
     if(!visitasAllowed_||save.disabled)return;
-    var payload=extract(inputs);payload.year=v.year||visitasById_('visitasYear').value;payload.checklist=extract(checks);payload.actions=actions.map(extract);if(association)payload.checklistAssociation=association;
+    var payload=extract(inputs);payload.year=v.year||visitasById_('visitasYear').value;payload.checklist={};Object.keys(checks).forEach(function(k){payload.checklist[k]=checks[k].read();});payload.actions=actions.map(extract);if(association)payload.checklistAssociation=association;
     var epoch=visitasEpoch_;
     save.disabled=true;msg.textContent='Salvando…';
     google.script.run.withSuccessHandler(function(){
