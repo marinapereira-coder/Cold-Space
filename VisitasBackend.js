@@ -56,6 +56,42 @@ function visitasDate_(value,required) {
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(+parsed) || parsed.toISOString().slice(0,10)!==date) throw new Error('Informe uma data válida.');
   return date;
 }
+// JSON-based question settings; the original three-field rows remain valid.
+function visitasQuestionConfig_(raw) {
+  if (!raw || typeof raw!=='object' || Array.isArray(raw) || typeof raw.required!=='boolean') throw new Error('Configuração da pergunta inválida.');
+  var type=visitasEnum_(raw.type,['single','multiple','short','long']);
+  var choices=[];
+  if(type==='single'||type==='multiple'){
+    if(!Array.isArray(raw.choices)||raw.choices.length<2||raw.choices.length>20)throw new Error('Informe de 2 a 20 opções por pergunta.');
+    var labels=Object.create(null);
+    choices=raw.choices.map(function(choice){
+      if(!choice||typeof choice!=='object'||Array.isArray(choice)||typeof choice.action!=='boolean')throw new Error('Opção inválida.');
+      var label=visitasText_(choice.label,100,true), k=label.toLocaleLowerCase('pt-BR');
+      if(labels[k])throw new Error('Use opções diferentes na mesma pergunta.');
+      labels[k]=true;
+      return {label:label,action:choice.action};
+    });
+  }
+  return {type:type,required:raw.required,choices:choices};
+}
+function visitasAnswer_(value,config) {
+  if(!config)return visitasEnum_(value||'nao_verificado',['nao_verificado','ok','ajuste','nao_se_aplica']);
+  if(config.type==='short'||config.type==='long')return visitasText_(value,config.type==='short'?250:1000,false);
+  function index(v){
+    if(!Number.isSafeInteger(v)||v<0||v>=config.choices.length)throw new Error('Resposta fora das opções do modelo.');
+    return v;
+  }
+  if(config.type==='single')return value==null||value===''?null:index(value);
+  if(value==null)return [];
+  if(!Array.isArray(value)||value.length>config.choices.length)throw new Error('Respostas de múltipla escolha inválidas.');
+  var indexes=value.map(index);
+  if(new Set(indexes).size!==indexes.length)throw new Error('Opções repetidas na resposta.');
+  return indexes.sort(function(a,b){return a-b;});
+}
+function visitasHasAnswer_(value){
+  if(Array.isArray(value))return value.length>0;
+  return value!=null&&value!==''&&value!=='nao_verificado';
+}
 function visitasPayload_(form,template,previous) {
   if (!form || typeof form!=='object' || Array.isArray(form)) throw new Error('Dados de visita inválidos.');
   var code=visitasText_(form.storeCode,4,true);
@@ -64,11 +100,19 @@ function visitasPayload_(form,template,previous) {
   var date=visitasDate_(form.date,status==='confirmada'||status==='realizada');
   var year=date?date.slice(0,4):visitasText_(form.year,4,true);
   if (!/^20\d{2}$/.test(year)) throw new Error('Selecione o ano da visita.');
-  var marks={};
+  var marks={}, incomplete=false, needsAction=false;
+  var submitted=form.checklist||{};
   (template?template.items:VISITAS_CHECKLIST_).forEach(function(row){
-    var delivered=(form.checklist||{})[row[0]];
-    var fallback=(previous||{})[row[0]];
-    marks[row[0]]=visitasEnum_(delivered||fallback||'nao_verificado',['nao_verificado','ok','ajuste','nao_se_aplica']);
+    var key=row[0], config=row[3];
+    var value=Object.prototype.hasOwnProperty.call(submitted,key)?submitted[key]:(previous||{})[key];
+    var answer=visitasAnswer_(value,config);
+    marks[key]=answer;
+    var answered=config && (config.type==='short'||config.type==='long')?answer!=='':visitasHasAnswer_(answer);
+    if((!config||config.required)&&!answered)incomplete=true;
+    if(!config){if(answer==='ajuste')needsAction=true;}
+    else if(answered&&(config.type==='single'||config.type==='multiple')){
+      if((Array.isArray(answer)?answer:[answer]).some(function(i){return config.choices[i].action;}))needsAction=true;
+    }
   });
   var actions=form.actions||[];
   if (!Array.isArray(actions) || actions.length>20) throw new Error('Registre até 20 ações por visita.');
@@ -78,8 +122,8 @@ function visitasPayload_(form,template,previous) {
       owner:visitasText_(a.owner,100,true), due:visitasDate_(a.due,true),
       status:visitasEnum_(a.status,['aberta','em_andamento','concluida']), evidence:visitasText_(a.evidence,500,false) };
   });
-  if (status==='realizada' && Object.keys(marks).some(function(k){return marks[k]==='nao_verificado';})) throw new Error('Complete o checklist antes de marcar a visita como realizada.');
-  if (status==='realizada' && Object.keys(marks).some(function(k){return marks[k]==='ajuste';}) && !actions.length) throw new Error('Registre ações com responsável e prazo para os ajustes encontrados.');
+  if (status==='realizada' && incomplete) throw new Error('Complete o checklist antes de marcar a visita como realizada.');
+  if (status==='realizada' && needsAction && !actions.length) throw new Error('Registre ações com responsável e prazo para os ajustes encontrados.');
   return { storeCode:code, storeName:visitasText_(form.storeName,140,true), date:date,year:year,
     owner:visitasText_(form.owner,100,true), priority:visitasEnum_(form.priority,['critica','alta','moderada','baixa','estrategica','a_definir']),
     status:status, focus:visitasText_(form.focus,500,false), checklist:marks,
@@ -148,11 +192,13 @@ function saveConectaChecklistModel(id,revision,form) {
   if(!form || !Array.isArray(form.items) || !form.items.length || form.items.length>30)throw new Error('Tenha de 1 a 30 perguntas no modelo.');
   var seen=Object.create(null);
   var items=form.items.map(function(item){
-    if(!Array.isArray(item)||item.length!==3)throw new Error('Pergunta inválida.');
+    if(!Array.isArray(item)||(item.length!==3&&item.length!==4))throw new Error('Pergunta inválida.');
     var key=item[0] || 'q_'+Utilities.getUuid().replace(/-/g,'');
     if(typeof key!=='string'||! /^[a-z][a-z0-9_]{0,39}$/.test(key)||key==='constructor'||seen[key])throw new Error('Perguntas duplicadas ou inválidas.');
     seen[key]=true;
-    return [key,visitasText_(item[1],160,true),visitasText_(item[2],500,false)];
+    var row=[key,visitasText_(item[1],160,true),visitasText_(item[2],500,false)];
+    if(item.length===4)row.push(visitasQuestionConfig_(item[3]));
+    return row;
   });
   var row={name:visitasText_(form.name,100,true),items:items,updated_by:actor.email,updated_at:new Date().toISOString()};
   var result;
@@ -173,8 +219,10 @@ function visitasChecklistSnapshot_(requested,previous) {
   if(requested==null)return prior;
   if(!visitasUuid_(requested.id)||!Number.isSafeInteger(requested.revision)||requested.revision<1)throw new Error('Selecione um modelo válido.');
   if(prior&&prior.id===requested.id&&prior.revision===requested.revision)return prior;
-  if(previous.status==='realizada'||Object.keys(previous.checklist||{}).some(function(k){
-    return previous.checklist[k]&&previous.checklist[k]!=='nao_verificado';
+  var priorRows=prior?prior.items:VISITAS_CHECKLIST_;
+  if(previous.status==='realizada'||priorRows.some(function(row){
+    var answer=(previous.checklist||{})[row[0]], cfg=row[3];
+    return cfg&&(cfg.type==='short'||cfg.type==='long')?typeof answer==='string'&&answer.trim()!=='':visitasHasAnswer_(answer);
   }))throw new Error('Esta visita já tem respostas. O modelo não pode ser trocado.');
   var rows=visitasModelDb_('?id=eq.'+requested.id+'&revision=eq.'+requested.revision+'&application=eq.visitas&select=id,revision,name,items&limit=1','get');
   if(!Array.isArray(rows)||rows.length!==1)throw new Error('O modelo mudou. Abra novamente a lista e escolha a versão atual.');
