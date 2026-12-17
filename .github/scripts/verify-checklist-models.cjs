@@ -6,12 +6,14 @@ let auth=true,current={},tasks=[],model={id,revision:2,name:'Equipamentos',items
 let outputs=[];
 const ctx=vm.createContext({
  Session:{getActiveUser:()=>({getEmail:()=>auth?'teste@empresa.invalid':'outra@empresa.invalid'})},
- Utilities:{getUuid:()=>id},
- prop_:(key)=>key==='CONECTA_VISITAS_ENABLED'?'true':'teste@empresa.invalid',
+ Utilities:{getUuid:()=>id,base64Decode:s=>Array.from(Buffer.from(s,'base64'))},
+ UrlFetchApp:{fetch:(url,options)=>{tasks.push({url,method:options.method,mime:options.contentType});return {getResponseCode:()=>200};}},
+ prop_:(key)=>key==='CONECTA_VISITAS_ENABLED'?'true':key==='SUPABASE_URL'?'https://example.invalid':'teste@empresa.invalid',
  getCurrentAuthContext_:()=>({email:'teste@empresa.invalid',user:{role:'admin',ativo:true}}),
  roleOf_:u=>u.role,
  supabaseRequest_:(url,method,data)=>{
    tasks.push({url,method,data});
+   if(url.includes('/storage/v1/object/sign/'))return {signedURL:url.replace('/storage/v1','')+'?token=ficticio'};
    if(url.includes('conecta_checklist_models')){
      if(method==='get')return url.includes('revision=eq.1')?[]:[model];
      return [{...model,revision:data.revision||1,name:data.name,items:data.items}];
@@ -83,6 +85,38 @@ model={...model,revision:5};
 ctx.saveConectaVisita(id,2,{...form,checklistAssociation:{id,revision:5}});
 assert.equal(outputs.at(-1).checklistModel.revision,5);
 
+const fields=[
+ ['when','Data alvo','',{type:'date',required:true}],
+ ['hour','Hora','',{type:'time',required:false}],
+ ['url','Link','',{type:'link',required:false}],
+ ['todo','Concluir tarefa','',{type:'check',required:true}],
+ ['file','Foto','',{type:'file',required:false}],
+ ['pick','Selecionar','',{type:'dropdown',required:true,choices:single.choices,other:true,otherAction:false}]
+];
+current={};
+model=ctx.saveConectaChecklistModel(id,5,{name:'Formulário completo',items:fields});
+const sample={...form,status:'realizada',checklistAssociation:{id,revision:6}};
+const evidence={name:'registro.pdf',mime:'application/pdf',data:Buffer.from('%PDF-1.7').toString('base64')};
+const checks={when:'2026-12-17',hour:'14:05',url:'https://example.invalid/file',todo:true,file:evidence,pick:{selected:null,other:'Outro item'}};
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...sample,checklist:{...checks,when:'2026-02-31'}}),/data válida/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...sample,checklist:{...checks,hour:'25:00'}}),/horário válido/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...sample,checklist:{...checks,url:'javascript:alert(1)'}}),/link que comece/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...sample,checklist:{...checks,todo:false}}),/Complete/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...sample,checklist:{...checks,pick:{selected:0,other:'Duplicado'}}}),/única resposta/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...sample,checklist:{...checks,file:{...evidence,data:Buffer.from('invalido').toString('base64')}}}),/formato informado/);
+assert.throws(()=>ctx.saveConectaVisita(null,null,{...sample,checklist:{...checks,file:{key:id+'.pdf',name:'arquivo.pdf'}}}),/Use JPEG/);
+assert.ok(!tasks.some(x=>x.url.includes('/storage/v1/object/')),'Nenhum arquivo é enviado se a visita falhar na validação.');
+ctx.saveConectaVisita(null,null,{...sample,checklist:checks});
+current=outputs.at(-1);
+assert.equal(current.checklist.when,'2026-12-17');
+assert.equal(current.checklist.pick.other,'Outro item');
+assert.equal(current.checklist.file.key,id+'.pdf');
+assert.ok(!('data' in current.checklist.file));
+assert.match(ctx.getConectaVisitaAttachment(id,'file'),/conecta-visitas-evidencias.*token=ficticio/);
+assert.throws(()=>ctx.getConectaVisitaAttachment(id,'url'),/Anexo não encontrado/);
+auth=false;assert.throws(()=>ctx.getConectaVisitaAttachment(id,'file'),/restrita/);auth=true;
+const privateBucket=read('docs/conecta-visitas-evidencias.sql');
+assert.match(privateBucket,/'conecta-visitas-evidencias',false,5242880/);
 const sql=read('docs/conecta-checklist-models.sql');
 assert.match(sql,/enable row level security/);
 assert.match(sql,/revoke all .* from public, anon, authenticated, service_role/i);
