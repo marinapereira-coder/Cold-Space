@@ -65,7 +65,7 @@ console.log('OK — Visitas: acesso verificado no servidor, escala, checklist, a
 // Exercise the rendered workflow without invoking a real app, sending notifications or writing records.
 class El {
   constructor(tag){this.tagName=tag;this.children=[];this.style={};this.value='';this.textContent='';this.attrs={};this.isConnected=true;}
-  appendChild(n){n.parent=this;this.children.push(n);return n;}
+  appendChild(n){n.parent=this;n.parentNode=this;this.children.push(n);return n;}
   replaceChildren(){this.children.forEach(el=>el.isConnected=false);this.children=[];}
   remove(){this.parent.children=this.parent.children.filter(n=>n!==this);}
   setAttribute(k,v){this.attrs[k]=v;}
@@ -187,7 +187,7 @@ uiRpc.saveConectaChecklistModel=function(id,revision,data){browserCalls.push({id
 uiCtx.visitasTab_('modelos');
 btn(nodes.visitasList,'Editar modelo').onclick();
 const optionsRoot=nodes.visitasList;
-const optional=find(optionsRoot,e=>e.tagName==='label'&&e.textContent==='Resposta obrigatória para concluir a visita').children[0];
+const optional=find(optionsRoot,e=>e.tagName==='input'&&e.attrs['aria-label']==='Resposta obrigatória para concluir a visita');
 optional.checked=false;optional.onchange();
 const changed=find(optionsRoot,e=>e.tagName==='input'&&e.value==='Não se aplica');
 changed.value='Sem delivery';changed.oninput();
@@ -207,3 +207,22 @@ assert.equal(browserCalls.at(-1).data.checklist.confirmou,null);
 assert.equal(JSON.stringify(browserCalls.at(-1).data.checklist.canais),'[1]');
 assert.equal(browserCalls.at(-1).data.checklist.nota,'Texto guardado');
 console.log('OK — Editor e visita preservam opções personalizadas e respostas por tipo.');
+
+const complete={...flexible,items:[
+ ['date','Dia','',config('date')],['hora','Horário','',config('time',[],false)],
+ ['website','Material','',config('link',[],false)],
+ ['task','Conferir estoque','',config('check')],
+ ['other','Categoria','',{...config('multiple',['A','B']),other:true}],
+ ['ev','Evidência','',config('file',[],false)]
+]};
+uiRpc.getConectaChecklistModels=function(){this.ok([complete]);};
+uiCtx.visitasTab_('modelos');
+btn(nodes.visitasList,'Editar modelo').onclick();
+btn(nodes.visitasList,'Visualizar formulário').onclick();
+const preview=find(nodes.visitasList,e=>e.className?.split(' ').includes('visitas-preview'));
+assert.equal(preview.hidden,false);
+for(const type of ['date','time','url','checkbox','file']) assert.ok(find(preview,e=>e.type===type),type);
+assert.equal(find(preview,e=>e.type==='file').disabled,true);
+assert.ok(texts(preview).includes('Dia *'));
+assert.ok(texts(preview).includes('Outro'));
+console.log('OK — Prévia isolada exibe datas, horários, links, checklist, Outro e seleção de anexos.');
