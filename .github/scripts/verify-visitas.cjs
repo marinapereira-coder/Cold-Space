@@ -175,3 +175,35 @@ assert.equal(browserCalls.at(-1).data.checklist.tablet,'nao_verificado');
 uiCtx.visitasEdit_({id:'test',revision:1,data:{...payload,checklist:{embalagens:'ok'}}});
 assert.equal(btn(editRoot,'Associar checklist').disabled,true);
 console.log('OK — tela de modelos e associação reproduzidas sem alterar uma visita real.');
+
+const config=(type,choices=[],required=true)=>({type,choices:choices.map(label=>({label,action:label==='Não'})),required});
+const flexible={...template,revision:3,items:[
+  ['confirmou','Loja realizou a gestão do cardápio?','',config('single',['Sim','Não','Não se aplica'])],
+  ['canais','Quais canais?','',config('multiple',['iFood','Rappi'],false)],
+  ['nota','Comente','',config('long',[],false)]
+]};
+uiRpc.getConectaChecklistModels=function(){this.ok([flexible]);};
+uiRpc.saveConectaChecklistModel=function(id,revision,data){browserCalls.push({id,revision,model:data});};
+uiCtx.visitasTab_('modelos');
+btn(nodes.visitasList,'Editar modelo').onclick();
+const optionsRoot=nodes.visitasList;
+const optional=find(optionsRoot,e=>e.tagName==='label'&&e.textContent==='Resposta obrigatória para concluir a visita').children[0];
+optional.checked=false;optional.onchange();
+const changed=find(optionsRoot,e=>e.tagName==='input'&&e.value==='Não se aplica');
+changed.value='Sem delivery';changed.oninput();
+find(optionsRoot,e=>e.tagName==='form').onsubmit({preventDefault(){}});
+assert.equal(browserCalls.at(-1).model.items[0][3].required,false);
+assert.equal(browserCalls.at(-1).model.items[0][3].choices[2].label,'Sem delivery');
+uiCtx.visitasEdit_({id:'test',revision:1,data:{...payload,checklist:{confirmou:0,canais:[1],nota:'Texto guardado'},checklistModel:flexible}});
+assert.equal(btn(editRoot,'Associar checklist').disabled,true,'Escolha de índice zero conta como resposta');
+const radio=find(editRoot,e=>e.type==='radio'&&e.checked===true);
+assert.ok(radio);
+const checkbox=find(editRoot,e=>e.type==='checkbox'&&e.checked===true);
+assert.ok(checkbox);
+btn(editRoot,'Limpar resposta').onclick();
+assert.equal(radio.checked,false);
+editRoot.children[0].onsubmit({preventDefault(){}});
+assert.equal(browserCalls.at(-1).data.checklist.confirmou,null);
+assert.equal(JSON.stringify(browserCalls.at(-1).data.checklist.canais),'[1]');
+assert.equal(browserCalls.at(-1).data.checklist.nota,'Texto guardado');
+console.log('OK — Editor e visita preservam opções personalizadas e respostas por tipo.');
