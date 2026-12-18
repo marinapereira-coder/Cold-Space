@@ -29,6 +29,24 @@
 #page-visitas .visitas-check-rows label{display:block}
 #page-visitas .visitas-check-rows small{display:block;color:var(--brown2);font-weight:400;margin:3px 0 6px}
 #page-visitas .visitas-model-controls{margin:0 0 10px}
+
+#page-visitas .visitas-template-editor{max-width:860px;margin-inline:auto}
+#page-visitas .visitas-builder-toolbar,#page-visitas .visitas-question-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#page-visitas .visitas-builder-toolbar .btn,#page-visitas .visitas-question-controls .btn{margin:0;min-height:36px}
+#page-visitas .visitas-question-card{background:var(--paper);padding:16px}
+#page-visitas .visitas-question-card>.label+.label{margin-top:12px}
+#page-visitas .visitas-question-card .field{margin-top:4px}
+#page-visitas .visitas-question-card details{margin:12px 0}
+#page-visitas .visitas-question-card summary{cursor:pointer;color:var(--brown);font-weight:600}
+#page-visitas .visitas-option-row{display:flex;align-items:end;gap:8px;margin:0 0 8px}
+#page-visitas .visitas-option-row>.label{flex:1;min-width:0}
+#page-visitas .visitas-option-row>.btn{flex:0 0 auto;margin:0}
+#page-visitas .visitas-inline-choice{display:flex!important;align-items:center;justify-content:flex-start;gap:8px;margin:8px 0;cursor:pointer}
+#page-visitas .visitas-inline-choice input:is([type=radio],[type=checkbox]){width:16px!important;height:16px!important;min-height:0;margin:0;flex:0 0 16px;accent-color:#a47746}
+#page-visitas .visitas-check-rows .visitas-choice-group{border:0;padding:0;margin:0}
+#page-visitas .visitas-check-rows .visitas-choice-group legend{font-weight:600}
+#page-visitas .visitas-preview{margin:14px 0}
+#page-visitas .visitas-preview[hidden]{display:none}
 </style>
 <script>
 var visitasAllowed_ = false, visitasEpoch_ = 0, visitasRead_ = 0, visitasRows_ = [], visitasChecklist_ = [];
@@ -225,56 +243,93 @@ function visitasModels_(root){
     });
   },function(message){if(info.isConnected)info.textContent=message;});
 }
+var visitasTypes_={legacy:'Checklist original',single:'Múltipla escolha (uma resposta)',multiple:'Caixas de seleção (várias respostas)',dropdown:'Lista suspensa',check:'Checklist (marcar uma tarefa)',short:'Resposta curta',long:'Parágrafo',date:'Data',time:'Horário',link:'Link',file:'Anexo (foto ou PDF)'};
 function visitasYesNo_(){
   return {type:'single',required:true,choices:[{label:'Sim',action:false},{label:'Não',action:true},{label:'Não se aplica',action:false}]};
+}
+function visitasIsChoice_(cfg){return !!cfg&&['single','multiple','dropdown'].indexOf(cfg.type)>=0;}
+function visitasTick_(root,text,checked,type){
+  var label=visitasEl_('label',root,null,'label visitas-inline-choice');
+  var input=visitasEl_('input',label);input.type=type||'checkbox';input.checked=!!checked;
+  input.setAttribute('aria-label',text);visitasEl_('span',label,text);return input;
 }
 function visitasModelEdit_(root,model,onSaved){
   root.replaceChildren();
   var form=visitasEl_('form',root,null,'visitas-panel visitas-template-editor');
   visitasEl_('h3',form,model?'Editar modelo':'Novo modelo');
   var name=visitasField_(form,'Nome do modelo',model?model.name:'','text',null,100,true);
-  var items=model?JSON.parse(JSON.stringify(model.items)):[['','','',visitasYesNo_()]];
-  var quick=visitasEl_('div',form);
-  var add=visitasBtn_(quick,'Adicionar pergunta',function(){if(items.length<30){items.push(['','','',visitasYesNo_()]);render();}});
+  var items=model?JSON.parse(JSON.stringify(model.items)):[['','','',{type:'short',required:true,choices:[]}]];
+  var quick=visitasEl_('div',form,null,'visitas-builder-toolbar');
+  var add=visitasBtn_(quick,'Adicionar pergunta',function(){if(items.length<30){items.push(['','','',{type:'short',required:true,choices:[]}]);render();}});
+  var yes=visitasBtn_(quick,'Adicionar Sim / Não',function(){if(items.length<30){items.push(['','','',visitasYesNo_()]);render();}});
+  var preview=visitasEl_('section',root,null,'visitas-panel visitas-preview');preview.hidden=true;
+  visitasBtn_(quick,'Visualizar formulário',function(){
+    preview.hidden=!preview.hidden;
+    if(preview.hidden)return;
+    preview.replaceChildren();
+    visitasEl_('h3',preview,name.value||'Prévia do formulário');
+    visitasEl_('p',preview,'Você pode testar os campos sem salvar respostas.');
+    var rows=visitasEl_('div',preview,null,'visitas-check-rows');
+    items.forEach(function(row,i){var copy=row.slice();copy[0]='preview_'+i;copy[1]=copy[1]||'Pergunta '+(i+1);visitasResponse_(rows,copy,null,null,true);});
+    preview.scrollIntoView({block:'start'});
+  });
   var list=visitasEl_('div',form);
-  var types={legacy:'Checklist original',single:'Escolha única',multiple:'Caixas de seleção',short:'Resposta curta',long:'Parágrafo'};
   function render(){
-    list.replaceChildren();add.disabled=items.length>=30;
+    preview.hidden=true;list.replaceChildren();add.disabled=yes.disabled=items.length>=30;
     items.forEach(function(row,i){
-      var box=visitasEl_('fieldset',list);
+      var box=visitasEl_('fieldset',list,null,'visitas-question-card');
       visitasEl_('legend',box,'Pergunta '+(i+1));
-      var settings=row[3], heading=visitasEl_('div',box,null,'form-grid');
-      var type=visitasField_(heading,'Tipo de resposta',settings?settings.type:'legacy',null,types);
-      visitasBtn_(heading,'Usar Sim / Não / Não se aplica',function(){row[3]=visitasYesNo_();render();});
+      var settings=row[3];
+      var label=visitasField_(box,'Pergunta',row[1],'text',null,160,true);
+      var type=visitasField_(box,'Tipo de resposta',settings?settings.type:'legacy',null,visitasTypes_);
+      var hint=visitasField_(box,'Orientação (opcional)',row[2],'textarea',null,500);
+      label.oninput=function(){row[1]=label.value;preview.hidden=true;};
+      hint.oninput=function(){row[2]=hint.value;preview.hidden=true;};
       type.onchange=function(){
         if(type.value==='legacy')row.length=3;
-        else row[3]={type:type.value,required:settings?settings.required:true,choices:settings&&settings.choices.length?settings.choices:[{label:'',action:false},{label:'',action:false}]};
+        else row[3]={type:type.value,required:settings?settings.required:true,choices:settings&&settings.choices.length?settings.choices:[{label:'',action:false},{label:'',action:false}],other:!!(settings&&settings.other),otherAction:!!(settings&&settings.otherAction),checkAction:!!(settings&&settings.checkAction)};
         render();
       };
-      var label=visitasField_(box,'Pergunta',row[1],'text',null,160,true);
-      var hint=visitasField_(box,'Orientação (opcional)',row[2],'textarea',null,500);
-      label.oninput=function(){row[1]=label.value;};
-      hint.oninput=function(){row[2]=hint.value;};
+      if(!settings||visitasIsChoice_(settings)){
+        visitasBtn_(box,'Usar Sim / Não / Não se aplica',function(){row[3]=visitasYesNo_();if(settings)row[3].required=settings.required;render();});
+      }
+      if(visitasIsChoice_(settings)){
+        var choices=visitasEl_('div',box);
+        settings.choices.forEach(function(choice,j){
+          var line=visitasEl_('div',choices,null,'visitas-option-row');
+          var value=visitasField_(line,'Opção '+(j+1),choice.label,'text',null,100,true);
+          value.oninput=function(){choice.label=value.value;preview.hidden=true;};
+          var up=visitasBtn_(line,'↑',function(){settings.choices.splice(j,1);settings.choices.splice(j-1,0,choice);render();});
+          up.setAttribute('aria-label','Subir opção '+(j+1));up.disabled=j===0;
+          var remove=visitasBtn_(line,'×',function(){settings.choices.splice(j,1);render();});
+          remove.setAttribute('aria-label','Remover opção '+(j+1));remove.disabled=settings.choices.length<=2;
+        });
+        visitasBtn_(choices,'Adicionar opção',function(){settings.choices.push({label:'',action:false});render();}).disabled=settings.choices.length>=20;
+        var other=visitasTick_(choices,'Permitir “Outro” com texto',settings.other);
+        other.onchange=function(){settings.other=other.checked;render();};
+      }
       if(settings){
-        var required=visitasField_(box,'Resposta obrigatória para concluir a visita',null,'checkbox');
-        required.checked=settings.required;required.onchange=function(){settings.required=required.checked;};
-        if(settings.type==='single'||settings.type==='multiple'){
-          var choices=visitasEl_('div',box);
-          settings.choices.forEach(function(choice,j){
-            var fields=visitasEl_('div',choices,null,'form-grid');
-            var value=visitasField_(fields,'Opção '+(j+1),choice.label,'text',null,100,true);
-            value.oninput=function(){choice.label=value.value;};
-            var action=visitasField_(fields,'Exige plano de ação',null,'checkbox');
-            action.checked=choice.action;action.onchange=function(){choice.action=action.checked;};
-            visitasBtn_(fields,'Subir opção '+(j+1),function(){settings.choices.splice(j,1);settings.choices.splice(j-1,0,choice);render();}).disabled=j===0;
-            visitasBtn_(fields,'Remover opção '+(j+1),function(){settings.choices.splice(j,1);render();}).disabled=settings.choices.length<=2;
-          });
-          visitasBtn_(choices,'Adicionar opção',function(){settings.choices.push({label:'',action:false});render();}).disabled=settings.choices.length>=20;
+        var required=visitasTick_(box,'Resposta obrigatória para concluir a visita',settings.required);
+        required.onchange=function(){settings.required=required.checked;preview.hidden=true;};
+        if(settings.type==='check'||visitasIsChoice_(settings)){
+          var advanced=visitasEl_('details',box);visitasEl_('summary',advanced,'Configurar plano de ação (opcional)');
+          if(settings.type==='check'){
+            var action=visitasTick_(advanced,'Ao marcar, exigir plano de ação',settings.checkAction);
+            action.onchange=function(){settings.checkAction=action.checked;};
+          }else{
+            settings.choices.forEach(function(choice,k){
+              var action=visitasTick_(advanced,'Exige plano de ação: '+(choice.label||'Opção '+(k+1)),choice.action);
+              action.onchange=function(){choice.action=action.checked;};
+            });
+            if(settings.other){var otherAction=visitasTick_(advanced,'Exige plano de ação: Outro',settings.otherAction);
+              otherAction.onchange=function(){settings.otherAction=otherAction.checked;};}
+          }
         }
       }
-      var ctrl=visitasEl_('div',box);
+      var ctrl=visitasEl_('div',box,null,'visitas-question-controls');
       visitasBtn_(ctrl,'Subir pergunta',function(){items.splice(i,1);items.splice(i-1,0,row);render();}).disabled=i===0;
       visitasBtn_(ctrl,'Descer pergunta',function(){items.splice(i,1);items.splice(i+1,0,row);render();}).disabled=i===items.length-1;
+      visitasBtn_(ctrl,'Duplicar pergunta',function(){var copy=JSON.parse(JSON.stringify(row));copy[0]='';items.splice(i+1,0,copy);render();}).disabled=items.length>=30;
       visitasBtn_(ctrl,'Remover pergunta',function(){items.splice(i,1);render();}).disabled=items.length===1;
     });
   }
@@ -299,6 +354,91 @@ function visitasModelEdit_(root,model,onSaved){
     run.saveConectaChecklistModel(model?model.id:null,model?model.revision:null,{name:name.value,items:items});
   };
   form.scrollIntoView({block:'start'});name.focus();
+}
+function visitasResponse_(root,row,initial,visitId,preview){
+  var card=visitasEl_('div',root), cfg=row[3], title=row[1]+(cfg&&cfg.required?' *':'');
+  var group=visitasEl_('fieldset',card,null,'visitas-choice-group');
+  visitasEl_('legend',group,title);
+  if(row[2])visitasEl_('small',group,row[2]);
+  function field(kind,name,opts){
+    var el=visitasField_(group,name,null,kind,opts);return el;
+  }
+  function wrap(read,has,resolve){return {read:read,has:has,resolve:resolve};}
+  if(!cfg){
+    var old=field(null,'Resposta',visitasCheckStatus_);old.value=initial||'nao_verificado';
+    return wrap(function(){return old.value;},function(){return old.value!=='nao_verificado';});
+  }
+  if(cfg.type==='check'){
+    var checkbox=visitasTick_(group,'Marcar como concluído',initial===true);
+    return wrap(function(){return checkbox.checked;},function(){return checkbox.checked;});
+  }
+  if(cfg.type==='file'){
+    var file=field('file','Adicionar arquivo');file.accept='image/png,image/jpeg,application/pdf';
+    visitasEl_('small',group,'JPEG, PNG ou PDF, até 5 MB. Não anexe senhas nem dados de clientes.');
+    if(preview)file.disabled=true;
+    var kept=initial||null;
+    if(kept&&visitId&&!preview){
+      var existing=visitasEl_('p',group,kept.name), link=visitasEl_('a',group,'Abrir anexo');
+      link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
+      var open=visitasBtn_(group,'Gerar link temporário do anexo',function(){
+        open.disabled=true;
+        google.script.run.withSuccessHandler(function(url){
+          if(group.isConnected&&visitasAllowed_&&/^https:\/\//i.test(url)){link.href=url;link.hidden=false;link.textContent='Abrir anexo (link temporário)';}open.disabled=false;
+        }).withFailureHandler(function(e){open.disabled=false;showToast(e.message||'Não foi possível abrir o anexo.');}).getConectaVisitaAttachment(visitId,row[0]);
+      });
+      var del=visitasBtn_(group,'Remover anexo desta resposta',function(){kept=null;existing.textContent='Anexo removido ao salvar.';open.disabled=true;del.disabled=true;link.hidden=true;link.removeAttribute('href');});
+    }
+    return wrap(function(){return kept;},function(){return !!kept||!!(file.files&&file.files.length);},function(){
+      if(!file.files||!file.files.length)return Promise.resolve(kept);
+      var chosen=file.files[0];
+      if(chosen.size>5*1024*1024||['image/jpeg','image/png','application/pdf'].indexOf(chosen.type)<0)return Promise.reject(new Error('Use JPEG, PNG ou PDF de até 5 MB.'));
+      return new Promise(function(resolve,reject){
+        var reader=new FileReader();reader.onerror=function(){reject(new Error('Não foi possível ler o anexo.'));};
+        reader.onload=function(){resolve({name:chosen.name,mime:chosen.type,data:String(reader.result).split(',')[1]});};reader.readAsDataURL(chosen);
+      });
+    });
+  }
+  if(!visitasIsChoice_(cfg)){
+    var type={short:'text',long:'textarea',date:'date',time:'time',link:'url'}[cfg.type];
+    var input=field(type,'Resposta');input.value=initial==null?'':initial;
+    var limit={short:250,long:1000,link:2000}[cfg.type];if(limit)input.maxLength=limit;
+    return wrap(function(){return input.value.trim();},function(){return !!input.value.trim();});
+  }
+  var wasOther=initial&&typeof initial==='object'&&!Array.isArray(initial)&&initial.other;
+  var current=wasOther?initial.selected:initial;
+  var controls=[], dropdown=null, otherTick=null, otherText=null;
+  if(cfg.type==='dropdown'){
+    var opts={'':'Selecione'};cfg.choices.forEach(function(c,i){opts['c'+i]=c.label;});
+    if(cfg.other)opts.other='Outro';
+    dropdown=field(null,'Resposta',opts);
+    dropdown.value=wasOther?'other':current==null?'':'c'+current;
+  }else{
+    controls=cfg.choices.map(function(choice,i){
+      var tick=visitasTick_(group,choice.label,cfg.type==='single'?current===i:Array.isArray(current)&&current.indexOf(i)>=0,cfg.type==='single'?'radio':'checkbox');
+      tick.name='visita_'+row[0];return tick;
+    });
+    if(cfg.other){
+      otherTick=visitasTick_(group,'Outro',!!wasOther,cfg.type==='single'?'radio':'checkbox');otherTick.name='visita_'+row[0];
+    }
+  }
+  if(cfg.other){
+    otherText=field('text','Qual?');otherText.maxLength=250;otherText.value=wasOther||'';
+    function toggle(){otherText.parentNode.hidden=dropdown?dropdown.value!=='other':!otherTick.checked;}
+    if(dropdown)dropdown.onchange=toggle;else controls.concat([otherTick]).forEach(function(c){c.onchange=toggle;});
+    toggle();
+  }
+  if(cfg.type==='single')visitasBtn_(group,'Limpar resposta',function(){controls.concat(otherTick?[otherTick]:[]).forEach(function(t){t.checked=false;if(t.onchange)t.onchange();});});
+  function read(){
+    var picked=dropdown?(/^c\d+$/.test(dropdown.value)?Number(dropdown.value.slice(1)):null):controls.map(function(t,i){return t.checked?i:-1;}).filter(function(i){return i>=0;});
+    var value=cfg.type==='multiple'?picked:dropdown?picked:(picked.length?picked[0]:null);
+    if(otherText&&(dropdown?dropdown.value==='other':otherTick.checked)){
+      var other=otherText.value.trim();if(!other)throw new Error('Preencha o campo Outro em “'+row[1]+'”.');
+      return {selected:value,other:other};
+    }
+    return value;
+  }
+  function has(){if(dropdown)return !!dropdown.value;if(otherTick&&otherTick.checked)return true;return controls.some(function(t){return t.checked;});}
+  return wrap(read,has);
 }
 function visitasEdit_(row,focusPlan){
   if(!visitasAllowed_||!visitasChecklist_.length)return;
@@ -328,39 +468,7 @@ function visitasEdit_(row,focusPlan){
     modelLabel.textContent=selectedModel?'Modelo: '+selectedModel.name+' · versão '+selectedModel.revision:'Modelo: Checklist de delivery original';
     checks={};checkRows.replaceChildren();
     (selectedModel?selectedModel.items:visitasChecklist_).forEach(function(a){
-      var card=visitasEl_('div',checkRows), cfg=a[3], initial=values[a[0]];
-      var isChoice=cfg&&(cfg.type==='single'||cfg.type==='multiple');
-      var wrap=isChoice?null:visitasEl_('label',card,a[1],'label');
-      if(wrap&&a[2])visitasEl_('small',wrap,a[2]);
-      if(!cfg){
-        var select=visitasEl_('select',wrap,null,'field');select.setAttribute('aria-label',a[1]);
-        Object.keys(visitasCheckStatus_).forEach(function(k){var opt=visitasEl_('option',select,visitasCheckStatus_[k]);opt.value=k;});
-        select.value=initial||'nao_verificado';
-        checks[a[0]]={read:function(){return select.value;},has:function(){return select.value!=='nao_verificado';}};
-        return;
-      }
-      if(cfg.type==='short'||cfg.type==='long'){
-        if(cfg.required)visitasEl_('small',wrap,'Obrigatória para concluir a visita');
-        var input=visitasEl_(cfg.type==='short'?'input':'textarea',wrap,null,'field');
-        if(cfg.type==='short')input.type='text';
-        input.value=initial==null?'':initial;input.maxLength=cfg.type==='short'?250:1000;
-        input.setAttribute('aria-label',a[1]);
-        checks[a[0]]={read:function(){return input.value.trim();},has:function(){return !!input.value.trim();}};
-        return;
-      }
-      var group=visitasEl_('fieldset',card);visitasEl_('legend',group,a[1]);
-      if(a[2])visitasEl_('p',group,a[2]);
-      if(cfg.required)visitasEl_('small',group,'Obrigatória para concluir a visita');
-      var inputs=cfg.choices.map(function(choice,i){
-        var option=visitasEl_('label',group,null,'label');
-        var tick=visitasEl_('input',option);
-        tick.type=cfg.type==='single'?'radio':'checkbox';tick.name='visita_'+a[0];
-        tick.checked=cfg.type==='single'?initial===i:Array.isArray(initial)&&initial.indexOf(i)>=0;
-        visitasEl_('span',option,choice.label);return tick;
-      });
-      if(cfg.type==='single')visitasBtn_(group,'Limpar resposta',function(){inputs.forEach(function(tick){tick.checked=false;});});
-      var selected=function(){return inputs.map(function(tick,i){return tick.checked?i:-1;}).filter(function(i){return i>=0;});};
-      checks[a[0]]={read:function(){var found=selected();return cfg.type==='multiple'?found:(found.length?found[0]:null);},has:function(){return selected().length>0;}};
+      checks[a[0]]=visitasResponse_(checkRows,a,values[a[0]],row?row.id:null,false);
     });
   }
   function hasMarks(){
@@ -424,16 +532,28 @@ function visitasEdit_(row,focusPlan){
   f.onsubmit=function(event){
     event.preventDefault();
     if(!visitasAllowed_||save.disabled)return;
-    var payload=extract(inputs);payload.year=v.year||visitasById_('visitasYear').value;payload.checklist={};Object.keys(checks).forEach(function(k){payload.checklist[k]=checks[k].read();});payload.actions=actions.map(extract);if(association)payload.checklistAssociation=association;
+    var payload=extract(inputs);payload.year=v.year||visitasById_('visitasYear').value;payload.checklist={};
+    payload.actions=actions.map(extract);if(association)payload.checklistAssociation=association;
     var epoch=visitasEpoch_;
+    var fail=function(e){if(epoch===visitasEpoch_&&f.isConnected){save.disabled=false;msg.textContent=e.message||'Não foi possível salvar.';}};
     save.disabled=true;msg.textContent='Salvando…';
-    google.script.run.withSuccessHandler(function(){
+    var pending=[];
+    try{
+      Object.keys(checks).forEach(function(k){
+        var answer=checks[k];payload.checklist[k]=answer.read();
+        if(answer.resolve)pending.push(function(){return answer.resolve().then(function(x){payload.checklist[k]=x;});});
+      });
+    }catch(e){fail(e);return;}
+    function send(){
+      if(epoch!==visitasEpoch_||!visitasAllowed_||!f.isConnected)return;
+      google.script.run.withSuccessHandler(function(){
       if(epoch!==visitasEpoch_||!visitasAllowed_||!f.isConnected)return;
       if(payload.date&&visitasView_==='calendario')visitasMonth_=Number(payload.date.slice(5,7))-1;
       visitasById_('visitasYear').value=(payload.date?payload.date.slice(0,4):payload.year);visitasLoad_();showToast('Visita salva.');
-    }).withFailureHandler(function(e){
-      if(epoch===visitasEpoch_&&f.isConnected){save.disabled=false;msg.textContent=e.message||'Não foi possível salvar.';}
-    }).saveConectaVisita(row?row.id:null,row?row.revision:null,payload);
+      }).withFailureHandler(fail).saveConectaVisita(row?row.id:null,row?row.revision:null,payload);
+    }
+    if(pending.length)pending.reduce(function(chain,next){return chain.then(next);},Promise.resolve()).then(send,fail);
+    else send();
   };
   if(focusPlan){plan.scrollIntoView({block:'center'});plan.focus();}
   else{f.scrollIntoView({block:'start'});inputs.storeCode.focus();}

@@ -59,9 +59,9 @@ function visitasDate_(value,required) {
 // JSON-based question settings; the original three-field rows remain valid.
 function visitasQuestionConfig_(raw) {
   if (!raw || typeof raw!=='object' || Array.isArray(raw) || typeof raw.required!=='boolean') throw new Error('Configuração da pergunta inválida.');
-  var type=visitasEnum_(raw.type,['single','multiple','short','long']);
+  var type=visitasEnum_(raw.type,['single','multiple','dropdown','check','short','long','date','time','link','file']);
   var choices=[];
-  if(type==='single'||type==='multiple'){
+  if(['single','multiple','dropdown'].indexOf(type)>=0){
     if(!Array.isArray(raw.choices)||raw.choices.length<2||raw.choices.length>20)throw new Error('Informe de 2 a 20 opções por pergunta.');
     var labels=Object.create(null);
     choices=raw.choices.map(function(choice){
@@ -72,27 +72,109 @@ function visitasQuestionConfig_(raw) {
       return {label:label,action:choice.action};
     });
   }
-  return {type:type,required:raw.required,choices:choices};
+  var result={type:type,required:raw.required,choices:choices};
+  if(['single','multiple','dropdown'].indexOf(type)>=0&&raw.other===true){
+    result.other=true;result.otherAction=raw.otherAction===true;
+  }
+  if(type==='check')result.checkAction=raw.checkAction===true;
+  return result;
 }
-function visitasAnswer_(value,config) {
+var VISITAS_BUCKET_='conecta-visitas-evidencias';
+var VISITAS_FILE_TYPES_={'image/png':'png','image/jpeg':'jpg','application/pdf':'pdf'};
+var VISITAS_MAX_FILE_BYTES_=5*1024*1024;
+function visitasSameFile_(value,previous) {
+  return !!(value && previous && typeof value==='object' && value.key===previous.key && value.name===previous.name);
+}
+function visitasValidateFile_(file) {
+  if(!file||typeof file!=='object'||Array.isArray(file))throw new Error('Anexo inválido.');
+  var name=visitasText_(file.name,120,true);
+  var mime=typeof file.mime==='string'&&Object.prototype.hasOwnProperty.call(VISITAS_FILE_TYPES_,file.mime)?file.mime:'';
+  var data=file.data;
+  if(!mime||typeof data!=='string'||data.length>Math.ceil(VISITAS_MAX_FILE_BYTES_/3)*4||! /^[A-Za-z0-9+/]+={0,2}$/.test(data)||data.length%4!==0)throw new Error('Use JPEG, PNG ou PDF de até 5 MB.');
+  var bytes=Utilities.base64Decode(data);
+  var signature=mime==='image/png'?[137,80,78,71,13,10,26,10]:mime==='image/jpeg'?[255,216,255]:[37,80,68,70,45];
+  if(bytes.length>VISITAS_MAX_FILE_BYTES_||!signature.every(function(byte,i){return (bytes[i]&255)===byte;}))throw new Error('O arquivo não corresponde ao formato informado.');
+  return {name:name,mime:mime,bytes:bytes};
+}
+function visitasStageFile_(value,previous,uploads){
+  if(value==null)return null;
+  if(visitasSameFile_(value,previous))return previous;
+  if(!uploads||uploads.length>=3)throw new Error('Adicione até três novos anexos por salvamento.');
+  var file=visitasValidateFile_(value);
+  var key=Utilities.getUuid()+'.'+VISITAS_FILE_TYPES_[file.mime];
+  uploads.push({key:key,bytes:file.bytes,mime:file.mime});
+  return {key:key,name:file.name,mime:file.mime};
+}
+function visitasUpload_(attachment){
+  var base=prop_('SUPABASE_URL','').replace(/\/$/,'');
+  var secret=prop_('SUPABASE_SECRET_KEY','')||prop_('SUPABASE_SERVICE_ROLE_KEY','');
+  if(!base||!secret)throw new Error('O armazenamento privado de anexos ainda não está configurado.');
+  var response=UrlFetchApp.fetch(base+'/storage/v1/object/'+VISITAS_BUCKET_+'/'+attachment.key,{
+    method:'post',headers:{apikey:secret,Authorization:'Bearer '+secret,'x-upsert':'false'},
+    contentType:attachment.mime,payload:attachment.bytes,muteHttpExceptions:true,followRedirects:false
+  });
+  if(response.getResponseCode()<200||response.getResponseCode()>=300)throw new Error('Não foi possível salvar o anexo no armazenamento privado.');
+}
+function getConectaVisitaAttachment(id,questionKey){
+  visitasRequire_();
+  if(!visitasUuid_(id)||typeof questionKey!=='string'||! /^[a-z][a-z0-9_]{0,39}$/.test(questionKey))throw new Error('Anexo inválido.');
+  var rows=visitasDb_('?id=eq.'+id+'&select=payload&limit=1','get');
+  var visit=rows&&rows[0]&&rows[0].payload;
+  var item=visit&&visit.checklistModel&&visit.checklistModel.items.find(function(row){return row[0]===questionKey&&row[3]&&row[3].type==='file';});
+  var record=item&&visit.checklist&&visit.checklist[questionKey];
+  if(!record||typeof record.key!=='string'||! /^[a-f0-9-]{36}\.(png|jpg|pdf)$/i.test(record.key))throw new Error('Anexo não encontrado.');
+  var data=supabaseRequest_('/storage/v1/object/sign/'+VISITAS_BUCKET_+'/'+record.key,'post',{expiresIn:90});
+  var url=data&&(data.signedURL||data.signedUrl);
+  if(typeof url!=='string'||url.indexOf('/object/sign/'+VISITAS_BUCKET_+'/'+record.key+'?token=')!==0)throw new Error('Não foi possível abrir o anexo.');
+  return prop_('SUPABASE_URL','').replace(/\/$/,'')+'/storage/v1'+url;
+}
+function visitasAnswer_(value,config,previous,uploads) {
   if(!config)return visitasEnum_(value||'nao_verificado',['nao_verificado','ok','ajuste','nao_se_aplica']);
   if(config.type==='short'||config.type==='long')return visitasText_(value,config.type==='short'?250:1000,false);
+  if(config.type==='date')return visitasDate_(value,false);
+  if(config.type==='time'){
+    var time=visitasText_(value,5,false);
+    if(time&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('Informe um horário válido.');
+    return time;
+  }
+  if(config.type==='link'){
+    var link=visitasText_(value,2000,false);
+    if(link&&!/^https?:\/\/[a-z0-9.-]+(?::\d+)?(?:[/?#][^\s]*)?$/i.test(link))throw new Error('Informe um link que comece com http:// ou https://.');
+    return link;
+  }
+  if(config.type==='file')return visitasStageFile_(value,previous,uploads);
+  if(config.type==='check'){
+    if(value!=null&&typeof value!=='boolean')throw new Error('Marcação inválida.');
+    return value===true;
+  }
   function index(v){
     if(!Number.isSafeInteger(v)||v<0||v>=config.choices.length)throw new Error('Resposta fora das opções do modelo.');
     return v;
   }
-  if(config.type==='single')return value==null||value===''?null:index(value);
-  if(value==null)return [];
-  if(!Array.isArray(value)||value.length>config.choices.length)throw new Error('Respostas de múltipla escolha inválidas.');
-  var indexes=value.map(index);
-  if(new Set(indexes).size!==indexes.length)throw new Error('Opções repetidas na resposta.');
-  return indexes.sort(function(a,b){return a-b;});
+  function choices(raw){
+    if(config.type!=='multiple')return raw==null||raw===''?null:index(raw);
+    if(raw==null)return [];
+    if(!Array.isArray(raw)||raw.length>config.choices.length)throw new Error('Respostas de múltipla escolha inválidas.');
+    var indexes=raw.map(index);
+    if(new Set(indexes).size!==indexes.length)throw new Error('Opções repetidas na resposta.');
+    return indexes.sort(function(a,b){return a-b;});
+  }
+  if(value&&typeof value==='object'&&!Array.isArray(value)){
+    if(!config.other)throw new Error('A opção Outro não está habilitada.');
+    var standard=choices(value.selected), other=visitasText_(value.other,250,false);
+    if(other&&config.type!=='multiple'&&standard!==null)throw new Error('Escolha uma única resposta.');
+    return other?{selected:standard,other:other}:standard;
+  }
+  return choices(value);
 }
 function visitasHasAnswer_(value){
   if(Array.isArray(value))return value.length>0;
-  return value!=null&&value!==''&&value!=='nao_verificado';
+  return value!==false&&value!=null&&value!==''&&value!=='nao_verificado';
 }
-function visitasPayload_(form,template,previous) {
+function visitasAnswered_(answer,cfg) {
+  return cfg&&['short','long','link','date','time'].indexOf(cfg.type)>=0?typeof answer==='string'&&answer.trim()!=='':visitasHasAnswer_(answer);
+}
+function visitasPayload_(form,template,previous,uploads) {
   if (!form || typeof form!=='object' || Array.isArray(form)) throw new Error('Dados de visita inválidos.');
   var code=visitasText_(form.storeCode,4,true);
   if (!/^\d{4}$/.test(code)) throw new Error('Informe os quatro dígitos do código da loja.');
@@ -105,13 +187,17 @@ function visitasPayload_(form,template,previous) {
   (template?template.items:VISITAS_CHECKLIST_).forEach(function(row){
     var key=row[0], config=row[3];
     var value=Object.prototype.hasOwnProperty.call(submitted,key)?submitted[key]:(previous||{})[key];
-    var answer=visitasAnswer_(value,config);
+    var answer=visitasAnswer_(value,config,(previous||{})[key],uploads);
     marks[key]=answer;
-    var answered=config && (config.type==='short'||config.type==='long')?answer!=='':visitasHasAnswer_(answer);
+    var answered=visitasAnswered_(answer,config);
     if((!config||config.required)&&!answered)incomplete=true;
     if(!config){if(answer==='ajuste')needsAction=true;}
-    else if(answered&&(config.type==='single'||config.type==='multiple')){
-      if((Array.isArray(answer)?answer:[answer]).some(function(i){return config.choices[i].action;}))needsAction=true;
+    else if(answered&&config.type==='check'&&config.checkAction)needsAction=true;
+    else if(answered&&['single','multiple','dropdown'].indexOf(config.type)>=0){
+      var other=answer&&typeof answer==='object'&&!Array.isArray(answer)&&answer.other;
+      var selected=other?answer.selected:answer;
+      var indexes=Array.isArray(selected)?selected:selected==null?[]:[selected];
+      if((other&&config.otherAction)||indexes.some(function(i){return config.choices[i].action;}))needsAction=true;
     }
   });
   var actions=form.actions||[];
@@ -142,10 +228,12 @@ function saveConectaVisita(id,revision,form) {
     current=records[0].payload||{};
   }
   var template=visitasChecklistSnapshot_(form.checklistAssociation,current);
-  var data=visitasPayload_(form,template,current.checklist||{});
+  var uploads=[];
+  var data=visitasPayload_(form,template,current.checklist||{},uploads);
   if(template)data.checklistModel=template;
   var row={payload:data,visit_date:data.date||null,visit_year:Number(data.year),updated_by:actor.email,updated_at:new Date().toISOString()};
   if(existing)row.revision=revision+1;else row.created_by=actor.email;
+  uploads.forEach(visitasUpload_);
   var result=visitasDb_(suffix,existing?'patch':'post',row);
   if (!Array.isArray(result) || result.length!==1) throw new Error('A visita foi alterada em outra sessão. Recarregue antes de salvar novamente.');
   return {id:result[0].id,revision:result[0].revision};
@@ -222,7 +310,7 @@ function visitasChecklistSnapshot_(requested,previous) {
   var priorRows=prior?prior.items:VISITAS_CHECKLIST_;
   if(previous.status==='realizada'||priorRows.some(function(row){
     var answer=(previous.checklist||{})[row[0]], cfg=row[3];
-    return cfg&&(cfg.type==='short'||cfg.type==='long')?typeof answer==='string'&&answer.trim()!=='':visitasHasAnswer_(answer);
+    return visitasAnswered_(answer,cfg);
   }))throw new Error('Esta visita já tem respostas. O modelo não pode ser trocado.');
   var rows=visitasModelDb_('?id=eq.'+requested.id+'&revision=eq.'+requested.revision+'&application=eq.visitas&select=id,revision,name,items&limit=1','get');
   if(!Array.isArray(rows)||rows.length!==1)throw new Error('O modelo mudou. Abra novamente a lista e escolha a versão atual.');
