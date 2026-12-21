@@ -3796,7 +3796,7 @@ function conectaOpenCatalogDestination_(destination){
  return conectaOpenTrustedDestination_(valid,'ferramenta');
 }
 function conectaCampaignPanelUrl_(){
- var url=String(window.CONECTA_CAMPANHAS_URL||'');
+ var url=String((APP_DATA||{}).campanhasPortalUrl||'');
  return /^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(url)?url:'';
 }
 function conectaOpenCampaignPanel_(){

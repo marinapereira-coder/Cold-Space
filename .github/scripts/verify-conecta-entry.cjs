@@ -57,12 +57,12 @@ const codeCtx={};vm.createContext(codeCtx);vm.runInContext(read('Code.js'),codeC
 assert.equal(codeCtx.validaUrlCampanhasConecta_(campaignFake),campaignFake);
 assert.equal(codeCtx.validaUrlCampanhasConecta_(campaignFake.replace('/a/macros/bdil.com.br/','/a/bdil.com.br/macros/')),campaignFake);
 for(const bad of [campaignFake+'?campo=x',campaignFake+'#campo',campaignFake.replace('bdil.com.br','outside.example'),campaignFake.replace('/exec','/dev'),'javascript:void(0)','']) {
- ctx.window.CONECTA_CAMPANHAS_URL=bad;
+ ctx.APP_DATA={campanhasPortalUrl:bad};
  assert.equal(ctx.conectaCampaignPanelUrl_(),'');
  assert.equal(codeCtx.validaUrlCampanhasConecta_(bad),'');
  assert.deepEqual(ids('tropicale','corporate','admin',true),[]);
 }
-ctx.window.CONECTA_CAMPANHAS_URL=campaignFake;
+ctx.APP_DATA={campanhasPortalUrl:campaignFake};
 assert.deepEqual(ids('tropicale','corporate','admin',true),['painelCampanhas']);
 assert.deepEqual(ids('tropicale','store','loja',false),['painelCampanhas']);
 assert.deepEqual(ids('tropicale','corporate','',true),[]);
@@ -71,3 +71,5 @@ assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),campai
 pop=null;assert.equal(ctx.conectaOpenCampaignPanel_(),false);
 assert.ok(html.includes('id="conectaReturnHome"')&&css.includes('.app-shell #sidebar,.app-shell .topbar #mobileMenuBtn'));
 console.log('OK — BR-079: Minha Área, destino validado, abertura em outra aba e fallback.');
+
+assert.ok(!html.includes('CONECTA_CAMPANHAS_URL')&&read('Code.js').includes('comPainelCampanhasConecta_(getRealBootstrap_(email))'));

@@ -22,7 +22,6 @@ function doGet(e) {
   var template = HtmlService.createTemplateFromFile('Index');
 
   template.portalMode = portalMode;
-  template.portalCampaignsUrl = validaUrlCampanhasConecta_(PropertiesService.getScriptProperties().getProperty('CONECTA_CAMPANHAS_URL'));
   // Apenas destinos internos conhecidos. O bootstrap e os endpoints continuam autorizando o acesso.
   var params = (e && e.parameter) || {};
   template.portalReportEntry = portalMode === 'escritorio' && params.secao === 'relatorios'
@@ -44,6 +43,14 @@ function doGet(e) {
     .setXFrameOptionsMode(
       HtmlService.XFrameOptionsMode.ALLOWALL
     );
+}
+
+
+function comPainelCampanhasConecta_(bootstrap) {
+  bootstrap.campanhasPortalUrl = validaUrlCampanhasConecta_(
+    PropertiesService.getScriptProperties().getProperty('CONECTA_CAMPANHAS_URL')
+  );
+  return bootstrap;
 }
 
 
@@ -156,9 +163,7 @@ function getBootstrapData() {
 
   }
 
-  return getRealBootstrap_(
-    email
-  );
+  return comPainelCampanhasConecta_(getRealBootstrap_(email));
 }
 
 

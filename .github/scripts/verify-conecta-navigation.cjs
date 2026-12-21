@@ -54,7 +54,7 @@ assert.equal(nodes.get('loading').style.display,'none');
 assert.equal(pageRequests.length,1);
 const out={};
 const legacyUrl='https://script.google.com/a/bdil.com.br/macros/s/DEPLOYMENT/exec';
-const server={PropertiesService:{getScriptProperties:()=>({getProperty:()=>null})},ScriptApp:{getService:()=>({getUrl:()=>legacyUrl})},HtmlService:{XFrameOptionsMode:{ALLOWALL:'allow'},createTemplateFromFile:()=>out}};
+const server={ScriptApp:{getService:()=>({getUrl:()=>legacyUrl})},HtmlService:{XFrameOptionsMode:{ALLOWALL:'allow'},createTemplateFromFile:()=>out}};
 out.evaluate=()=>({setTitle(){return this},addMetaTag(){return this},setXFrameOptionsMode(){return this}});
 vm.runInNewContext(code,server);
 server.doGet({parameter:{secao:'relatorios',relatorio:'d-1'}});
