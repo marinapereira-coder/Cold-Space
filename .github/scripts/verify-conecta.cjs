@@ -1145,3 +1145,6 @@ require('./verify-checklist-models.cjs');
 
 // BR-076: identidade do Conecta e rota administrativa de Relatórios.
 require('./verify-conecta-navigation.cjs');
+
+// BR-077: entrada editorial, catálogo do Conecta e transição da Central.
+require('./verify-conecta-entry.cjs');
