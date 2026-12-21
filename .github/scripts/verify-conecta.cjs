@@ -956,12 +956,12 @@ require('./verify-response-notices-deadlines.cjs');
  const iconCss=fs.readFileSync(path.join(__dirname,'../../Styles.html'),'utf8');
  const expectedPages=[
   'home','agenda','cronograma','calendario','avaliacoes',
-  'campanhas','comunicados','central','chat','respostas','visitas','relatorios',
-  'lojas','acessos'
+  'campanhas','comunicados','central','chat','respostas','visitas','lojas',
+  'relatorios','acessos'
  ];
  const expectedNames=['Minha Área','Agenda','Cronograma de demandas','Calendário','Avaliações',
   'Central de Solicitações','Comunicados','Central de Operações','Chat',
-  'Respostas das Lojas','Visitas & Plano de Ação','Relatórios','Lojas & Estrutura','Usuários & Acessos'];
+  'Respostas das Lojas','Visitas & Plano de Ação','Lojas & Estrutura','Relatórios','Usuários & Acessos'];
  const found=[];
  for(const match of iconHtml.matchAll(/<button\b([^>]*\bdata-page="([^"]+)"[^>]*)>([\s\S]*?)<\/button>/g)){
    if(!/\bnav-btn\b/.test(match[1]))continue;
@@ -979,7 +979,7 @@ require('./verify-response-notices-deadlines.cjs');
    found.push({page,svg:symbols[0],text:content.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').trim()});
  }
  assert.deepEqual(found.map(x=>x.page),expectedPages,
-   'Manter ordem, ações e 14 itens de navegação em todos os perfis');
+   'Manter 14 itens e o acesso direto a Relatórios e Usuários dentro de Gestão');
  assert.deepEqual(found.map(x=>x.text.replace(/\s+/g,' ')),expectedNames,
    'Nenhum rótulo da navegação pode mudar');
  assert.equal(new Set(found.map(x=>x.svg.replace(/<svg\b[^>]*>/,''))).size,expectedPages.length,
@@ -1142,3 +1142,6 @@ require('./verify-visitas.cjs');
 }
 
 require('./verify-checklist-models.cjs');
+
+// BR-076: identidade do Conecta e rota administrativa de Relatórios.
+require('./verify-conecta-navigation.cjs');

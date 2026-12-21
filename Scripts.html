@@ -176,6 +176,7 @@ function bindEvents(){
   document.getElementById('refreshEvaluationsBtn').onclick=loadEvaluations;
   document.getElementById('refreshReportsBtn').onclick=loadReports;
   document.getElementById('reportSearch').oninput=renderReports;
+  document.getElementById('reportDepartmentFilter').onchange=renderReports;
   document.getElementById('refreshAccessBtn').onclick=loadAccesses;
   document.getElementById('newStoreAccessBtn').onclick=openUnifiedAccess;
   document.getElementById('refreshChatBtn').onclick=loadChatWorkspace;
@@ -220,7 +221,8 @@ function startApp(data){
     CURRENT_ROLE=String((APP_DATA.user||{}).role||'').toLowerCase();
     AUTH_MODE=APP_DATA.authMode||AUTH_MODE||'corporate';
     document.getElementById('storeSignOutBtn').style.display=AUTH_MODE==='store'?'inline-flex':'none';
-    document.getElementById('loading').style.display='none';
+    if(AUTH_MODE!=='corporate')window.CONECTA_REPORT_ENTRY=null;
+    if(!window.CONECTA_REPORT_ENTRY)document.getElementById('loading').style.display='none';
     document.getElementById('loginScreen').style.display='none';
     document.getElementById('app').style.display='block';
     var user=APP_DATA.user||{},nome=user.nome||'Usuário Bacio',first=nome.split(' ')[0];
@@ -266,7 +268,10 @@ function startApp(data){
 
 function syncVerifiedPortalRole_(){
   google.script.run.withSuccessHandler(function(cap){
-    if(!cap||!cap.active||!cap.role)return;
+    if(!cap||!cap.active||!cap.role){
+      cancelConectaReportEntry_();
+      return;
+    }
     var verifiedRole=String(cap.role).toLowerCase();
     if(verifiedRole!==CURRENT_ROLE){
       CURRENT_ROLE=verifiedRole;
@@ -283,10 +288,28 @@ function syncVerifiedPortalRole_(){
     document.getElementById('switchProfileLoginBtn').style.display=admin?'inline-flex':'none';
     syncNavigationFoldVisibility_();
     if(admin&&CURRENT_PAGE==='acessos'&&!ACCESS_DATA)loadAccesses();
+    if(window.CONECTA_REPORT_ENTRY){
+      var initial=window.CONECTA_REPORT_ENTRY;
+      window.CONECTA_REPORT_ENTRY=null;
+      if(admin&&AUTH_MODE==='corporate'){
+        REPORTS_SELECTED=String(initial.id||'');
+        showPage('relatorios');
+      }else{
+        showToast('Relatórios disponíveis para a administração.');
+      }
+      document.getElementById('loading').style.display='none';
+    }
   }).withFailureHandler(function(error){
+    cancelConectaReportEntry_();
     console.error('Não foi possível verificar o perfil do portal:',error);
     // Falha de verificação nunca concede acesso administrativo.
   }).getConectaCurrentCapabilities();
+}
+function cancelConectaReportEntry_(){
+  if(!window.CONECTA_REPORT_ENTRY)return;
+  window.CONECTA_REPORT_ENTRY=null;
+  document.getElementById('loading').style.display='none';
+  showToast('Não foi possível confirmar o acesso ao relatório.');
 }
 
 function renderAllCore(){
@@ -307,7 +330,11 @@ function showPage(page){
   var contentRoot=document.querySelector('.app-shell .content');
   if(contentRoot)contentRoot.classList.toggle('cronograma-expanded',page==='cronograma');
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});target.classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(function(n){n.classList.toggle('active',n.getAttribute('data-page')===page);});
+  document.querySelectorAll('.nav-btn').forEach(function(n){
+    var selected=n.getAttribute('data-page')===page;
+    n.classList.toggle('active',selected);
+    if(selected)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
+  });
   expandNavigationFoldForPage_(page);
   var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Central de Operações',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
   document.getElementById('topbarTitle').textContent=titles[page]||'Conecta';
@@ -391,7 +418,7 @@ function initNavigationGroups_(){
  var defs=[
   {id:'rotina',name:'Minha rotina',pages:['agenda','cronograma','calendario','avaliacoes']},
   {id:'operacao',name:'Operação',pages:['campanhas','comunicados','central','chat'],label:'Operação'},
-  {id:'gestao',name:'Gestão',pages:['respostas','visitas','relatorios','lojas','acessos'],label:'Gestão'}
+  {id:'gestao',name:'Gestão',pages:['respostas','visitas','lojas'],label:'Gestão'}
  ];
  defs.forEach(function(def){
   var controls=def.pages.map(function(p){return sidebar.querySelector('.nav-btn[data-page="'+p+'"]');});
@@ -437,6 +464,8 @@ function expandNavigationFoldForPage_(page){
 function syncNavigationFoldVisibility_(){
  var chatNav=document.querySelector('.nav-btn[data-page="chat"]');
  document.getElementById('topChatBtn').hidden=!chatNav||chatNav.style.display==='none';
+ var direct=document.getElementById('conectaDirectNavigation');
+ if(direct)direct.hidden=!Array.prototype.some.call(direct.querySelectorAll('.nav-btn'),function(nav){return nav.style.display!=='none';});
  document.querySelectorAll('.conecta-nav-fold').forEach(function(group){
   var nav=group.querySelectorAll('.nav-btn[data-page]');
   var visible=Array.prototype.some.call(nav,function(el){return el.style.display!=='none';});
@@ -2734,8 +2763,9 @@ function signOutStore(){
 }
 
 function handleEntryState(state){
-  document.getElementById('loading').style.display='none';
   if(state&&state.authenticated&&state.bootstrap&&!sessionStorage.getItem('bacio_force_password_login')){AUTH_MODE='corporate';startApp(state.bootstrap);return;}
+  if(typeof window!=='undefined')window.CONECTA_REPORT_ENTRY=null;
+  document.getElementById('loading').style.display='none';
   AUTH_MODE='store';
   var remembered=readRememberedStoreSession_();
   STORE_REMEMBER_UNTIL=remembered?remembered.expiresAt:0;
@@ -3294,14 +3324,43 @@ function exportGridReportCSV_(demandaId){
  document.body.appendChild(a);a.click();document.body.removeChild(a);
  URL.revokeObjectURL(url);
 }
+function conectaReportLaunchUrl_(base,id){
+ var key=String(id==null?'':id);
+ if(!/^[a-z0-9_-]{1,96}$/i.test(key))return '';
+ try{
+  var url=new URL(String(base||''));
+  if(url.origin!=='https://script.google.com'||url.username||url.password||
+   !/^\/(?:a\/macros\/[a-z0-9.-]+|macros)\/s\/[a-z0-9_-]+\/(?:exec|dev)$/i.test(url.pathname))return '';
+  url.search='';url.hash='';
+  url.searchParams.set('secao','relatorios');
+  url.searchParams.set('relatorio',key);
+  return url.href;
+ }catch(_){return '';}
+}
+function conectaReportSearchKey_(value){
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+}
+function conectaFilterReports_(list,query,area){
+ var key=conectaReportSearchKey_(query);
+ return list.filter(function(g){
+  return (!area||String(g.department||'Operações')===area)&&(!key||
+   conectaReportSearchKey_([g.title,g.department||'Operações',g.requestCategory,g.type].join(' ')).indexOf(key)>=0);
+ });
+}
 function renderReports(){
  if(!REPORTS_DATA)return;
  var list=REPORTS_DATA.groups||[];
- var query=String(document.getElementById('reportSearch').value||'').trim().toLowerCase();
- var filtered=list.filter(function(g){
-  return !query||String(g.title||'').toLowerCase().indexOf(query)>=0||
-   String(g.department||'').toLowerCase().indexOf(query)>=0;
- });
+ var search=document.getElementById('reportSearch');
+ var department=document.getElementById('reportDepartmentFilter');
+ var selectedArea=department.value;
+ var areas=Array.from(new Set(list.map(function(g){return String(g.department||'Operações');})))
+  .sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+ department.innerHTML='<option value="">Todas as áreas</option>'+areas.map(function(area){
+  return '<option value="'+safe(area)+'">'+safe(area)+'</option>';
+ }).join('');
+ department.value=areas.indexOf(selectedArea)>=0?selectedArea:'';
+ var filtered=conectaFilterReports_(list,search.value,department.value);
+ document.getElementById('conectaReportCount').textContent=filtered.length===1?'1 relatório':filtered.length+' relatórios';
  if(!filtered.some(function(g){return String(g.id)===String(REPORTS_SELECTED)})){
   REPORTS_SELECTED=filtered.length?String(filtered[0].id):'';
  }
@@ -3324,10 +3383,14 @@ function renderReports(){
  var dateValue=function(value){return value?formatDateTime(value):'Não informado';};
  var statusText=selected.publishStatus==='closed'?'Encerrada':
   selected.publishStatus==='scheduled'?'Agendada':'Publicada';
+ var reportLaunch=AUTH_MODE==='corporate'&&CURRENT_ROLE==='admin'
+  ?conectaReportLaunchUrl_(window.CONECTA_WEB_APP_URL,selected.id):'';
+ var launchAction=reportLaunch?'<a class="btn soft conecta-report-launch" href="'+safe(reportLaunch)+
+  '" target="_blank" rel="noopener noreferrer" aria-label="Abrir relatório em nova aba">Abrir em nova aba <span aria-hidden="true">↗</span></a>':'';
  host.innerHTML='<div class="report-detail-head"><div><span class="eyebrow">DADOS DA DEMANDA'+
   (selected.isHomologacao?' · HOMOLOGAÇÃO':'')+'</span><h3>'+safe(selected.title)+'</h3>'+
   (selected.isHomologacao?'<span class="report-test-label">Ambiente de teste · fora dos indicadores oficiais</span>':'')+
-  '</div></div>'+
+  '</div>'+launchAction+'</div>'+
   '<div class="report-info-grid">'+
    detail('Assunto',selected.title)+detail('Departamento',selected.department||'Operações')+
    detail('Tipo de solicitação',selected.requestCategory||selected.type)+

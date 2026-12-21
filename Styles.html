@@ -4260,6 +4260,43 @@ body:not(.dark-mode) #page-visitas .visitas-grid-cell.is-outside{background:#f8f
   .app-shell .topbar .conecta-theme-switch button span{display:none}
 }
 
+/* Catálogo integrado do Conecta: escopo restrito a Relatórios e Usuários. */
+.app-shell .conecta-direct-navigation{border-top:1px solid currentColor;margin-top:12px;padding-top:9px}
+.app-shell .conecta-direct-navigation .menu-label{margin:5px 9px 5px}
+.app-shell .conecta-direct-navigation[hidden]{display:none!important}
+.app-shell .conecta-module-hero{
+ --conecta-art-cream:#fff5e8;
+ --conecta-art-caramel:#e9bc91;
+ background:linear-gradient(115deg,#fffdf9,#f5e7da);color:#4f2b1f;
+ border:1px solid var(--line);border-radius:16px;align-items:center;
+ gap:16px;padding:19px 23px;min-width:0;
+}
+.app-shell .conecta-module-hero .page-title{font-size:clamp(23px,3vw,32px)}
+.app-shell .conecta-module-hero .subtitle{max-width:65ch}
+.app-shell .conecta-module-art{width:114px;height:72px;flex:0 0 114px;color:#76513e;stroke-width:1.6}
+.app-shell .conecta-module-hero .actions{flex-wrap:wrap;justify-content:flex-end}
+.app-shell #page-relatorios .report-demand-panel h3{font-size:15px;margin:0 0 11px}
+.app-shell #page-relatorios .report-demand-panel .label{margin:9px 0 3px}
+.app-shell #page-relatorios #reportDepartmentFilter{width:100%}
+.app-shell #page-relatorios #conectaReportCount{margin:9px 0;color:var(--brown2)}
+.app-shell #page-relatorios .report-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.app-shell .conecta-report-launch{text-decoration:none;white-space:nowrap}
+.app-shell .conecta-report-launch:focus-visible,
+.app-shell .conecta-direct-navigation .nav-btn:focus-visible{outline:2px solid #b58461;outline-offset:2px}
+body.dark-mode .app-shell .conecta-module-hero{
+ --conecta-art-cream:#ded0bb;--conecta-art-caramel:#a47859;
+ background:linear-gradient(115deg,#29292c,#393130);color:#fff6e8;
+}
+body.dark-mode .app-shell .conecta-module-art{color:#d2a984}
+body.dark-mode .app-shell #page-relatorios #conectaReportCount{color:#d9cabb}
+.app-shell.sidebar-collapsed .conecta-direct-navigation .menu-label{display:none}
+@media(max-width:760px){
+ .app-shell .conecta-module-hero{padding:15px;gap:9px}
+ .app-shell .conecta-module-art{width:66px;height:47px;flex-basis:66px}
+ .app-shell .conecta-module-hero .actions{justify-content:flex-start}
+}
+@media(max-width:500px){.app-shell .conecta-module-art{display:none}}
+
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
@@ -4311,4 +4348,5 @@ body:not(.dark-mode) .app-shell #page-home .hero:after{opacity:.2}
 body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-panel,.central-info-panel){
   background:#ffffff;border-color:#ddcfc4;
 }
+
 </style>
