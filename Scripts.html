@@ -56,6 +56,8 @@ function bindEvents(){
   initNavigationGroups_();
   document.addEventListener('click',function(e){
     var nav=e.target.closest('[data-page]');if(nav){showPage(nav.getAttribute('data-page'));}
+    var campaign=e.target.closest('[data-conecta-campanhas]');
+    if(campaign&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenCampaignPanel_())e.preventDefault();
     var close=e.target.closest('[data-close]');if(close){closeModal(close.getAttribute('data-close'));}
   });
   initSidebarToggle_();
@@ -142,7 +144,7 @@ function bindEvents(){
   ['accessSearch','accessStatusFilter'].forEach(function(id){document.getElementById(id).addEventListener('input',renderAccesses);});
 
   document.getElementById('newDemandBtn').onclick=function(){openCampaignModal('demanda');};
-  document.getElementById('newCampaignBtn').onclick=function(){openCampaignModal('campanha');};
+  document.getElementById('newCampaignBtn').onclick=function(){if(!conectaCampaignPanelUrl_())openCampaignModal('campanha');};
   document.getElementById('fDepartment').onchange=refreshRequestCategories;
   document.getElementById('fRequestCategory').onchange=syncRequestLegacyType;
   document.getElementById('campaignDepartmentFilter').onchange=renderCampaignManagement;
@@ -329,6 +331,8 @@ function showPage(page){
   if(page==='relatorios'&&CURRENT_ROLE!=='admin'){showToast('Relatórios disponíveis para a administração.');return;}
   if(page==='respostas'&&CURRENT_ROLE==='loja'){showToast('Esta área é da gestão.');return;}
   CURRENT_PAGE=page;
+  var returnHome=document.getElementById('conectaReturnHome');
+  if(returnHome){if(page==='home')returnHome.setAttribute('aria-current','page');else returnHome.removeAttribute('aria-current');}
   var contentRoot=document.querySelector('.app-shell .content');
   if(contentRoot)contentRoot.classList.toggle('cronograma-expanded',page==='cronograma');
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});target.classList.add('active');
@@ -357,7 +361,8 @@ function showPage(page){
 }
 
 var CONECTA_HOME_MODULES_=[
- ['campanhas','Central de Solicitações','Operação','campanhas demandas solicitação'],
+ ['campanhas','Central de Solicitações','Operação','histórico demandas solicitação'],
+ ['painelCampanhas','Campanhas','Operação','tropicale insumos painel'],
  ['comunicados','Comunicados','Operação','avisos notícias leitura'],
  ['central','Central de Operações','Operação','links úteis sistemas ferramentas'],
  ['calendario','Calendário','Minha rotina','agenda pedidos entregas promoções'],
@@ -378,10 +383,11 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
  if(!sidebar)return [];
  return CONECTA_HOME_MODULES_.filter(function(item){
   var page=item[0];
-  var nav=sidebar.querySelector('.nav-btn[data-page="'+page+'"]');
+  if(page==='painelCampanhas'&&!conectaCampaignPanelUrl_())return false;
+  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':page)+'"]');
   if(!nav||nav.hidden||nav.style.display==='none')return false;
   if(!role)return false;
-  if(mode==='store'&&role!=='loja'&&['campanhas','respostas','cronograma'].indexOf(page)<0)return false;
+  if(mode==='store'&&role!=='loja'&&['campanhas','painelCampanhas','respostas','cronograma'].indexOf(page)<0)return false;
   if((page==='relatorios'||page==='acessos')&&role!=='admin')return false;
   if(page==='visitas'&&(!canVisit||mode!=='corporate'||role==='loja'))return false;
   if(role==='loja'&&['cronograma','respostas','lojas','visitas','acessos','relatorios'].indexOf(page)>=0)return false;
@@ -406,7 +412,8 @@ function renderConectaHomeCatalog_(){
   host.innerHTML=visibleGroups.map(function(group){
    return '<section class="conecta-portal-group"><h4>'+safe(group[0])+'</h4>'+
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
-     var featured=group[0]==='Operação'&&['campanhas','comunicados','central'].indexOf(item[0])>=0;
+     var featured=group[0]==='Operação'&&['painelCampanhas','campanhas','central'].indexOf(item[0])>=0;
+     if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile" data-conecta-campanhas href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
      return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+'" data-page="'+safe(item[0])+'">'+
       '<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
     }).join('')+'</div></section>';
@@ -424,6 +431,8 @@ function renderHome(){
   ].map(function(x){return '<div class="summary-item"><span class="summary-number">'+x[0]+'</span><span class="summary-text">'+x[1]+'</span></div>';}).join('');
   var tasks=(APP_DATA.tasks||[]).filter(function(t){return CURRENT_ROLE!=='loja'||t.status!=='success';}).slice(0,4);
   document.getElementById('taskList').innerHTML=tasks.length?tasks.map(function(t){return '<div class="task"><div><span class="task-type">'+safe(typeLabel(t.type))+'</span><h4>'+safe(t.title)+'</h4><p>'+safe(t.description)+'</p></div><div class="task-meta"><strong>'+safe(t.deadlineLabel||'Sem prazo')+'</strong><span>'+safe(t.statusLabel||timelineLabel(t.timelineStatus))+'</span></div><div><button class="btn primary" onclick="openDemandDetail(\''+safeJs(t.id)+'\')">'+safe(t.actionLabel||'Abrir')+'</button></div></div>';}).join(''):'<div class="empty"><strong>Nenhuma pendência</strong>Tudo em dia por aqui.</div>';
+  var legacyCampaigns=document.getElementById('conectaLegacyHomeCampaigns');
+  if(legacyCampaigns)legacyCampaigns.hidden=!!conectaCampaignPanelUrl_();
   var campaigns=(APP_DATA.campaigns||[]).slice(0,2);
   document.getElementById('homeCampaigns').innerHTML=campaigns.length?campaigns.map(function(c){var p=Math.max(0,Math.min(100,Number(c.progress||0)));return '<div class="campaign-card" onclick="openDemandDetail(\''+safeJs(c.id)+'\')"><div><span class="eyebrow" style="color:#f3d8b2">'+safe(c.deadlineLabel||'Campanha')+'</span><h4>'+safe(c.title)+'</h4><p>'+safe(c.description)+'</p><div class="progress"><span style="width:'+p+'%"></span></div><div class="progress-label">'+safe(c.progressLabel||p+'% concluído')+'</div></div></div>';}).join(''):'<div class="empty">Nenhuma campanha em andamento.</div>';
   document.getElementById('homeAnnouncements').innerHTML=(APP_DATA.announcements||[]).slice(0,3).map(announcementHtml).join('')||'<div class="empty">Nenhum comunicado recente.</div>';
@@ -645,8 +654,11 @@ function populateRequestDepartments(){
 function refreshRequestCategories(){
  var dept=document.getElementById('fDepartment').value;
  var el=document.getElementById('fRequestCategory'),previous=el.value;
- el.innerHTML=(REQUEST_DEPARTMENTS[dept]||['Demanda geral']).map(function(t){return '<option value="'+safe(t)+'">'+safe(t)+'</option>';}).join('');
- if((REQUEST_DEPARTMENTS[dept]||[]).indexOf(previous)>=0)el.value=previous;
+ var list=(REQUEST_DEPARTMENTS[dept]||['Demanda geral']).filter(function(t){return !conectaCampaignPanelUrl_()||CAMPAIGN_EDIT_ID||t!=='Campanha';});
+ el.innerHTML=list.map(function(t){return '<option value="'+safe(t)+'">'+safe(t)+'</option>';}).join('');
+ if(list.indexOf(previous)>=0)el.value=previous;
+ var oldType=document.querySelector('#fType option[value=campanha]');
+ if(oldType)oldType.disabled=!!conectaCampaignPanelUrl_()&&!CAMPAIGN_EDIT_ID;
  syncRequestLegacyType();
 }
 function syncRequestLegacyType(){
@@ -1730,6 +1742,7 @@ function demandScheduleFromForm_(status,nowIso){
  };
 }
 function saveCampaign(){
+  if(conectaCampaignPanelUrl_()&&!CAMPAIGN_EDIT_ID&&(document.getElementById('fType').value==='campanha'||document.getElementById('fRequestCategory').value==='Campanha')){showToast('Para uma nova campanha, use Campanhas na Minha Área.');return;}
   if(MODEL_TAB==='import'&&window.BACIO_IMPORT_REQUIRES_MAPPING){showToast('Este modelo contém múltiplas abas e exige mapeamento por loja antes de publicar.');return;}
   var title=document.getElementById('fTitle').value.trim();if(!title){showToast('Informe um título.');return;}
   var requiredResponse=document.getElementById('fRequired').value==='yes';
@@ -3780,13 +3793,24 @@ function toggleCentralFavorites_(open){
 function conectaOpenCatalogDestination_(destination){
  var valid=centralSafeUrl_(destination);
  if(!valid||!CENTRAL_LINKS_CATALOG.some(function(item){return centralSafeUrl_(item.url)===valid;}))return false;
+ return conectaOpenTrustedDestination_(valid,'ferramenta');
+}
+function conectaCampaignPanelUrl_(){
+ var url=String(window.CONECTA_CAMPANHAS_URL||'');
+ return /^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(url)?url:'';
+}
+function conectaOpenCampaignPanel_(){
+ var url=conectaCampaignPanelUrl_();
+ return !!url && conectaOpenTrustedDestination_(url,'painel de Campanhas');
+}
+function conectaOpenTrustedDestination_(valid,labelText){
  var other;
  try{
   other=window.open('about:blank','_blank');
   if(!other)return false;
   other.opener=null;
   var doc=other.document;
-  doc.title='Conecta · Abrindo ferramenta';
+  doc.title='Conecta · Abrindo '+labelText;
   doc.documentElement.lang='pt-BR';
   var meta=doc.createElement('meta');
   meta.name='referrer';meta.content='no-referrer';doc.head.appendChild(meta);

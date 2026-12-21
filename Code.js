@@ -22,6 +22,7 @@ function doGet(e) {
   var template = HtmlService.createTemplateFromFile('Index');
 
   template.portalMode = portalMode;
+  template.portalCampaignsUrl = validaUrlCampanhasConecta_(PropertiesService.getScriptProperties().getProperty('CONECTA_CAMPANHAS_URL'));
   // Apenas destinos internos conhecidos. O bootstrap e os endpoints continuam autorizando o acesso.
   var params = (e && e.parameter) || {};
   template.portalReportEntry = portalMode === 'escritorio' && params.secao === 'relatorios'
@@ -45,6 +46,11 @@ function doGet(e) {
     );
 }
 
+
+function validaUrlCampanhasConecta_(value) {
+  var url = conectaCanonicalWebAppUrl_(String(value || '').trim());
+  return /^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(url) ? url : '';
+}
 
 function conectaCanonicalWebAppUrl_(value) {
   // getUrl() pode devolver o formato corporativo legado /a/<domínio>/macros.
