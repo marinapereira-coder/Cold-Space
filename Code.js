@@ -22,6 +22,12 @@ function doGet(e) {
   var template = HtmlService.createTemplateFromFile('Index');
 
   template.portalMode = portalMode;
+  // Apenas destinos internos conhecidos. O bootstrap e os endpoints continuam autorizando o acesso.
+  var params = (e && e.parameter) || {};
+  template.portalReportEntry = portalMode === 'escritorio' && params.secao === 'relatorios'
+    ? { id: validaIdRelatorioConecta_(params.relatorio) }
+    : null;
+  template.portalWebAppUrl = ScriptApp.getService().getUrl() || '';
 
   return template
     .evaluate()
@@ -37,6 +43,12 @@ function doGet(e) {
     .setXFrameOptionsMode(
       HtmlService.XFrameOptionsMode.ALLOWALL
     );
+}
+
+
+function validaIdRelatorioConecta_(value) {
+  var id = String(value == null ? '' : value);
+  return /^[a-z0-9_-]{1,96}$/i.test(id) ? id : '';
 }
 
 
