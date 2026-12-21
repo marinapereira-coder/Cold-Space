@@ -400,9 +400,16 @@ function renderConectaHomeCatalog_(){
  var key=JSON.stringify(items.map(function(item){return item[0];}));
  if(host.getAttribute('data-rendered-modules')!==key){
   host.setAttribute('data-rendered-modules',key);
-  host.innerHTML=items.map(function(item){
-   return '<button type="button" class="conecta-module-tile" data-page="'+safe(item[0])+'">'+
-    '<small>'+safe(item[2])+'</small><strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
+  var visibleGroups=['Operação','Minha rotina','Gestão','Acesso direto'].map(function(group){
+   return [group,items.filter(function(item){return item[2]===group;})];
+  }).filter(function(group){return group[1].length;});
+  host.innerHTML=visibleGroups.map(function(group){
+   return '<section class="conecta-portal-group"><h4>'+safe(group[0])+'</h4>'+
+    '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
+     var featured=group[0]==='Operação'&&['campanhas','comunicados','central'].indexOf(item[0])>=0;
+     return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+'" data-page="'+safe(item[0])+'">'+
+      '<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
+    }).join('')+'</div></section>';
   }).join('');
  }
  var label=items.length===1?'1 módulo disponível':(items.length?items.length+' módulos disponíveis':'Nenhum módulo encontrado.');

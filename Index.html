@@ -569,41 +569,34 @@
           id="page-home"
           class="page active">
 
-          <section class="hero conecta-home-editorial">
-
-            <span class="eyebrow">
-              Visão operacional
-            </span>
-
-            <h2 id="welcomeTitle">
-              Bem-vinda.
-            </h2>
-
-            <p id="welcomeSubtitle">
-              Veja o que precisa da sua atenção hoje.
-            </p>
-
-          </section>
-
-          <section id="conectaHomeCatalog" class="conecta-home-catalog" aria-labelledby="conectaHomeCatalogTitle">
-            <header class="conecta-catalog-head">
+          <header class="conecta-portal-hero">
+            <div class="conecta-portal-identity">
+              <span class="conecta-portal-bacio">Bacio di Latte<small>OPERAÇÕES</small></span>
               <div>
-                <span class="eyebrow">Portal de Operações</span>
-                <h3 id="conectaHomeCatalogTitle">Encontre o que precisa</h3>
+                <span class="conecta-portal-name">Conecta</span>
+                <span class="conecta-portal-tagline">Portal de operações</span>
+              </div>
+            </div>
+            <div class="conecta-portal-hero-bottom">
+              <div>
+                <h2 id="welcomeTitle">Bem-vinda.</h2>
+                <p id="welcomeSubtitle">Veja o que precisa da sua atenção hoje.</p>
               </div>
               <div class="conecta-catalog-search">
-                <label for="conectaHomeSearch">Buscar módulo</label>
-                <input id="conectaHomeSearch" class="field" type="search" placeholder="Módulo, assunto ou palavra-chave" autocomplete="off">
+                <label class="conecta-sr" for="conectaHomeSearch">Buscar módulo</label>
+                <input id="conectaHomeSearch" class="field" type="search" aria-controls="conectaHomeModules" placeholder="Módulo, área ou palavra-chave" autocomplete="off">
               </div>
-            </header>
-            <div id="conectaHomeModules" class="conecta-home-modules"></div>
-            <p id="conectaHomeCount" class="helper" aria-live="polite"></p>
-          </section>
+            </div>
+          </header>
+          <div id="homeSummary" class="summary conecta-portal-summary"></div>
 
-          <div
-            id="homeSummary"
-            class="summary">
-          </div>
+          <div class="conecta-portal-columns">
+            <section id="conectaHomeCatalog" class="conecta-home-catalog" aria-labelledby="conectaHomeCatalogTitle">
+              <h3 id="conectaHomeCatalogTitle">Módulos do Conecta</h3>
+              <div id="conectaHomeModules" class="conecta-home-modules"></div>
+              <p id="conectaHomeCount" class="helper" aria-live="polite"></p>
+            </section>
+            <aside class="conecta-portal-agenda" aria-label="Atividades e comunicados">
 
           <!-- Visão específica da loja: usa somente dados já autorizados no bootstrap. -->
           <section id="homeStoreActivity" class="section store-home-activity" hidden>
@@ -751,6 +744,8 @@
 
           </section>
 
+            </aside>
+          </div>
         </section>
 
 
