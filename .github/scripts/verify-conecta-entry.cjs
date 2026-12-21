@@ -45,3 +45,9 @@ assert.ok(html.includes('id="conectaHomeSearch"')&&html.includes('id="homeSummar
 assert.ok(css.includes('.conecta-entry-brand')&&css.includes('data:image/webp;base64,')&&css.includes('prefers-reduced-motion'));
 assert.ok(read('docs/BANCO_DE_REGRAS_BACIO_CONECTA.md').includes('BR-077'));
 console.log('OK — BR-077: entrada visual, login preservado, catálogo por perfil e links externos limitados à Central.');
+const portal=html.slice(html.indexOf('class="conecta-portal-hero"'),html.indexOf('             AGENDA'));
+assert.ok(portal.indexOf('id="conectaHomeSearch"')<portal.indexOf('id="homeSummary"'));
+assert.ok(portal.indexOf('id="homeSummary"')<portal.indexOf('class="conecta-portal-columns"'));
+assert.ok(portal.includes('conecta-portal-agenda')&&portal.includes('id="homeAnnouncements"')&&portal.includes('id="homeStoreRating"'));
+assert.ok(src.includes("['Operação','Minha rotina','Gestão','Acesso direto'].map")&&src.includes('conecta-portal-group-grid'));
+console.log('OK — BR-078: novo cabeçalho, áreas, conteúdo e escopo dos perfis preservados.');
