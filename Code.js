@@ -27,7 +27,7 @@ function doGet(e) {
   template.portalReportEntry = portalMode === 'escritorio' && params.secao === 'relatorios'
     ? { id: validaIdRelatorioConecta_(params.relatorio) }
     : null;
-  template.portalWebAppUrl = ScriptApp.getService().getUrl() || '';
+  template.portalWebAppUrl = conectaCanonicalWebAppUrl_(ScriptApp.getService().getUrl());
 
   return template
     .evaluate()
@@ -43,6 +43,16 @@ function doGet(e) {
     .setXFrameOptionsMode(
       HtmlService.XFrameOptionsMode.ALLOWALL
     );
+}
+
+
+function conectaCanonicalWebAppUrl_(value) {
+  // getUrl() pode devolver o formato corporativo legado /a/<domínio>/macros.
+  // Canonicalizar só o host oficial, sem alterar a implantação ou exec/dev.
+  return String(value || '').replace(
+    /^https:\/\/script\.google\.com\/a\/([a-z0-9.-]+)\/macros\/s\//i,
+    'https://script.google.com/a/macros/$1/s/'
+  );
 }
 
 
