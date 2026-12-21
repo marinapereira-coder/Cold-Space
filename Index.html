@@ -62,9 +62,19 @@
 
   <div
     id="loginScreen"
-    class="login-screen"
+    class="login-screen conecta-editorial-entry"
     style="display:none">
 
+    <aside class="conecta-entry-brand" aria-label="Bacio di Latte, Conecta">
+      <svg class="conecta-entry-mark" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+        <path d="M12 25a16 16 0 1 1 32 0c2 4 0 8-4 8H16c-4 0-6-4-4-8Zm4 8 12 19 12-19M21 39l11 6m-7 3 8-10M20 22a8 8 0 0 1 8-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="conecta-entry-brand-name">Bacio di Latte</span>
+      <span class="conecta-entry-brand-line">Operações</span>
+      <p>O dia a dia das lojas e do escritório, em um só lugar.</p>
+    </aside>
+
+    <div class="conecta-entry-stage">
     <div class="login-card">
 
       <div class="login-brand">
@@ -78,7 +88,7 @@
         </h1>
 
         <p>
-          Entre com o e-mail e a senha cadastrados no Conecta.
+          Portal de operações, comunicação e gestão.
         </p>
 
       </div>
@@ -86,7 +96,13 @@
 
       <div id="loginBox">
 
-        <label class="label">
+        <button type="button" class="btn conecta-entry-google" onclick="backToCorporateSession()">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="18" height="18"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.2 3-7.2Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5A6.1 6.1 0 0 1 6.3 14H3v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.3 14a6 6 0 0 1 0-4V7.4H3A10 10 0 0 0 3 16.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.9.5 3.9 1.5l2.9-2.9a9.6 9.6 0 0 0-6.8-2.5A10 10 0 0 0 3 7.4L6.3 10A6 6 0 0 1 12 5.9Z"/></svg>
+          Continuar com Google corporativo
+        </button>
+        <div class="conecta-entry-divider"><span>ou entre com o cadastro do Conecta</span></div>
+
+        <label class="label" for="storeLoginEmail">
           E-mail
         </label>
 
@@ -98,7 +114,7 @@
           placeholder="loja@...">
 
 
-        <label class="label login-gap">
+        <label class="label login-gap" for="storeLoginPassword">
           Senha
         </label>
 
@@ -125,7 +141,7 @@
         </button>
 
 
-        <button type="button" class="btn soft" style="margin:10px 0" onclick="backToCorporateSession()">Voltar ao acesso de Operações</button>
+
 
         <div
           id="storeLoginMessage"
@@ -147,7 +163,7 @@
         </div>
 
 
-        <label class="label">
+        <label class="label" for="storeNewPassword">
           Nova senha
         </label>
 
@@ -159,7 +175,7 @@
           placeholder="Mínimo de 8 caracteres">
 
 
-        <label class="label login-gap">
+        <label class="label login-gap" for="storeNewPassword2">
           Confirmar nova senha
         </label>
 
@@ -181,6 +197,7 @@
 
       </div>
 
+    </div>
     </div>
 
   </div>
@@ -552,7 +569,7 @@
           id="page-home"
           class="page active">
 
-          <section class="hero">
+          <section class="hero conecta-home-editorial">
 
             <span class="eyebrow">
               Visão operacional
@@ -568,6 +585,20 @@
 
           </section>
 
+          <section id="conectaHomeCatalog" class="conecta-home-catalog" aria-labelledby="conectaHomeCatalogTitle">
+            <header class="conecta-catalog-head">
+              <div>
+                <span class="eyebrow">Portal de Operações</span>
+                <h3 id="conectaHomeCatalogTitle">Encontre o que precisa</h3>
+              </div>
+              <div class="conecta-catalog-search">
+                <label for="conectaHomeSearch">Buscar módulo</label>
+                <input id="conectaHomeSearch" class="field" type="search" placeholder="Módulo, assunto ou palavra-chave" autocomplete="off">
+              </div>
+            </header>
+            <div id="conectaHomeModules" class="conecta-home-modules"></div>
+            <p id="conectaHomeCount" class="helper" aria-live="polite"></p>
+          </section>
 
           <div
             id="homeSummary"
