@@ -90,7 +90,7 @@ console.log('OK — BR-080: resumo de três comunicados, detalhe e página compl
 const baseLojasPortal=['https://sites.google.com','bdil.com.br','base-lojas','base-lojas'].join('/');
 ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
 assert.equal(codeCtx.validaBaseLojasConecta_(baseLojasPortal),baseLojasPortal);
-assert.deepEqual(ids('base lojas','corporate','admin',true),['baseLojas']);
+assert.deepEqual(ids('base lojas','corporate','admin',true),['paineisOperacoes']);
 assert.deepEqual(ids('base lojas','store','marketing',true),[]);
 nav.get('central').style.display='none';
 assert.deepEqual(ids('base lojas','corporate','admin',true),[]);
@@ -123,3 +123,53 @@ assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),ops[0]
 pop=null;assert.equal(ctx.conectaOpenOpsPanel_(ops[0].url),false);
 assert.ok(html.includes('id="page-paineisOperacoes"')&&html.includes('id="page-relatorios"'));
 console.log('OK — BR-082: oito painéis de Operações, busca, escopo e abertura individual.');
+ctx.APP_DATA={deliveryPromocoesUrl:campaignFake};
+assert.deepEqual(ids('delivery','corporate','admin',true),['deliveryTools']);
+assert.deepEqual(ids('delivery','store','loja',false),['deliveryTools']);
+assert.deepEqual(ids('delivery','store','marketing',false),[]);
+assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.url),[campaignFake,'https://app.tryotter.com/']);
+assert.deepEqual(ids('GESTÃO DE CARDÁPIO','corporate','admin',true),['deliveryTools']);
+assert.deepEqual(ids('CONFERÊNCIA DE CARDÁPIO','store','loja',false),['deliveryTools']);
+assert.deepEqual(ids('gestão de cardápio','store','marketing',false),[]);
+assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.title),['Campanhas Promocionais','Gestão de Cardápio']);
+assert.ok(ctx.conectaDeliveryTools_()[1].description.includes('conta da sua loja')&&ctx.conectaDeliveryTools_()[1].description.includes('Menu'));
+const deliveryHost={innerHTML:''};
+const deliveryOldGet=ctx.document.getElementById;
+ctx.document.getElementById=id=>id==='deliveryToolsCatalog'?deliveryHost:null;
+ctx.renderConectaDeliveryTools_();
+assert.ok(deliveryHost.innerHTML.includes('Gestão de Cardápio')&&deliveryHost.innerHTML.includes('href="https://app.tryotter.com/"')&&deliveryHost.innerHTML.includes('Campanhas Promocionais'));
+ctx.document.getElementById=deliveryOldGet;
+const cardapioIndicador=ctx.CENTRAL_LINKS_CATALOG.find(x=>x.name==='Gestão de Cardápio'&&x.department==='delivery'&&x.type==='Dashboard');
+assert.ok(cardapioIndicador&&cardapioIndicador.url!=='https://app.tryotter.com/');
+
+ctx.APP_DATA={deliveryPromocoesUrl:'https://example.com'};
+assert.equal(ctx.conectaDeliveryTools_()[0].url,'');
+assert.equal(ctx.conectaOpenDeliveryTool_('promocoes'),false);
+pop=nextWindow();assert.equal(ctx.conectaOpenDeliveryTool_('cardapio'),true);
+assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),'https://app.tryotter.com/');
+assert.ok(html.includes('id="page-deliveryTools"')&&html.includes('id="deliveryToolsCatalog"'));
+console.log('OK — BR-084: Delivery, links validados e sem carregar cardápio de outra loja.');
+
+ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
+assert.equal(ctx.conectaOpsBaseLojasMatches_('base lojas'),true);
+assert.equal(ctx.conectaOpsBaseLojasMatches_(''),true);
+assert.equal(ctx.conectaOpsBaseLojasMatches_('hora pico'),false);
+assert.equal(ids('','corporate','admin',true).includes('baseLojas'),false);
+ctx.APP_DATA={};
+assert.equal(ctx.conectaOpsBaseLojasMatches_(''),false);
+assert.ok(src.includes('#opsPanelsCatalog [data-conecta-base-lojas]')&&src.includes('Consulta de lojas'));
+console.log('OK — BR-083: Base Lojas dentro do catálogo, com busca e sem duplicação.');
+
+// Composição: Minha Área tem ambos os cards e Base Lojas só no catálogo de Operações.
+ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal,deliveryPromocoesUrl:campaignFake};
+assert.deepEqual(ids('base lojas','corporate','admin',true),['paineisOperacoes']);
+assert.deepEqual(ids('gestão de cardápio','corporate','admin',true),['deliveryTools']);
+assert.equal(ids('','store','loja',false).includes('baseLojas'),false);
+const opsHost={innerHTML:''},opsCount={textContent:''},opsSearch={value:''};
+ctx.document.getElementById=id=>({opsPanelsCatalog:opsHost,opsPanelsCount:opsCount,opsPanelsSearch:opsSearch}[id]||null);
+ctx.renderConectaOpsPanels_();assert.equal((opsHost.innerHTML.match(/data-ops-panel/g)||[]).length,8);
+assert.ok(opsHost.innerHTML.includes('Consulta de lojas')&&opsHost.innerHTML.includes(baseLojasPortal));
+assert.equal(opsCount.textContent,'8 painéis e 1 consulta');
+opsSearch.value='base lojas';ctx.renderConectaOpsPanels_();assert.equal((opsHost.innerHTML.match(/data-ops-panel/g)||[]).length,0);
+assert.ok(opsHost.innerHTML.includes(baseLojasPortal));
+console.log('OK — composição PR60/61/62: Base Lojas dentro de Painéis de Operações, Delivery/Otter e acessos separados.');
