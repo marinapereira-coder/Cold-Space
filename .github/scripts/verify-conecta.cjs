@@ -1148,3 +1148,5 @@ require('./verify-conecta-navigation.cjs');
 
 // BR-077: entrada editorial, catálogo do Conecta e transição da Central.
 require('./verify-conecta-entry.cjs');
+
+require('./verify-home-dates.cjs');

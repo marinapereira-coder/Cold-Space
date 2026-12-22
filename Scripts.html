@@ -54,6 +54,12 @@ window.addEventListener('load',function(){
 
 function bindEvents(){
   initNavigationGroups_();
+  var datesOpen=document.getElementById('homeImportantDatesOpen'),datesClose=document.getElementById('homeImportantDatesClose'),datesDialog=document.getElementById('homeImportantDatesDialog'),datesRetry=document.getElementById('homeImportantDatesRetry');
+  if(datesOpen)datesOpen.addEventListener('click',openHomeImportantCalendar_);
+  if(datesClose)datesClose.addEventListener('click',closeHomeImportantCalendar_);
+  if(datesRetry)datesRetry.addEventListener('click',loadHomeImportantCalendar_);
+  if(datesDialog)datesDialog.addEventListener('close',function(){if(datesOpen)datesOpen.focus();});
+
   document.addEventListener('click',function(e){
     var homeNotice=e.target.closest('#homeAnnouncements [data-home-notice]');
     if(homeNotice){openDemandDetail(homeNotice.getAttribute('data-home-notice'));return;}
@@ -497,7 +503,49 @@ function renderConectaHomeCatalog_(){
  if(count.textContent!==label)count.textContent=label;
 }
 
+// Calendário de dezembro: requisição opcional e tardia, sem bloquear o bootstrap.
+var homeCalendarStatus_='idle',homeCalendarObserver_=null;
+function scheduleHomeImportantCalendar_(){
+ var card=document.querySelector('.conecta-important-dates');
+ if(!card||homeCalendarStatus_!=='idle'||homeCalendarObserver_)return;
+ if(typeof IntersectionObserver==='function'){
+  homeCalendarObserver_=new IntersectionObserver(function(entries){
+   if(entries.some(function(e){return e.isIntersecting;})){
+    homeCalendarObserver_.disconnect();homeCalendarObserver_=null;
+    loadHomeImportantCalendar_();
+   }
+  },{rootMargin:'120px'});
+  homeCalendarObserver_.observe(card);
+ }else setTimeout(loadHomeImportantCalendar_,0);
+}
+function loadHomeImportantCalendar_(){
+ if(!AUTH_MODE||homeCalendarStatus_==='loading'||homeCalendarStatus_==='loaded')return;
+ var img=document.getElementById('homeImportantDatesImage'),placeholder=document.getElementById('homeImportantDatesPlaceholder'),btn=document.getElementById('homeImportantDatesOpen'),retry=document.getElementById('homeImportantDatesRetry');
+ if(!img||!placeholder||!btn||!retry)return;
+ homeCalendarStatus_='loading';retry.hidden=true;placeholder.hidden=false;placeholder.textContent='Carregando calendário…';
+ var currentMode=AUTH_MODE,currentToken=STORE_ACCESS_TOKEN;
+ function failed(){
+  homeCalendarStatus_='error';placeholder.textContent='Não foi possível carregar o calendário.';retry.hidden=false;btn.disabled=true;
+ }
+ var run=google.script.run.withSuccessHandler(function(result){
+  if(AUTH_MODE!==currentMode||(currentMode==='store'&&STORE_ACCESS_TOKEN!==currentToken)){homeCalendarStatus_='idle';return;}
+  if(!result||result.month!=='2026-12'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(result.dataUri||'')){failed();return;}
+  img.onload=function(){homeCalendarStatus_='loaded';placeholder.hidden=true;img.hidden=false;btn.disabled=false;};
+  img.onerror=failed;img.src=result.dataUri;
+ }).withFailureHandler(failed);
+ if(currentMode==='store')run.getStoreConectaHomeImportantCalendar(currentToken);else run.getConectaHomeImportantCalendar();
+}
+function openHomeImportantCalendar_(){
+ var img=document.getElementById('homeImportantDatesImage'),full=document.getElementById('homeImportantDatesFull'),dialog=document.getElementById('homeImportantDatesDialog');
+ if(!img||!full||!dialog||homeCalendarStatus_!=='loaded')return;
+ full.src=img.src;dialog.showModal();
+}
+function closeHomeImportantCalendar_(){
+ var dialog=document.getElementById('homeImportantDatesDialog');if(dialog&&dialog.open)dialog.close();
+}
+
 function renderHome(){
+  scheduleHomeImportantCalendar_();
   var s=APP_DATA.summary||{};
   if(typeof renderConectaHomeCatalog_==='function')renderConectaHomeCatalog_();
   document.getElementById('homeSummary').innerHTML=[
