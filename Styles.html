@@ -4441,6 +4441,19 @@ body.dark-mode .app-shell #page-home{--hub-bg:#1c1818;--hub-card:#2a2322;--hub-i
  .conecta-portal-identity{gap:12px}.conecta-portal-bacio{padding-right:12px}.conecta-portal-hero-bottom{display:grid;align-items:stretch}.app-shell #page-home .conecta-portal-hero{background-size:cover,cover}
  .app-shell #page-home .conecta-portal-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Fotografia decorativa Bacio — só Campanhas/Delivery; texto permanece sobre chocolate sólido. */
+.app-shell #page-deliveryTools .conecta-delivery-hero.conecta-visual-ready{display:grid;grid-template-columns:minmax(260px,1.15fr) minmax(0,1fr);align-items:stretch;gap:16px;overflow:hidden;background:#301911;padding:0}
+.app-shell #page-deliveryTools .conecta-delivery-hero.conecta-visual-ready .conecta-delivery-hero-copy{padding:24px clamp(18px,4vw,42px);min-width:0;background:#301911}
+.app-shell #page-deliveryTools .conecta-delivery-photo{display:block;width:100%;height:100%;min-height:180px;object-fit:cover;object-position:center}
+.app-shell #page-home .conecta-campaign-photo-tile.conecta-visual-ready{min-height:160px}
+.app-shell #page-home .conecta-campaign-photo-tile.conecta-visual-ready:before{background:#301911}
+.app-shell #page-home .conecta-campaign-photo-tile .conecta-campaign-photo{position:absolute;z-index:-1;top:0;left:0;width:100%;height:calc(100% - 50px);object-fit:cover;object-position:center;border-radius:8px 8px 0 0}
+.app-shell #page-home .conecta-campaign-photo-tile.conecta-visual-ready strong,.app-shell #page-home .conecta-campaign-photo-tile.conecta-visual-ready span{color:#fff6ea}
+.app-shell #page-home .conecta-campaign-photo[hidden],.app-shell #page-deliveryTools .conecta-delivery-photo[hidden]{display:none!important}
+@media(max-width:760px){
+ .app-shell #page-deliveryTools .conecta-delivery-hero.conecta-visual-ready{grid-template-columns:minmax(0,1fr);gap:0}
+ .app-shell #page-deliveryTools .conecta-delivery-photo{min-height:0;height:auto;aspect-ratio:2/1}
+}
 /* Minha Área: calendário institucional compacto e lista de prioridades legível. */
 .app-shell #page-home .conecta-portal-agenda #homePriorities #taskList .task{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 10px}
 .app-shell #page-home .conecta-portal-agenda #homePriorities #taskList .task>div:first-child{grid-column:1/-1;min-width:0;overflow-wrap:break-word}
