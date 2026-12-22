@@ -4466,12 +4466,12 @@ body.dark-mode .app-shell #page-home{--hub-bg:#1c1818;--hub-card:#2a2322;--hub-i
 .conecta-notice-status{display:block;margin-top:3px}
 .conecta-notice-arrow{grid-column:3;font-size:16px;line-height:1}
 .app-shell #page-home .conecta-notice-empty{margin:4px 0;font-size:12px}
-/* BR-082 — catálogo de painéis de Operações, sem alterar as outras áreas. */
-.app-shell #page-paineisOperacoes{font-family:"Work Sans",system-ui,sans-serif}
-.app-shell #page-paineisOperacoes .conecta-ops-panels-header{padding:24px clamp(18px,4vw,42px);background:linear-gradient(115deg,#301911,#654334);color:#fff6ea;border-color:#8a6349}
-.app-shell #page-paineisOperacoes .conecta-ops-panels-header .page-title{color:inherit;font:600 clamp(30px,4vw,48px)/1 Cormorant,Georgia,serif;margin:7px 0 8px}
-.conecta-ops-panels-header p{color:#f6e0ca;margin:0 0 17px}
-.app-shell #page-paineisOperacoes .conecta-ops-panels-header :is(.eyebrow,.label){color:#f6e0ca}
+/* BR-082 — cabeçalhos de catálogo de Operações e Delivery: identidade Conecta e contraste em ambos os temas. */
+.app-shell :is(#page-paineisOperacoes,#page-deliveryTools){font-family:"Work Sans",system-ui,sans-serif}
+.app-shell :is(#page-paineisOperacoes,#page-deliveryTools) .conecta-ops-panels-header{padding:24px clamp(18px,4vw,42px);background:linear-gradient(115deg,#301911,#654334);color:#fff6ea;border:1px solid #8a6349;border-radius:16px}
+.app-shell :is(#page-paineisOperacoes,#page-deliveryTools) .conecta-ops-panels-header .page-title{color:inherit;font:600 clamp(30px,4vw,48px)/1.1 Cormorant,Georgia,serif;margin:7px 0 8px}
+.app-shell :is(#page-paineisOperacoes,#page-deliveryTools) .conecta-ops-panels-header p{color:#f6e0ca;margin:0 0 17px;line-height:1.5}
+.app-shell :is(#page-paineisOperacoes,#page-deliveryTools) .conecta-ops-panels-header :is(.eyebrow,.label){color:#f6e0ca}
 #opsPanelsSearch{width:min(100%,420px)}
 .conecta-ops-panels-group{margin-bottom:20px}
 .conecta-ops-panels-group h3{display:flex;align-items:center;gap:12px;font:600 12px/1.4 "Work Sans",sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--brown);margin:0 0 11px}
