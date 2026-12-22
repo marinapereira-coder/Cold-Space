@@ -3948,6 +3948,8 @@ function bindCentralLinks_(){
  });
  document.addEventListener('click',function(event){
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  var shortcut=event.target.closest('#centralLinksList [data-central-ops-panels]');
+  if(shortcut){if(centralOpenOpsPanels_())event.preventDefault();return;}
   var link=event.target.closest('a.central-link-item');
   if(link&&conectaOpenCatalogDestination_(link.getAttribute('href')))event.preventDefault();
  });
@@ -3985,6 +3987,22 @@ function centralLinkItemHtml_(item){
   '<span class="central-link-meta">'+safe(item.type)+' · '+safe(domain)+'</span></span>'+
   '<span class="central-link-open" aria-hidden="true">Abrir ↗</span></a>';
 }
+function centralMovedOpsPanels_(){
+ // Mantém o catálogo original; só oculta cards que têm destino equivalente acessível.
+ if(typeof conectaOpsPanelsAllowed_!=='function'||typeof conectaOpsPanelsItems_!=='function'||
+    !document.getElementById('page-paineisOperacoes')||
+    !conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE))return [];
+ return conectaOpsPanelsItems_('');
+}
+function centralOpenOpsPanels_(){
+ if(!centralMovedOpsPanels_().length)return false;
+ var source=document.getElementById('centralSearch'),target=document.getElementById('opsPanelsSearch');
+ var query=source?source.value.trim():'';
+ // A pesquisa da Central também usa URLs e metadados; nessas buscas mostrar todos os painéis.
+ if(target)target.value=query&&conectaOpsPanelsItems_(query).length?query:'';
+ showPage('paineisOperacoes');
+ return true;
+}
 function renderCentralLinks_(){
  var host=document.getElementById('centralLinksList');
  if(!host)return;
@@ -3992,6 +4010,10 @@ function renderCentralLinks_(){
  var query=input?input.value.trim():'';
  var selected=CENTRAL_SELECTED_DEPARTMENT;
  var searching=!!centralNormalize_(query);
+ var moved=centralMovedOpsPanels_();
+ var visibleCatalog=CENTRAL_LINKS_CATALOG.filter(function(item){return moved.indexOf(item)<0;});
+ var matchesScope=function(item){return centralSafeUrl_(item.url)&&
+   (searching?centralMatchesQuery_(item,query):(selected==='all'||item.department===selected));};
  var active=searching||selected!=='all'||CENTRAL_BROWSE_ALL;
  var results=document.getElementById('centralLinksArea');
  var main=document.getElementById('centralMainSections');
@@ -4006,10 +4028,8 @@ function renderCentralLinks_(){
   host.innerHTML='';
   if(feedback)feedback.textContent='Experimente pesquisar: Base Lojas, CIAO! ou Manutenção.';
  }else{
-  var listed=CENTRAL_LINKS_CATALOG.filter(function(item){
-   return centralSafeUrl_(item.url)&&
-     (searching?centralMatchesQuery_(item,query):(selected==='all'||item.department===selected));
-  });
+  var listed=visibleCatalog.filter(matchesScope);
+  var movedMatches=moved.filter(matchesScope);
   var title=document.getElementById('centralLinksTitle');
   var subtitle=document.getElementById('centralLinksSubtitle');
   if(title)title.textContent=searching?'Resultados da pesquisa':selected!=='all'?'Pasta · '+CENTRAL_DEPARTMENT_LABELS[selected]:'Todos os links';
@@ -4017,8 +4037,9 @@ function renderCentralLinks_(){
     (searching?' para "'+query+'"':'');
   if(feedback)feedback.textContent=searching?listed.length+' '+(listed.length===1?'resultado encontrado':'resultados encontrados')+' para "'+query+'".':
     selected!=='all'?'Pasta '+CENTRAL_DEPARTMENT_LABELS[selected]+' aberta.':'Exibindo toda a biblioteca.';
+  if(movedMatches.length&&feedback&&searching)feedback.textContent=listed.length+' '+(listed.length===1?'link encontrado':'links encontrados')+' na Central; '+movedMatches.length+' '+(movedMatches.length===1?'painel disponível':'painéis disponíveis')+' em Painéis de Operações.';
   if(!listed.length){
-   host.innerHTML='<div class="central-links-empty"><strong>Nenhum link encontrado.</strong><span>Experimente outro nome ou escolha uma pasta por departamento.</span></div>';
+   host.innerHTML=movedMatches.length?'':'<div class="central-links-empty"><strong>Nenhum link encontrado.</strong><span>Experimente outro nome ou escolha uma pasta por departamento.</span></div>';
   }else{
    var grouped={};
    listed.forEach(function(item){
@@ -4041,10 +4062,13 @@ function renderCentralLinks_(){
      groups+'</section>';
    }).join('');
   }
+  if(movedMatches.length){
+   host.innerHTML='<div class="central-links-empty"><strong>'+movedMatches.length+' '+(movedMatches.length===1?'painel operacional':'painéis operacionais')+' em Painéis de Operações</strong><span>Consulte os indicadores no catálogo de painéis da Minha Área.</span><button type="button" class="btn soft" data-central-ops-panels>Ver Painéis de Operações →</button></div>'+host.innerHTML;
+  }
  }
  document.querySelectorAll('[data-central-department]').forEach(function(card){
   var key=card.getAttribute('data-central-department');
-  var count=CENTRAL_LINKS_CATALOG.filter(function(item){return item.department===key&&centralSafeUrl_(item.url);}).length;
+  var count=visibleCatalog.filter(function(item){return item.department===key&&centralSafeUrl_(item.url);}).length;
   var counter=card.querySelector('.central-department-count');
   if(!counter){counter=document.createElement('span');counter.className='central-department-count';card.appendChild(counter);}
   counter.textContent=count+' '+(count===1?'link':'links');
