@@ -87,3 +87,21 @@ assert.ok(!compact.includes('CONTEÚDO INTEGRAL')&&!compact.includes('Editar')&&
 assert.ok(ctx.conectaHomeAnnouncementsHtml_([]).includes('Nenhum comunicado recente'));
 assert.ok(src.includes('list.map(announcementHtml)')&&html.includes('aria-label="Ver todos os comunicados"'));
 console.log('OK — BR-080: resumo de três comunicados, detalhe e página completa preservados.');
+const baseLojasPortal=['https://sites.google.com','bdil.com.br','base-lojas','base-lojas'].join('/');
+ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
+assert.equal(codeCtx.validaBaseLojasConecta_(baseLojasPortal),baseLojasPortal);
+assert.deepEqual(ids('base lojas','corporate','admin',true),['baseLojas']);
+assert.deepEqual(ids('base lojas','store','marketing',true),[]);
+nav.get('central').style.display='none';
+assert.deepEqual(ids('base lojas','corporate','admin',true),[]);
+nav.get('central').style.display='';
+for(const bad of [baseLojasPortal+'?url=x',baseLojasPortal+'#pagina',baseLojasPortal.replace('sites.google.com','outside.example'),baseLojasPortal.replace('/bdil.com.br/','/example.com/'),'']){
+ ctx.APP_DATA={baseLojasPortalUrl:bad};
+ assert.equal(codeCtx.validaBaseLojasConecta_(bad),'');
+ assert.deepEqual(ids('base lojas','corporate','admin',true),[]);
+}
+ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
+pop=nextWindow();assert.equal(ctx.conectaOpenBaseLojas_(),true);assert.equal(pop.opener,null);
+timers.shift()();assert.equal(opened.at(-1),baseLojasPortal);
+pop=null;assert.equal(ctx.conectaOpenBaseLojas_(),false);
+console.log('OK — BR-081: Base Lojas em Operação; pesquisa, acesso e destino verificados.');
