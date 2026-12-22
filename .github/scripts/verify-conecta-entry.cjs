@@ -98,7 +98,7 @@ nav.get('central').style.display='';
 for(const bad of [baseLojasPortal+'?url=x',baseLojasPortal+'#pagina',baseLojasPortal.replace('sites.google.com','outside.example'),baseLojasPortal.replace('/bdil.com.br/','/example.com/'),'']){
  ctx.APP_DATA={baseLojasPortalUrl:bad};
  assert.equal(codeCtx.validaBaseLojasConecta_(bad),'');
- assert.deepEqual(ids('base lojas','corporate','admin',true),[]);
+ assert.deepEqual(ids('base lojas','corporate','admin',true),['paineisOperacoes'],'Planilha e aplicativo continuam acessíveis sem o portal configurado');
 }
 ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
 pop=nextWindow();assert.equal(ctx.conectaOpenBaseLojas_(),true);assert.equal(pop.opener,null);
@@ -139,7 +139,7 @@ ctx.document.getElementById=id=>id==='deliveryToolsCatalog'?deliveryHost:null;
 ctx.renderConectaDeliveryTools_();
 assert.ok(deliveryHost.innerHTML.includes('Gestão de Cardápio')&&deliveryHost.innerHTML.includes('href="https://app.tryotter.com/"')&&deliveryHost.innerHTML.includes('Campanhas Promocionais'));
 ctx.document.getElementById=deliveryOldGet;
-const cardapioIndicador=ctx.CENTRAL_LINKS_CATALOG.find(x=>x.name==='Gestão de Cardápio'&&x.department==='delivery'&&x.type==='Dashboard');
+const cardapioIndicador=ctx.CENTRAL_LINKS_CATALOG.find(x=>x.name==='Indicadores de Gestão de Cardápio'&&x.department==='delivery'&&x.type==='Dashboard');
 assert.ok(cardapioIndicador&&cardapioIndicador.url!=='https://app.tryotter.com/');
 
 ctx.APP_DATA={deliveryPromocoesUrl:'https://example.com'};

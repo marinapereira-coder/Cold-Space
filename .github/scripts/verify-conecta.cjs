@@ -960,7 +960,7 @@ require('./verify-response-notices-deadlines.cjs');
   'relatorios','acessos'
  ];
  const expectedNames=['Minha Área','Agenda','Cronograma de demandas','Calendário','Avaliações',
-  'Central de Solicitações','Comunicados','Central de Operações','Chat',
+  'Solicitações e histórico','Comunicados','Painéis de Operações','Chat',
   'Respostas das Lojas','Visitas & Plano de Ação','Lojas & Estrutura','Relatórios','Usuários & Acessos'];
  const found=[];
  for(const match of iconHtml.matchAll(/<button\b([^>]*\bdata-page="([^"]+)"[^>]*)>([\s\S]*?)<\/button>/g)){
@@ -981,7 +981,7 @@ require('./verify-response-notices-deadlines.cjs');
  assert.deepEqual(found.map(x=>x.page),expectedPages,
    'Manter 14 itens e o acesso direto a Relatórios e Usuários dentro de Gestão');
  assert.deepEqual(found.map(x=>x.text.replace(/\s+/g,' ')),expectedNames,
-   'Nenhum rótulo da navegação pode mudar');
+   'Rótulos de navegação autorizados e rotas preservadas');
  assert.equal(new Set(found.map(x=>x.svg.replace(/<svg\b[^>]*>/,''))).size,expectedPages.length,
    'Os ícones precisam ter desenhos distintos por função');
  assert.ok(iconCss.includes('.app-shell .nav-btn .nav-icon{')&&
@@ -992,7 +992,7 @@ require('./verify-response-notices-deadlines.cjs');
  assert.ok(!iconCss.includes('body.dark-mode .app-shell .nav-btn .nav-icon{filter:'),
    'Os ícones SVG não podem depender de filtros que invertam cores no modo escuro');
  assert.ok(rules.includes('BR-049'),'Banco de regras registra a alteração visual autorizada');
- console.log('OK — 14 ícones semânticos, rótulos intactos e cores responsivas preservadas.');
+ console.log('OK — 14 ícones semânticos, rótulos aprovados e cores responsivas preservadas.');
 }
 
 
