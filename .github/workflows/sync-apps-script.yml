@@ -45,15 +45,15 @@ jobs:
       - name: Verify Apps Script project
         run: clasp status
 
-      - name: PR63 - reconferir v259 e backup integral
-        if: github.event_name == 'push' && github.event.before == '99150ac4189a5c12870683570bd8d5efb21613ac'
+      - name: PR64 - reconferir v260 e backup integral
+        if: github.event_name == 'push' && github.event.before == '822afc812eedcdb84918f51ab68e0ce4150314ff'
         run: |
           set -euo pipefail
-          base='99150ac4189a5c12870683570bd8d5efb21613ac'
-          revisao='c729fe626697412893805856ed726d5e3e278c8e'
+          base='822afc812eedcdb84918f51ab68e0ce4150314ff'
+          revisao='8a03789b54a8a60c8815f74a87ad4477b4c8a4e6'
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
           git merge-base --is-ancestor "$revisao" "$GITHUB_SHA"
-          targets=(Code.js Index.html Scripts.html Styles.html)
+          targets=(Styles.html)
           test "$(git diff --name-only "$base" "$GITHUB_SHA" -- '*.js' '*.gs' '*.html' appsscript.json | grep -v '^\.' | sort)" = "$(printf '%s\n' "${targets[@]}" | sort)"
           git diff --exit-code "$revisao" "$GITHUB_SHA" -- "${targets[@]}"
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
@@ -61,11 +61,11 @@ jobs:
           cd "$RUNNER_TEMP/conecta-head"
           clasp pull
           implantacao=$(clasp list-deployments | grep -F "$deployment @")
-          test "$implantacao" = "- $deployment @259 - GitHub $base"
+          test "$implantacao" = "- $deployment @260 - GitHub $base"
           printf '%s\n' "$implantacao" > "$RUNNER_TEMP/conecta-implantacao"
           cp .clasp.json "$RUNNER_TEMP/conecta-publicado/"
           cd "$RUNNER_TEMP/conecta-publicado"
-          clasp pull --versionNumber 259
+          clasp pull --versionNumber 260
           cd "$RUNNER_TEMP/conecta-base"
           while IFS= read -r f; do
             mkdir -p "$(dirname "$f")"
@@ -77,11 +77,11 @@ jobs:
           diff -qr --exclude='.clasp.json' "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-publicado"
           cd "$RUNNER_TEMP/conecta-final"
           find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
-      - name: PR63 - guardar backup integral antes de gravar
-        if: github.event_name == 'push' && github.event.before == '99150ac4189a5c12870683570bd8d5efb21613ac'
+      - name: PR64 - guardar backup integral antes de gravar
+        if: github.event_name == 'push' && github.event.before == '822afc812eedcdb84918f51ab68e0ce4150314ff'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-pr63-backup-publicacao-${{ github.run_id }}
+          name: conecta-pr64-backup-publicacao-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -90,8 +90,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-      - name: PR63 - reconfirmar fonte e implantacao imediatamente antes do push
-        if: github.event_name == 'push' && github.event.before == '99150ac4189a5c12870683570bd8d5efb21613ac'
+      - name: PR64 - reconfirmar fonte e implantacao imediatamente antes do push
+        if: github.event_name == 'push' && github.event.before == '822afc812eedcdb84918f51ab68e0ce4150314ff'
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
@@ -101,7 +101,7 @@ jobs:
           cd "$RUNNER_TEMP/conecta-recheck"
           clasp pull
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-head"
-          echo 'PR63: fonte oficial, backup e escopo reconfirmados.'
+          echo 'PR64: fonte oficial, backup e escopo reconfirmados.'
 
       - name: Push source to Apps Script
         run: clasp push --force
@@ -122,14 +122,14 @@ jobs:
       - name: Update Web App deployment
         run: clasp deploy --deploymentId "AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA" --versionNumber "${{ steps.version.outputs.number }}" --description "GitHub ${GITHUB_SHA}"
 
-      - name: PR63 - verificar nova versao na mesma implantacao e todos os checksums
-        if: github.event_name == 'push' && github.event.before == '99150ac4189a5c12870683570bd8d5efb21613ac'
+      - name: PR64 - verificar nova versao na mesma implantacao e todos os checksums
+        if: github.event_name == 'push' && github.event.before == '822afc812eedcdb84918f51ab68e0ce4150314ff'
         env:
           VERSION: ${{ steps.version.outputs.number }}
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
-          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -gt 259 ]]
+          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -gt 260 ]]
           confirmado=''
           for tentativa in {1..20}; do
             atual=$(clasp list-deployments | grep -F "$deployment @" || true)
@@ -143,4 +143,4 @@ jobs:
           clasp pull --versionNumber "$VERSION"
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-final"
           sha256sum -c "$RUNNER_TEMP/conecta-final.sha"
-          echo "Conecta PR63 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."
+          echo "Conecta PR64 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."
