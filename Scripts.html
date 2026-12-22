@@ -489,7 +489,7 @@ function applyConectaDecorativeVisual_(kind,source){
   img.hidden=false;
  };
  img.onerror=function(){img.hidden=true;};
- img.src=source;
+ img.loading='eager';img.src=source;
 }
 function scheduleConectaDecorativeVisual_(kind){
  var img=conectaVisualTarget_(kind);
@@ -572,7 +572,7 @@ function loadHomeImportantCalendar_(){
   if(AUTH_MODE!==currentMode||(currentMode==='store'&&STORE_ACCESS_TOKEN!==currentToken)){homeCalendarStatus_='idle';return;}
   if(!result||result.month!=='2026-12'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(result.dataUri||'')){failed();return;}
   img.onload=function(){homeCalendarStatus_='loaded';placeholder.hidden=true;img.hidden=false;btn.disabled=false;};
-  img.onerror=failed;img.src=result.dataUri;
+  img.onerror=failed;img.loading='eager';img.src=result.dataUri;
  }).withFailureHandler(failed);
  if(currentMode==='store')run.getStoreConectaHomeImportantCalendar(currentToken);else run.getConectaHomeImportantCalendar();
 }
