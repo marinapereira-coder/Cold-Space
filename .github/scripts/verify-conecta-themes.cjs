@@ -53,7 +53,8 @@ console.log('OK — paleta Prisma restrita ao modo claro, sem trocar tipografia.
 const opsSelector='.app-shell :is(#page-paineisOperacoes,#page-deliveryTools) .conecta-ops-panels-header';
 for(const id of ['deliveryTools','paineisOperacoes']){
  const page=html.slice(html.indexOf('id="page-'+id+'"'),html.indexOf('</section>',html.indexOf('id="page-'+id+'"')));
- assert.ok(page.includes('class="section conecta-ops-panels-header"'));
+ const headerClasses=page.match(/<header\b[^>]*class="([^"]+)"[^>]*>/i);
+ assert.ok(headerClasses&&['section','conecta-ops-panels-header'].every(token=>headerClasses[1].split(/\s+/).includes(token)), 'O cabeçalho mantém as classes estruturais e de contraste');
 }
 assert.ok(css.includes(opsSelector+'{padding:24px clamp(18px,4vw,42px);background:linear-gradient(115deg,#301911,#654334);color:#fff6ea;'));
 assert.ok(css.includes(opsSelector+' .page-title{color:inherit;'));

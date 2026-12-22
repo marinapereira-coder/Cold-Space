@@ -634,6 +634,25 @@
 
 
 
+          <section class="section conecta-important-dates" aria-labelledby="homeImportantDatesTitle">
+            <div class="section-head">
+              <div><span class="eyebrow">Calendário das lojas</span><h3 id="homeImportantDatesTitle">Datas importantes</h3><p>Dezembro 2026</p></div>
+            </div>
+            <button type="button" id="homeImportantDatesOpen" class="conecta-dates-preview" aria-haspopup="dialog" aria-controls="homeImportantDatesDialog" disabled>
+              <img id="homeImportantDatesImage" width="1402" height="765" alt="Calendário das lojas de dezembro de 2026. Contratações toda terça e quinta-feira; 14 inventário quinzenal, 15 fechamento do ponto, 16 prestação de contas VExpense, 24 véspera de Natal, 25 Natal, 31 inventário mensal e véspera de Ano Novo." loading="lazy" decoding="async" hidden>
+              <span id="homeImportantDatesPlaceholder" class="conecta-dates-placeholder" aria-live="polite">Carregando calendário…</span>
+              <span class="conecta-dates-action">Ampliar calendário <span aria-hidden="true">↗</span></span>
+            </button>
+            <button type="button" class="link-btn" id="homeImportantDatesRetry" hidden>Tentar novamente</button>
+          </section>
+          <dialog id="homeImportantDatesDialog" aria-labelledby="homeImportantDatesDialogTitle" class="conecta-dates-dialog">
+            <div class="conecta-dates-dialog-head"><h3 id="homeImportantDatesDialogTitle">Datas importantes · Dezembro 2026</h3><button type="button" id="homeImportantDatesClose" class="btn soft" aria-label="Fechar calendário">Fechar</button></div>
+            <div class="conecta-dates-dialog-scroll" tabindex="0" aria-label="Imagem completa do calendário; role horizontalmente em telas estreitas">
+              <img id="homeImportantDatesFull" width="1402" height="765" alt="Calendário das lojas de dezembro de 2026. Contratações toda terça e quinta-feira; 14 inventário quinzenal, 15 fechamento do ponto, 16 prestação de contas VExpense, 24 véspera de Natal, 25 Natal, 31 inventário mensal e véspera de Ano Novo." decoding="async">
+            </div>
+            <p class="helper">No celular, deslize para ver toda a imagem. Pressione Esc para fechar.</p>
+          </dialog>
+
           <section id="homePriorities" class="section">
 
             <div class="section-head">
@@ -1709,10 +1728,13 @@
         </section>
 
         <section id="page-deliveryTools" class="page" aria-labelledby="deliveryToolsTitle">
-          <header class="section conecta-ops-panels-header">
-            <span class="eyebrow">Operação</span>
-            <h2 id="deliveryToolsTitle" class="page-title">Delivery</h2>
-            <p>Consulte as campanhas promocionais e confira a disponibilidade do cardápio da sua loja.</p>
+          <header class="section conecta-ops-panels-header conecta-delivery-hero">
+            <div class="conecta-delivery-hero-copy">
+              <span class="eyebrow">Operação</span>
+              <h2 id="deliveryToolsTitle" class="page-title">Delivery</h2>
+              <p>Consulte as campanhas promocionais e confira a disponibilidade do cardápio da sua loja.</p>
+            </div>
+            <img id="conectaDeliveryPhoto" class="conecta-delivery-photo" width="925" height="400" alt="" decoding="async" loading="lazy" hidden>
           </header>
           <div id="deliveryToolsCatalog" class="conecta-ops-panels-grid"></div>
         </section>

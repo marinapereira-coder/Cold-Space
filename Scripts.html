@@ -54,6 +54,12 @@ window.addEventListener('load',function(){
 
 function bindEvents(){
   initNavigationGroups_();
+  var datesOpen=document.getElementById('homeImportantDatesOpen'),datesClose=document.getElementById('homeImportantDatesClose'),datesDialog=document.getElementById('homeImportantDatesDialog'),datesRetry=document.getElementById('homeImportantDatesRetry');
+  if(datesOpen)datesOpen.addEventListener('click',openHomeImportantCalendar_);
+  if(datesClose)datesClose.addEventListener('click',closeHomeImportantCalendar_);
+  if(datesRetry)datesRetry.addEventListener('click',loadHomeImportantCalendar_);
+  if(datesDialog)datesDialog.addEventListener('close',function(){if(datesOpen)datesOpen.focus();});
+
   document.addEventListener('click',function(e){
     var homeNotice=e.target.closest('#homeAnnouncements [data-home-notice]');
     if(homeNotice){openDemandDetail(homeNotice.getAttribute('data-home-notice'));return;}
@@ -368,7 +374,7 @@ function showPage(page){
   if(page==='chat'&&!CHAT_DATA)loadChatWorkspace();
   if(page==='acessos'&&CURRENT_ROLE==='admin'&&!ACCESS_DATA)loadAccesses();
   if(page==='paineisOperacoes')renderConectaOpsPanels_();
-  if(page==='deliveryTools')renderConectaDeliveryTools_();
+  if(page==='deliveryTools'){renderConectaDeliveryTools_();scheduleConectaDecorativeVisual_('delivery');}
   if(page==='lojas')renderStores();if(page==='agenda')renderAgenda();if(page==='cronograma'&&typeof renderConectaCronograma==='function')renderConectaCronograma();if(page==='comunicados')renderNotices();if(page==='central')renderCentralOperations();
   window.scrollTo(0,0);
 }
@@ -469,6 +475,46 @@ function renderConectaOpsPanels_(){
   }).join('')+'</div></section>';
  }).join('');
 }
+// Fotos decorativas: carregamento assíncrono apenas quando o destino estiver visível.
+var conectaVisualCache_={},conectaVisualBusy_={};
+function conectaVisualTarget_(kind){
+ if(kind==='delivery')return document.getElementById('conectaDeliveryPhoto');
+ if(kind==='campanhas'&&typeof document.querySelector==='function')return document.querySelector('#conectaHomeModules [data-conecta-campanhas] .conecta-campaign-photo');
+ return null;
+}
+function applyConectaDecorativeVisual_(kind,source){
+ var img=conectaVisualTarget_(kind);if(!img)return;
+ img.onload=function(){
+  if(img.parentElement)img.parentElement.classList.add('conecta-visual-ready');
+  img.hidden=false;
+ };
+ img.onerror=function(){img.hidden=true;};
+ img.src=source;
+}
+function scheduleConectaDecorativeVisual_(kind){
+ var img=conectaVisualTarget_(kind);
+ if(!img||img.dataset.conectaVisualScheduled)return;
+ if(conectaVisualCache_[kind]){applyConectaDecorativeVisual_(kind,conectaVisualCache_[kind]);return;}
+ function request(){
+  if(!AUTH_MODE||conectaVisualBusy_[kind])return;
+  conectaVisualBusy_[kind]=true;
+  var mode=AUTH_MODE,token=STORE_ACCESS_TOKEN;
+  var run=google.script.run.withSuccessHandler(function(result){
+   conectaVisualBusy_[kind]=false;
+   if(AUTH_MODE!==mode||(mode==='store'&&STORE_ACCESS_TOKEN!==token))return;
+   if(!result||result.kind!==kind||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(result.dataUri||''))return;
+   conectaVisualCache_[kind]=result.dataUri;applyConectaDecorativeVisual_(kind,result.dataUri);
+  }).withFailureHandler(function(){conectaVisualBusy_[kind]=false;});
+  if(mode==='store')run.getStoreConectaDecorativeVisual(token,kind);else run.getConectaDecorativeVisual(kind);
+ }
+ img.dataset.conectaVisualScheduled='true';
+ var target=img.parentElement;
+ if(target&&typeof IntersectionObserver==='function'){
+  var observe=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;})){observe.disconnect();request();}},{rootMargin:'80px'});
+  observe.observe(target);
+ }else setTimeout(request,0);
+}
+
 function renderConectaHomeCatalog_(){
  var section=document.getElementById('conectaHomeCatalog');
  var host=document.getElementById('conectaHomeModules');
@@ -487,7 +533,7 @@ function renderConectaHomeCatalog_(){
    return '<section class="conecta-portal-group"><h4>'+safe(group[0])+'</h4>'+
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas','central'].indexOf(item[0])>=0;
-     if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile" data-conecta-campanhas href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
+     if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile conecta-campaign-photo-tile" data-conecta-campanhas href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><img class="conecta-campaign-photo" width="760" height="546" alt="" decoding="async" loading="lazy" hidden><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
      return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+'" data-page="'+safe(item[0])+'">'+
       '<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
     }).join('')+'</div></section>';
@@ -495,9 +541,52 @@ function renderConectaHomeCatalog_(){
  }
  var label=items.length===1?'1 módulo disponível':(items.length?items.length+' módulos disponíveis':'Nenhum módulo encontrado.');
  if(count.textContent!==label)count.textContent=label;
+ scheduleConectaDecorativeVisual_('campanhas');
+}
+
+// Calendário de dezembro: requisição opcional e tardia, sem bloquear o bootstrap.
+var homeCalendarStatus_='idle',homeCalendarObserver_=null;
+function scheduleHomeImportantCalendar_(){
+ var card=document.querySelector('.conecta-important-dates');
+ if(!card||homeCalendarStatus_!=='idle'||homeCalendarObserver_)return;
+ if(typeof IntersectionObserver==='function'){
+  homeCalendarObserver_=new IntersectionObserver(function(entries){
+   if(entries.some(function(e){return e.isIntersecting;})){
+    homeCalendarObserver_.disconnect();homeCalendarObserver_=null;
+    loadHomeImportantCalendar_();
+   }
+  },{rootMargin:'120px'});
+  homeCalendarObserver_.observe(card);
+ }else setTimeout(loadHomeImportantCalendar_,0);
+}
+function loadHomeImportantCalendar_(){
+ if(!AUTH_MODE||homeCalendarStatus_==='loading'||homeCalendarStatus_==='loaded')return;
+ var img=document.getElementById('homeImportantDatesImage'),placeholder=document.getElementById('homeImportantDatesPlaceholder'),btn=document.getElementById('homeImportantDatesOpen'),retry=document.getElementById('homeImportantDatesRetry');
+ if(!img||!placeholder||!btn||!retry)return;
+ homeCalendarStatus_='loading';retry.hidden=true;placeholder.hidden=false;placeholder.textContent='Carregando calendário…';
+ var currentMode=AUTH_MODE,currentToken=STORE_ACCESS_TOKEN;
+ function failed(){
+  homeCalendarStatus_='error';placeholder.textContent='Não foi possível carregar o calendário.';retry.hidden=false;btn.disabled=true;
+ }
+ var run=google.script.run.withSuccessHandler(function(result){
+  if(AUTH_MODE!==currentMode||(currentMode==='store'&&STORE_ACCESS_TOKEN!==currentToken)){homeCalendarStatus_='idle';return;}
+  if(!result||result.month!=='2026-12'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(result.dataUri||'')){failed();return;}
+  img.onload=function(){homeCalendarStatus_='loaded';placeholder.hidden=true;img.hidden=false;btn.disabled=false;};
+  img.onerror=failed;img.src=result.dataUri;
+ }).withFailureHandler(failed);
+ if(currentMode==='store')run.getStoreConectaHomeImportantCalendar(currentToken);else run.getConectaHomeImportantCalendar();
+}
+function openHomeImportantCalendar_(){
+ var img=document.getElementById('homeImportantDatesImage'),full=document.getElementById('homeImportantDatesFull'),dialog=document.getElementById('homeImportantDatesDialog');
+ if(!img||!full||!dialog||homeCalendarStatus_!=='loaded')return;
+ full.src=img.src;dialog.showModal();
+}
+function closeHomeImportantCalendar_(){
+ var dialog=document.getElementById('homeImportantDatesDialog');if(dialog&&dialog.open)dialog.close();
 }
 
 function renderHome(){
+  scheduleHomeImportantCalendar_();
   var s=APP_DATA.summary||{};
   if(typeof renderConectaHomeCatalog_==='function')renderConectaHomeCatalog_();
   document.getElementById('homeSummary').innerHTML=[
