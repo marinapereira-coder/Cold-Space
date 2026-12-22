@@ -64,6 +64,8 @@ function bindEvents(){
     if(baseLojas&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenBaseLojas_())e.preventDefault();
     var opsPanel=e.target.closest('#opsPanelsCatalog [data-ops-panel]');
     if(opsPanel&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenOpsPanel_(opsPanel.getAttribute('href')))e.preventDefault();
+    var delivery=e.target.closest('#deliveryToolsCatalog [data-delivery-tool]');
+    if(delivery&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenDeliveryTool_(delivery.getAttribute('data-delivery-tool')))e.preventDefault();
     var close=e.target.closest('[data-close]');if(close){closeModal(close.getAttribute('data-close'));}
   });
   initSidebarToggle_();
@@ -329,7 +331,7 @@ function renderAllCore(){
 }
 
 function showPage(page){
-  if(page==='paineisOperacoes'&&!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE)){showToast('Painéis disponíveis para os perfis com acesso à Central de Operações.');return;}
+  if((page==='paineisOperacoes'||page==='deliveryTools')&&!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE)){showToast('Painéis disponíveis para os perfis com acesso à Central de Operações.');return;}
   if(page==='visitas'&&(!visitasAllowed_||AUTH_MODE!=='corporate'||CURRENT_ROLE==='loja')){showToast('Área restrita às pessoas autorizadas.');return;}
   if(AUTH_MODE==='store'&&CURRENT_ROLE!=='loja'&&['home','campanhas','respostas','cronograma'].indexOf(page)<0){
     showToast('Essa área ainda não está habilitada para o perfil de departamento.');return;
@@ -351,7 +353,7 @@ function showPage(page){
     if(selected)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
   expandNavigationFoldForPage_(page);
-  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Central de Operações',paineisOperacoes:'Painéis de Operações',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
+  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Central de Operações',paineisOperacoes:'Painéis de Operações',deliveryTools:'Delivery',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
   document.getElementById('topbarTitle').textContent=titles[page]||'Conecta';
   closeMobileSidebar_();
   if(page==='chat')document.getElementById('topChatBtn').setAttribute('aria-current','page');
@@ -366,6 +368,7 @@ function showPage(page){
   if(page==='chat'&&!CHAT_DATA)loadChatWorkspace();
   if(page==='acessos'&&CURRENT_ROLE==='admin'&&!ACCESS_DATA)loadAccesses();
   if(page==='paineisOperacoes')renderConectaOpsPanels_();
+  if(page==='deliveryTools')renderConectaDeliveryTools_();
   if(page==='lojas')renderStores();if(page==='agenda')renderAgenda();if(page==='cronograma'&&typeof renderConectaCronograma==='function')renderConectaCronograma();if(page==='comunicados')renderNotices();if(page==='central')renderCentralOperations();
   window.scrollTo(0,0);
 }
@@ -374,6 +377,7 @@ var CONECTA_HOME_MODULES_=[
  ['campanhas','Central de Solicitações','Operação','histórico demandas solicitação'],
  ['painelCampanhas','Campanhas','Operação','tropicale insumos painel'],
  ['comunicados','Comunicados','Operação','avisos notícias leitura'],
+ ['deliveryTools','Delivery','Operação','campanhas promocionais conferência de cardápio otter order manager'],
  ['paineisOperacoes','Painéis de Operações','Operação','relatórios dashboards indicadores vendas perda estoque'],
  ['central','Central de Operações','Operação','links úteis sistemas ferramentas'],
  ['baseLojas','Base Lojas','Operação','cadastro consulta atualização lojas'],
@@ -397,8 +401,8 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
   var page=item[0];
   if(page==='painelCampanhas'&&!conectaCampaignPanelUrl_())return false;
   if(page==='baseLojas'&&!conectaBaseLojasPortalUrl_())return false;
-  if(page==='paineisOperacoes'&&!conectaOpsPanelsAllowed_(sidebar,mode,role))return false;
-  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':(page==='baseLojas'||page==='paineisOperacoes')?'central':page)+'"]');
+  if((page==='paineisOperacoes'||page==='deliveryTools')&&!conectaOpsPanelsAllowed_(sidebar,mode,role))return false;
+  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':(page==='baseLojas'||page==='paineisOperacoes'||page==='deliveryTools')?'central':page)+'"]');
   if(!nav||nav.hidden||nav.style.display==='none')return false;
   if(!role)return false;
   if(mode==='store'&&role!=='loja'&&['campanhas','painelCampanhas','respostas','cronograma'].indexOf(page)<0)return false;
@@ -412,6 +416,26 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
 function conectaOpsPanelsAllowed_(sidebar,mode,role){
  var nav=sidebar&&sidebar.querySelector('.nav-btn[data-page="central"]');
  return !!(role&&nav&&!nav.hidden&&nav.style.display!=='none'&&(mode!=='store'||role==='loja'));
+}
+function conectaDeliveryTools_(){
+ var promo=String((APP_DATA||{}).deliveryPromocoesUrl||'');
+ return [
+  {id:'promocoes',title:'Campanhas Promocionais',description:'Consulte o calendário e as ofertas do delivery.',url:/^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(promo)?promo:''},
+  {id:'cardapio',title:'Conferência de Cardápio',description:'Entre no Order Manager com a conta da sua loja e abra Menu para conferir os itens.',url:'https://app.tryotter.com/'}
+ ];
+}
+function conectaOpenDeliveryTool_(id){
+ var item=conectaDeliveryTools_().find(function(x){return x.id===id;});
+ return !!(item&&item.url)&&conectaOpenTrustedDestination_(item.url,item.title);
+}
+function renderConectaDeliveryTools_(){
+ var host=document.getElementById('deliveryToolsCatalog');
+ if(!host)return;
+ host.innerHTML=conectaDeliveryTools_().map(function(item){
+  var label='<strong>'+safe(item.title)+'</strong><span>'+safe(item.description)+'</span>';
+  return item.url?'<a class="conecta-ops-panel-tile" data-delivery-tool="'+safe(item.id)+'" href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>':
+   '<div class="conecta-ops-panel-tile">'+label+'<span class="conecta-ops-panel-open">Link ainda não configurado</span></div>';
+ }).join('');
 }
 function conectaOpsPanelsItems_(query){
  var norm=function(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();};

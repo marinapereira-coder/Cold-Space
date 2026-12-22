@@ -123,3 +123,15 @@ assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),ops[0]
 pop=null;assert.equal(ctx.conectaOpenOpsPanel_(ops[0].url),false);
 assert.ok(html.includes('id="page-paineisOperacoes"')&&html.includes('id="page-relatorios"'));
 console.log('OK — BR-082: oito painéis de Operações, busca, escopo e abertura individual.');
+ctx.APP_DATA={deliveryPromocoesUrl:campaignFake};
+assert.deepEqual(ids('delivery','corporate','admin',true),['deliveryTools']);
+assert.deepEqual(ids('delivery','store','loja',false),['deliveryTools']);
+assert.deepEqual(ids('delivery','store','marketing',false),[]);
+assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.url),[campaignFake,'https://app.tryotter.com/']);
+ctx.APP_DATA={deliveryPromocoesUrl:'https://example.com'};
+assert.equal(ctx.conectaDeliveryTools_()[0].url,'');
+assert.equal(ctx.conectaOpenDeliveryTool_('promocoes'),false);
+pop=nextWindow();assert.equal(ctx.conectaOpenDeliveryTool_('cardapio'),true);
+assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),'https://app.tryotter.com/');
+assert.ok(html.includes('id="page-deliveryTools"')&&html.includes('id="deliveryToolsCatalog"'));
+console.log('OK — BR-084: Delivery, links validados e sem carregar cardápio de outra loja.');
