@@ -60,6 +60,8 @@ function bindEvents(){
     var nav=e.target.closest('[data-page]');if(nav){showPage(nav.getAttribute('data-page'));}
     var campaign=e.target.closest('[data-conecta-campanhas]');
     if(campaign&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenCampaignPanel_())e.preventDefault();
+    var baseLojas=e.target.closest('#conectaHomeModules [data-conecta-base-lojas]');
+    if(baseLojas&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenBaseLojas_())e.preventDefault();
     var close=e.target.closest('[data-close]');if(close){closeModal(close.getAttribute('data-close'));}
   });
   initSidebarToggle_();
@@ -367,6 +369,7 @@ var CONECTA_HOME_MODULES_=[
  ['painelCampanhas','Campanhas','Operação','tropicale insumos painel'],
  ['comunicados','Comunicados','Operação','avisos notícias leitura'],
  ['central','Central de Operações','Operação','links úteis sistemas ferramentas'],
+ ['baseLojas','Base Lojas','Operação','cadastro consulta atualização lojas'],
  ['calendario','Calendário','Minha rotina','agenda pedidos entregas promoções'],
  ['agenda','Agenda','Minha rotina','rotina eventos calendário'],
  ['cronograma','Cronograma de demandas','Minha rotina','prazos etapas planejamento'],
@@ -386,7 +389,8 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
  return CONECTA_HOME_MODULES_.filter(function(item){
   var page=item[0];
   if(page==='painelCampanhas'&&!conectaCampaignPanelUrl_())return false;
-  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':page)+'"]');
+  if(page==='baseLojas'&&!conectaBaseLojasPortalUrl_())return false;
+  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':page==='baseLojas'?'central':page)+'"]');
   if(!nav||nav.hidden||nav.style.display==='none')return false;
   if(!role)return false;
   if(mode==='store'&&role!=='loja'&&['campanhas','painelCampanhas','respostas','cronograma'].indexOf(page)<0)return false;
@@ -416,6 +420,7 @@ function renderConectaHomeCatalog_(){
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas','central'].indexOf(item[0])>=0;
      if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile" data-conecta-campanhas href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
+     if(item[0]==='baseLojas')return '<a class="conecta-module-tile" data-conecta-base-lojas href="'+safe(conectaBaseLojasPortalUrl_())+'" target="_blank" rel="noopener noreferrer"><strong>Base Lojas</strong><span aria-hidden="true">↗</span></a>';
      return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+'" data-page="'+safe(item[0])+'">'+
       '<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
     }).join('')+'</div></section>';
@@ -3816,6 +3821,14 @@ function conectaOpenCatalogDestination_(destination){
 function conectaCampaignPanelUrl_(){
  var url=String((APP_DATA||{}).campanhasPortalUrl||'');
  return /^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(url)?url:'';
+}
+function conectaBaseLojasPortalUrl_(){
+ var url=String((APP_DATA||{}).baseLojasPortalUrl||'');
+ return /^https:\/\/sites\.google\.com\/bdil\.com\.br\/base-lojas\/base-lojas$/.test(url)?url:'';
+}
+function conectaOpenBaseLojas_(){
+ var url=conectaBaseLojasPortalUrl_();
+ return !!url&&conectaOpenTrustedDestination_(url,'Base Lojas');
 }
 function conectaOpenCampaignPanel_(){
  var url=conectaCampaignPanelUrl_();

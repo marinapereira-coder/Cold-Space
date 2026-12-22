@@ -47,10 +47,16 @@ function doGet(e) {
 
 
 function comPainelCampanhasConecta_(bootstrap) {
-  bootstrap.campanhasPortalUrl = validaUrlCampanhasConecta_(
-    PropertiesService.getScriptProperties().getProperty('CONECTA_CAMPANHAS_URL')
-  );
+  var props = PropertiesService.getScriptProperties();
+  bootstrap.campanhasPortalUrl = validaUrlCampanhasConecta_(props.getProperty('CONECTA_CAMPANHAS_URL'));
+  bootstrap.baseLojasPortalUrl = validaBaseLojasConecta_(props.getProperty('CONECTA_BASE_LOJAS_URL'));
   return bootstrap;
+}
+
+
+function validaBaseLojasConecta_(value) {
+  var target = String(value || '').trim();
+  return /^https:\/\/sites\.google\.com\/bdil\.com\.br\/base-lojas\/base-lojas$/.test(target) ? target : '';
 }
 
 
