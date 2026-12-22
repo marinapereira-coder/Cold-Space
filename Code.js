@@ -50,6 +50,7 @@ function comPainelCampanhasConecta_(bootstrap) {
   var props = PropertiesService.getScriptProperties();
   bootstrap.campanhasPortalUrl = validaUrlCampanhasConecta_(props.getProperty('CONECTA_CAMPANHAS_URL'));
   bootstrap.baseLojasPortalUrl = validaBaseLojasConecta_(props.getProperty('CONECTA_BASE_LOJAS_URL'));
+  bootstrap.deliveryPromocoesUrl = validaUrlCampanhasConecta_(props.getProperty('CONECTA_DELIVERY_PROMOCOES_URL'));
   return bootstrap;
 }
 

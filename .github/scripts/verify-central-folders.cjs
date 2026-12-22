@@ -128,3 +128,64 @@ assert.equal(results.hidden,true);
 assert.ok(rules.includes('BR-062'),'Banco de Regras deve documentar a pesquisa e as pastas');
 assert.ok(styles.includes('.central-search-home')&&styles.includes('.central-main-sections.central-is-searching'));
 console.log('OK — Central: catálogo de 96 links, pesquisa visível, acentos, pastas e atalhos preservados.');
+
+// Organização dos oito painéis de Operações (nenhum destino removido).
+const opsStart=scripts.indexOf('function conectaOpsPanelsAllowed_(');
+const opsEnd=scripts.indexOf('function renderConectaHomeCatalog_(',opsStart);
+assert.ok(opsStart>0&&opsEnd>opsStart);
+new vm.Script(scripts.slice(opsStart,opsEnd)).runInContext(context);
+const expected=context.CENTRAL_LINKS_CATALOG.filter(x=>x.department==='operacoes'&&x.type==='Dashboard');
+const outros=context.CENTRAL_LINKS_CATALOG.filter(x=>x.department!=='operacoes'&&x.type==='Dashboard');
+assert.equal(expected.length,8);assert.equal(outros.length,7);
+const menuCentral={hidden:false,style:{display:''}};
+nodes.sidebar={querySelector(){return menuCentral;}};
+nodes['page-paineisOperacoes']={};
+nodes.opsPanelsSearch={value:''};nodes.opsPanelsCatalog={innerHTML:''};nodes.opsPanelsCount={textContent:''};
+context.AUTH_MODE='corporate';context.CURRENT_ROLE='admin';context.APP_DATA={};
+context.CENTRAL_SELECTED_DEPARTMENT='operacoes';context.CENTRAL_BROWSE_ALL=false;input.value='';
+context.renderCentralLinks_();
+assert.equal(context.centralMovedOpsPanels_().length,8);
+assert.equal(folders[0].counter.textContent,'19 links');
+assert.equal((list.innerHTML.match(/class="central-link-item"/g)||[]).length,19);
+for(const p of expected)assert.ok(!list.innerHTML.includes(context.safe(p.url)),p.name+' não deve duplicar');
+assert.ok(list.innerHTML.includes('data-central-ops-panels')&&list.innerHTML.includes('Base Lojas — aplicativo'));
+context.CENTRAL_SELECTED_DEPARTMENT='all';context.CENTRAL_BROWSE_ALL=true;context.renderCentralLinks_();
+assert.equal((list.innerHTML.match(/class="central-link-item"/g)||[]).length,88);
+for(const p of outros)assert.ok(list.innerHTML.includes(context.safe(p.url)),p.name+' continua acessível');
+assert.equal((list.innerHTML.match(/data-central-ops-panels/g)||[]).length,1);
+const clicks=[]; context.document.addEventListener=(event,fn)=>{if(event==='click')clicks.push(fn);};
+for(const n of Object.values(nodes))n.addEventListener=()=>{};
+let opened='';
+context.showPage=page=>{opened=page;if(page==='paineisOperacoes')context.renderConectaOpsPanels_();};
+context.bindCentralLinks_();
+const clickShortcut=()=>{
+ let prevented=false;
+ const ev={button:0,target:{closest(sel){return sel==='#centralLinksList [data-central-ops-panels]'?{}:null;}},preventDefault(){prevented=true;}};
+ for(const fn of clicks)fn(ev);
+ assert.equal(prevented,true);assert.equal(opened,'paineisOperacoes');
+};
+input.value='Perda de Faturamento';context.CENTRAL_BROWSE_ALL=false;context.renderCentralLinks_();
+assert.ok(list.innerHTML.includes('1 painel operacional'));assert.ok(!list.innerHTML.includes('Nenhum link encontrado'));
+clickShortcut();assert.equal(nodes.opsPanelsSearch.value,'Perda de Faturamento');
+assert.ok(nodes.opsPanelsCatalog.innerHTML.includes(context.safe(expected.find(p=>p.name==='Perda de Faturamento').url)));
+assert.equal((nodes.opsPanelsCatalog.innerHTML.match(/data-ops-panel/g)||[]).length,1);
+input.value='dashboard';context.renderCentralLinks_();assert.ok(list.innerHTML.includes('8 painéis operacionais'));
+clickShortcut();assert.equal(nodes.opsPanelsSearch.value,'');
+assert.equal((nodes.opsPanelsCatalog.innerHTML.match(/data-ops-panel/g)||[]).length,8);
+// Acesso legado preservado quando a área equivalente não pode ser aberta.
+for(const set of [
+ ()=>{menuCentral.hidden=true;},
+ ()=>{menuCentral.hidden=false;context.AUTH_MODE='store';context.CURRENT_ROLE='marketing';},
+ ()=>{context.AUTH_MODE='corporate';context.CURRENT_ROLE='admin';delete nodes['page-paineisOperacoes'];}
+]){
+ set();input.value='Perda de Faturamento';context.renderCentralLinks_();
+ assert.equal(context.centralMovedOpsPanels_().length,0);
+ assert.ok(list.innerHTML.includes(context.safe(expected.find(p=>p.name==='Perda de Faturamento').url)));
+ assert.ok(!list.innerHTML.includes('data-central-ops-panels'));
+}
+nodes['page-paineisOperacoes']={};menuCentral.hidden=false;
+context.AUTH_MODE='store';context.CURRENT_ROLE='loja';
+context.renderCentralLinks_();assert.equal(context.centralMovedOpsPanels_().length,8);
+assert.ok(list.innerHTML.includes('data-central-ops-panels'));
+assert.equal(context.CENTRAL_LINKS_CATALOG.length,96,'Não excluir referências da fonte');
+console.log('OK — Operações: oito dashboards em destino único, busca redirecionada, 19 links operacionais e 7 painéis de demais áreas preservados.');
