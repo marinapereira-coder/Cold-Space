@@ -62,11 +62,15 @@ function bindEvents(){
     if(campaign&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenCampaignPanel_())e.preventDefault();
     var baseLojas=e.target.closest('#conectaHomeModules [data-conecta-base-lojas]');
     if(baseLojas&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenBaseLojas_())e.preventDefault();
+    var opsPanel=e.target.closest('#opsPanelsCatalog [data-ops-panel]');
+    if(opsPanel&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenOpsPanel_(opsPanel.getAttribute('href')))e.preventDefault();
     var close=e.target.closest('[data-close]');if(close){closeModal(close.getAttribute('data-close'));}
   });
   initSidebarToggle_();
   var homeSearch=document.getElementById('conectaHomeSearch');
   if(homeSearch)homeSearch.addEventListener('input',renderConectaHomeCatalog_);
+  var opsSearch=document.getElementById('opsPanelsSearch');
+  if(opsSearch)opsSearch.addEventListener('input',renderConectaOpsPanels_);
   document.getElementById('topChatBtn').onclick=function(){showPage('chat');};
   document.getElementById('notificationButton').onclick=function(e){e.stopPropagation();toggleNotificationPanel();};
   document.getElementById('notificationPanel').onclick=function(e){e.stopPropagation();};
@@ -325,6 +329,7 @@ function renderAllCore(){
 }
 
 function showPage(page){
+  if(page==='paineisOperacoes'&&!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE)){showToast('Painéis disponíveis para os perfis com acesso à Central de Operações.');return;}
   if(page==='visitas'&&(!visitasAllowed_||AUTH_MODE!=='corporate'||CURRENT_ROLE==='loja')){showToast('Área restrita às pessoas autorizadas.');return;}
   if(AUTH_MODE==='store'&&CURRENT_ROLE!=='loja'&&['home','campanhas','respostas','cronograma'].indexOf(page)<0){
     showToast('Essa área ainda não está habilitada para o perfil de departamento.');return;
@@ -346,7 +351,7 @@ function showPage(page){
     if(selected)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
   expandNavigationFoldForPage_(page);
-  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Central de Operações',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
+  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Central de Operações',paineisOperacoes:'Painéis de Operações',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
   document.getElementById('topbarTitle').textContent=titles[page]||'Conecta';
   closeMobileSidebar_();
   if(page==='chat')document.getElementById('topChatBtn').setAttribute('aria-current','page');
@@ -360,6 +365,7 @@ function showPage(page){
   if(page==='calendario')selectConectaCalendarView_(CALENDAR_VIEW);
   if(page==='chat'&&!CHAT_DATA)loadChatWorkspace();
   if(page==='acessos'&&CURRENT_ROLE==='admin'&&!ACCESS_DATA)loadAccesses();
+  if(page==='paineisOperacoes')renderConectaOpsPanels_();
   if(page==='lojas')renderStores();if(page==='agenda')renderAgenda();if(page==='cronograma'&&typeof renderConectaCronograma==='function')renderConectaCronograma();if(page==='comunicados')renderNotices();if(page==='central')renderCentralOperations();
   window.scrollTo(0,0);
 }
@@ -368,6 +374,7 @@ var CONECTA_HOME_MODULES_=[
  ['campanhas','Central de Solicitações','Operação','histórico demandas solicitação'],
  ['painelCampanhas','Campanhas','Operação','tropicale insumos painel'],
  ['comunicados','Comunicados','Operação','avisos notícias leitura'],
+ ['paineisOperacoes','Painéis de Operações','Operação','relatórios dashboards indicadores vendas perda estoque'],
  ['central','Central de Operações','Operação','links úteis sistemas ferramentas'],
  ['baseLojas','Base Lojas','Operação','cadastro consulta atualização lojas'],
  ['calendario','Calendário','Minha rotina','agenda pedidos entregas promoções'],
@@ -390,7 +397,8 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
   var page=item[0];
   if(page==='painelCampanhas'&&!conectaCampaignPanelUrl_())return false;
   if(page==='baseLojas'&&!conectaBaseLojasPortalUrl_())return false;
-  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':page==='baseLojas'?'central':page)+'"]');
+  if(page==='paineisOperacoes'&&!conectaOpsPanelsAllowed_(sidebar,mode,role))return false;
+  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':(page==='baseLojas'||page==='paineisOperacoes')?'central':page)+'"]');
   if(!nav||nav.hidden||nav.style.display==='none')return false;
   if(!role)return false;
   if(mode==='store'&&role!=='loja'&&['campanhas','painelCampanhas','respostas','cronograma'].indexOf(page)<0)return false;
@@ -400,6 +408,35 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
   var label=norm(item.slice(1).join(' '));
   return terms.every(function(term){return label.indexOf(term)>=0;});
  });
+}
+function conectaOpsPanelsAllowed_(sidebar,mode,role){
+ var nav=sidebar&&sidebar.querySelector('.nav-btn[data-page="central"]');
+ return !!(role&&nav&&!nav.hidden&&nav.style.display!=='none'&&(mode!=='store'||role==='loja'));
+}
+function conectaOpsPanelsItems_(query){
+ var norm=function(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();};
+ var terms=norm(query).split(/\s+/).filter(Boolean);
+ return CENTRAL_LINKS_CATALOG.filter(function(item){
+  return item.department==='operacoes'&&item.type==='Dashboard'&&!!centralSafeUrl_(item.url)&&
+   terms.every(function(term){return norm(item.name+' '+item.group).indexOf(term)>=0;});
+ });
+}
+function conectaOpenOpsPanel_(url){
+ var valid=centralSafeUrl_(url);
+ if(!valid||!conectaOpsPanelsItems_('').some(function(item){return centralSafeUrl_(item.url)===valid;}))return false;
+ return conectaOpenTrustedDestination_(valid,'painel de Operações');
+}
+function renderConectaOpsPanels_(){
+ var host=document.getElementById('opsPanelsCatalog'),input=document.getElementById('opsPanelsSearch'),count=document.getElementById('opsPanelsCount');
+ if(!host||!input||!count)return;
+ var items=conectaOpsPanelsItems_(input.value),groups=[];
+ items.forEach(function(item){if(groups.indexOf(item.group)<0)groups.push(item.group);});
+ count.textContent=items.length?(items.length===1?'1 painel':items.length+' painéis'):'Nenhum painel encontrado.';
+ host.innerHTML=groups.map(function(group){
+  return '<section class="conecta-ops-panels-group"><h3>'+safe(group)+'</h3><div class="conecta-ops-panels-grid">'+items.filter(function(item){return item.group===group;}).map(function(item){
+   return '<a class="conecta-ops-panel-tile" data-ops-panel href="'+safe(centralSafeUrl_(item.url))+'" target="_blank" rel="noopener noreferrer"><span class="eyebrow">Painel</span><strong>'+safe(item.name)+'</strong><span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>';
+  }).join('')+'</div></section>';
+ }).join('');
 }
 function renderConectaHomeCatalog_(){
  var section=document.getElementById('conectaHomeCatalog');

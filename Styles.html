@@ -4466,6 +4466,23 @@ body.dark-mode .app-shell #page-home{--hub-bg:#1c1818;--hub-card:#2a2322;--hub-i
 .conecta-notice-status{display:block;margin-top:3px}
 .conecta-notice-arrow{grid-column:3;font-size:16px;line-height:1}
 .app-shell #page-home .conecta-notice-empty{margin:4px 0;font-size:12px}
+/* BR-082 — catálogo de painéis de Operações, sem alterar as outras áreas. */
+.app-shell #page-paineisOperacoes{font-family:"Work Sans",system-ui,sans-serif}
+.app-shell #page-paineisOperacoes .conecta-ops-panels-header{padding:24px clamp(18px,4vw,42px);background:linear-gradient(115deg,#301911,#654334);color:#fff6ea;border-color:#8a6349}
+.app-shell #page-paineisOperacoes .conecta-ops-panels-header .page-title{color:inherit;font:600 clamp(30px,4vw,48px)/1 Cormorant,Georgia,serif;margin:7px 0 8px}
+.conecta-ops-panels-header p{color:#f6e0ca;margin:0 0 17px}
+.app-shell #page-paineisOperacoes .conecta-ops-panels-header :is(.eyebrow,.label){color:#f6e0ca}
+#opsPanelsSearch{width:min(100%,420px)}
+.conecta-ops-panels-group{margin-bottom:20px}
+.conecta-ops-panels-group h3{display:flex;align-items:center;gap:12px;font:600 12px/1.4 "Work Sans",sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--brown);margin:0 0 11px}
+.conecta-ops-panels-group h3:after{content:"";border-top:1px solid var(--line);flex:1}
+body.dark-mode .conecta-ops-panels-group h3{color:#f3dbc2}
+.conecta-ops-panels-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr));gap:12px}
+.conecta-ops-panel-tile{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-height:110px;padding:14px;color:#fff6ea;background:linear-gradient(30deg,#301a13,#6b4736);border:1px solid #99745b;border-radius:10px;text-decoration:none}
+.conecta-ops-panel-tile .eyebrow{color:#f3d3b1}
+.conecta-ops-panel-tile strong{font:600 clamp(19px,2.6vw,27px)/1.1 Cormorant,Georgia,serif}
+.conecta-ops-panel-open{font-size:11px;color:#f3d7ba;display:flex;gap:5px}
+.conecta-ops-panel-tile:hover,.conecta-ops-panel-tile:focus-visible{outline:2px solid #9d7155;outline-offset:2px}
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
