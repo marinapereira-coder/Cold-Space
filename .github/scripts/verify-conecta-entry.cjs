@@ -51,3 +51,25 @@ assert.ok(portal.indexOf('id="homeSummary"')<portal.indexOf('class="conecta-port
 assert.ok(portal.includes('conecta-portal-agenda')&&portal.includes('id="homeAnnouncements"')&&portal.includes('id="homeStoreRating"'));
 assert.ok(src.includes("['Operação','Minha rotina','Gestão','Acesso direto'].map")&&src.includes('conecta-portal-group-grid'));
 console.log('OK — BR-078: novo cabeçalho, áreas, conteúdo e escopo dos perfis preservados.');
+
+const campaignFake='https://script.google.com/a/macros/bdil.com.br/s/'+('A'.repeat(60))+'/exec';
+const codeCtx={};vm.createContext(codeCtx);vm.runInContext(read('Code.js'),codeCtx);
+assert.equal(codeCtx.validaUrlCampanhasConecta_(campaignFake),campaignFake);
+assert.equal(codeCtx.validaUrlCampanhasConecta_(campaignFake.replace('/a/macros/bdil.com.br/','/a/bdil.com.br/macros/')),campaignFake);
+for(const bad of [campaignFake+'?campo=x',campaignFake+'#campo',campaignFake.replace('bdil.com.br','outside.example'),campaignFake.replace('/exec','/dev'),'javascript:void(0)','']) {
+ ctx.APP_DATA={campanhasPortalUrl:bad};
+ assert.equal(ctx.conectaCampaignPanelUrl_(),'');
+ assert.equal(codeCtx.validaUrlCampanhasConecta_(bad),'');
+ assert.deepEqual(ids('tropicale','corporate','admin',true),[]);
+}
+ctx.APP_DATA={campanhasPortalUrl:campaignFake};
+assert.deepEqual(ids('tropicale','corporate','admin',true),['painelCampanhas']);
+assert.deepEqual(ids('tropicale','store','loja',false),['painelCampanhas']);
+assert.deepEqual(ids('tropicale','corporate','',true),[]);
+pop=nextWindow();assert.equal(ctx.conectaOpenCampaignPanel_(),true);
+assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),campaignFake);
+pop=null;assert.equal(ctx.conectaOpenCampaignPanel_(),false);
+assert.ok(html.includes('id="conectaReturnHome"')&&css.includes('.app-shell #sidebar,.app-shell .topbar #mobileMenuBtn'));
+console.log('OK — BR-079: Minha Área, destino validado, abertura em outra aba e fallback.');
+
+assert.ok(!html.includes('CONECTA_CAMPANHAS_URL')&&read('Code.js').includes('comPainelCampanhasConecta_(getRealBootstrap_(email))'));

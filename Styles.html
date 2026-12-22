@@ -4441,6 +4441,14 @@ body.dark-mode .app-shell #page-home{--hub-bg:#1c1818;--hub-card:#2a2322;--hub-i
  .conecta-portal-identity{gap:12px}.conecta-portal-bacio{padding-right:12px}.conecta-portal-hero-bottom{display:grid;align-items:stretch}.app-shell #page-home .conecta-portal-hero{background-size:cover,cover}
  .app-shell #page-home .conecta-portal-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* BR-079: Minha Área é a navegação; a estrutura antiga fica para os filtros de acesso. */
+.app-shell #sidebar,.app-shell .topbar #mobileMenuBtn,.app-shell #mobileBackdrop{display:none!important}
+.app-shell .main{margin-left:0}
+.app-shell .topbar .conecta-return-home{flex:0 0 auto;white-space:nowrap;min-height:34px;padding:6px 10px;font-size:12px}
+.app-shell .topbar .conecta-return-home[aria-current="page"]{font-weight:700}
+.app-shell #page-home a.conecta-module-tile{text-decoration:none}
+.app-shell #page-home #conectaLegacyHomeCampaigns[hidden]{display:none!important}
+@media(max-width:510px){.app-shell .topbar #topName{display:none}}
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
@@ -4492,6 +4500,7 @@ body:not(.dark-mode) .app-shell #page-home .hero:after{opacity:.2}
 body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-panel,.central-info-panel){
   background:#ffffff;border-color:#ddcfc4;
 }
+
 
 
 </style>

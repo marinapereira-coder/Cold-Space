@@ -129,8 +129,9 @@ function storeChangePassword(accessToken, newPassword) {
 function getStoreBootstrap(accessToken) {
   var ctx = getStoreAuthContext_(accessToken);
   var role=roleOf_(ctx.user);
-  return (isDepartmentUser_(ctx.user)||role==='consultor'||role==='regional')
+  var data = (isDepartmentUser_(ctx.user)||role==='consultor'||role==='regional')
     ? getRealBootstrap_(ctx.email,ctx) : buildStoreBootstrapV2_(ctx);
+  return comPainelCampanhasConecta_(data);
 }
 
 

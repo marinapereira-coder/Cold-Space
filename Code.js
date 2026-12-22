@@ -46,6 +46,19 @@ function doGet(e) {
 }
 
 
+function comPainelCampanhasConecta_(bootstrap) {
+  bootstrap.campanhasPortalUrl = validaUrlCampanhasConecta_(
+    PropertiesService.getScriptProperties().getProperty('CONECTA_CAMPANHAS_URL')
+  );
+  return bootstrap;
+}
+
+
+function validaUrlCampanhasConecta_(value) {
+  var url = conectaCanonicalWebAppUrl_(String(value || '').trim());
+  return /^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(url) ? url : '';
+}
+
 function conectaCanonicalWebAppUrl_(value) {
   // getUrl() pode devolver o formato corporativo legado /a/<domínio>/macros.
   // Canonicalizar só o host oficial, sem alterar a implantação ou exec/dev.
@@ -150,9 +163,7 @@ function getBootstrapData() {
 
   }
 
-  return getRealBootstrap_(
-    email
-  );
+  return comPainelCampanhasConecta_(getRealBootstrap_(email));
 }
 
 
