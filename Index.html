@@ -1291,10 +1291,10 @@
 
         <!-- CENTRAL DE OPERAÇÕES — biblioteca por pastas, pesquisa e favoritos -->
         <section id="page-central" class="page">
-          <div class="central-hero central-search-home">
+          <div class="central-hero central-search-home conecta-panels-hero" role="region" aria-labelledby="centralPanelsTitle">
             <button type="button" id="centralFavoritesToggle" class="central-gelato-button" aria-label="Abrir sites mais usados" aria-controls="centralFavoritesPanel" aria-expanded="false" title="Sites mais usados"><span aria-hidden="true">🍦</span></button>
             <span class="eyebrow">Conhecimento operacional</span>
-            <h2 class="page-title">Painéis de Operações</h2>
+            <h2 id="centralPanelsTitle" class="page-title">Painéis de Operações</h2>
             <p class="subtitle">Pesquise sistemas, documentos e processos ou abra uma pasta do seu departamento.</p>
             <div class="central-favorites-panel" id="centralFavoritesPanel" hidden>
               <div class="central-favorites-heading"><strong>Sites mais usados</strong><span>Acessos do dia a dia</span></div>
@@ -1736,6 +1736,7 @@
             </div>
             <img id="conectaDeliveryPhoto" class="conecta-delivery-photo" width="925" height="400" alt="" decoding="async" loading="lazy" hidden>
           </header>
+          <div class="conecta-delivery-search-wrap"><label for="deliveryToolsSearch" class="label">Buscar em Delivery</label><input id="deliveryToolsSearch" class="field" type="search" autocomplete="off" placeholder="Campanha, cardápio, SAC ou ferramenta" aria-controls="deliveryToolsCatalog"><p id="deliveryToolsCount" class="helper" aria-live="polite"></p></div>
           <div id="deliveryToolsCatalog" class="conecta-ops-panels-grid"></div>
         </section>
 

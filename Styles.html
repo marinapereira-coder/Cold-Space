@@ -4518,6 +4518,76 @@ body.dark-mode .conecta-ops-panels-group h3{color:#f3dbc2}
 .conecta-ops-panel-tile strong{font:600 clamp(19px,2.6vw,27px)/1.1 Cormorant,Georgia,serif}
 .conecta-ops-panel-open{font-size:11px;color:#f3d7ba;display:flex;gap:5px}
 .conecta-ops-panel-tile:hover,.conecta-ops-panel-tile:focus-visible{outline:2px solid #9d7155;outline-offset:2px}
+/* BR-089: cartões do catálogo iguais aos Painéis de Operações/Delivery, sem modificar pastas. */
+#page-central .central-link-grid{gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
+#page-central .central-link-subgroup{margin-top:24px;}
+#page-central .central-link-subhead{margin-bottom:12px;}
+#page-central .central-link-grid>.central-link-item,
+body.dark-mode #page-central .central-link-grid>.central-link-item{
+ position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+ min-height:132px;padding:16px;gap:7px;border:1px solid #99745b;border-radius:10px;
+ background:linear-gradient(30deg,#301a13,#6b4736);color:#fff6ea;
+ text-align:left;min-width:0;box-shadow:none;
+}
+#page-central .central-link-grid>.central-link-item:hover,
+body.dark-mode #page-central .central-link-grid>.central-link-item:hover,
+#page-central .central-link-grid>.central-link-item:focus-visible{
+ background:linear-gradient(30deg,#392019,#76513c);border-color:#a77e62;
+ outline:2px solid #9d7155;outline-offset:2px;
+}
+#page-central .central-link-grid>.central-link-item .central-link-icon{
+ position:absolute;top:12px;right:12px;width:20px;height:20px;border:0;border-radius:5px;
+ background:transparent;color:#f3d3b1;font-size:15px;opacity:.85;
+}
+#page-central .central-link-grid>.central-link-item .central-link-body{
+ display:flex;flex:none;flex-direction:column;align-items:flex-start;width:100%;min-width:0;gap:5px;padding-right:12px;
+}
+#page-central .central-link-grid>.central-link-item .central-link-body strong{
+ color:#fff6ea;font:600 clamp(20px,2.05vw,26px)/1.15 Cormorant,Georgia,serif;
+ overflow-wrap:break-word;word-break:normal;
+}
+#page-central .central-link-grid>.central-link-item .central-link-meta{
+ color:#f4e2d0;font-size:13px;line-height:1.4;overflow-wrap:break-word;
+}
+#page-central .central-link-grid>.central-link-item .central-link-open{
+ color:#f3d3b1;font-size:12px;font-weight:500;line-height:1.35;white-space:normal;
+}
+#page-central .central-link-grid>.central-link-item.conecta-campaign-folder-tile .central-link-open,
+#page-central .central-link-grid>.central-link-item.conecta-campaign-folder-tile .central-link-body{position:relative;z-index:2;}
+/* Mesma grade responsiva, inclusive para títulos compridos. */
+@media(max-width:1100px){#page-central .central-link-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:760px){#page-central .central-link-grid{grid-template-columns:minmax(0,1fr);}#page-central .central-link-grid>.central-link-item{min-height:116px;padding:14px;}}
+
+/* BR-090 — hero de Painéis com fotografia Bacio já embutida e busca própria em Delivery. */
+.app-shell #page-central .central-search-home.conecta-panels-hero{
+ position:relative;max-width:none;min-height:242px;margin:0 0 20px;padding:24px clamp(18px,4vw,42px);
+ text-align:left;border:1px solid #99745b;border-radius:10px;color:#fff6ea;
+ background-color:#301911;
+ background-image:linear-gradient(90deg,#301911 0%,#301911 40%,#301911e8 49%,#30191120 100%),var(--conecta-bacio-photo);
+ background-repeat:no-repeat;background-size:cover,52% auto;background-position:center,right 48%;
+}
+.app-shell #page-central .central-search-home.conecta-panels-hero :is(.eyebrow,.subtitle),body.dark-mode .app-shell #page-central .central-search-home.conecta-panels-hero :is(.eyebrow,.subtitle){color:#f6e0ca;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .page-title,body.dark-mode .app-shell #page-central .central-search-home.conecta-panels-hero .page-title{color:#fff6ea;font:600 clamp(29px,4vw,42px)/1.15 Cormorant,Georgia,serif;margin:10px 0;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .subtitle{max-width:54%;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .central-search-wrap{max-width:55%;margin:18px 0 0;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .central-search{height:48px;border-radius:10px!important;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .central-search-feedback{color:#f6e0ca;margin:10px 0 0;max-width:55%;font-size:13px;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .central-gelato-button{position:absolute;right:18px;top:18px;height:54px;width:54px;margin:0;z-index:2;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .central-gelato-button span{font-size:28px;}
+.app-shell #page-central .central-search-home.conecta-panels-hero .central-favorites-panel{top:76px;left:auto;right:16px;transform:none;z-index:60;}
+#page-deliveryTools .conecta-delivery-search-wrap{margin:18px 0 14px;max-width:680px;}
+#page-deliveryTools .conecta-delivery-search-wrap .field{width:100%;min-width:0;height:46px;margin-top:5px;}
+#page-deliveryTools .conecta-delivery-search-wrap .helper{margin:8px 0 0;min-height:18px;}
+#page-deliveryTools .conecta-delivery-empty{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:22px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--brown);}
+@media(max-width:760px){
+ .app-shell #page-central .central-search-home.conecta-panels-hero{padding:22px 18px;min-height:230px;background-image:linear-gradient(90deg,#301911ed,#301911b8),var(--conecta-bacio-photo);background-size:cover,cover;}
+ .app-shell #page-central .central-search-home.conecta-panels-hero .page-title{max-width:calc(100% - 54px);}
+ .app-shell #page-central .central-search-home.conecta-panels-hero :is(.subtitle,.central-search-wrap,.central-search-feedback){max-width:100%;}
+ .app-shell #page-central .central-search-home.conecta-panels-hero .central-search{padding-left:42px;padding-right:62px;}
+ .app-shell #page-central .central-search-home.conecta-panels-hero .central-search-icon{left:13px;}
+ .app-shell #page-central .central-search-home.conecta-panels-hero .central-search-clear{right:9px;}
+}
+
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
@@ -4573,7 +4643,7 @@ body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-pan
 
 
 /* Foto Bacio preservada no recurso Tropicale na pasta Marketing. */
-#page-central .central-link-item.conecta-campaign-folder-tile{position:relative;min-height:118px;overflow:hidden;isolation:isolate;background:linear-gradient(28deg,#2d1914,#66412c);color:#fff5e9;border-color:#a37a5e;}
+#page-central .central-link-item.conecta-campaign-folder-tile{position:relative;min-height:132px;overflow:hidden;isolation:isolate;background:linear-gradient(28deg,#2d1914,#66412c);color:#fff5e9;border-color:#a37a5e;}
 #page-central .central-link-item.conecta-campaign-folder-tile .conecta-campaign-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0;}
 #page-central .central-link-item.conecta-campaign-folder-tile:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(28deg,rgba(36,17,11,.94),rgba(65,35,23,.84));pointer-events:none;}
 #page-central .central-link-item.conecta-campaign-folder-tile .central-link-body,#page-central .central-link-item.conecta-campaign-folder-tile .central-link-open{position:relative;z-index:2;color:#fff5e9;}
