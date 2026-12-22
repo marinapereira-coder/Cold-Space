@@ -45,27 +45,29 @@ jobs:
       - name: Verify Apps Script project
         run: clasp status
 
-      - name: PR66 - reconferir v262 e backup integral
-        if: github.event_name == 'push' && github.event.before == '3de2231a4ac7f81f604ee561e24d46c6e4de7068'
+      - name: PR67 - reconferir v263 e backup integral
+        if: github.event_name == 'push' && github.event.before == 'ec0f8476be0e23444568f36d40c87a68feed13cb'
         run: |
           set -euo pipefail
-          base='3de2231a4ac7f81f604ee561e24d46c6e4de7068'
+          base='ec0f8476be0e23444568f36d40c87a68feed13cb'
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
-          targets=(Scripts.html)
+          targets=(Index.html Scripts.html Styles.html)
           test "$(git diff --name-only "$base" "$GITHUB_SHA" -- '*.js' '*.gs' '*.html' appsscript.json | grep -v '^\.' | sort)" = "$(printf '%s\n' "${targets[@]}" | sort)"
-          git show "$base:Scripts.html" | python3 -c "import sys; s=sys.stdin.read(); a=' img.src=source;'; b='  img.onerror=failed;img.src=result.dataUri;'; assert s.count(a)==s.count(b)==1; sys.stdout.write(s.replace(a,\" img.loading='eager';img.src=source;\").replace(b,\"  img.onerror=failed;img.loading='eager';img.src=result.dataUri;\"))" > "$RUNNER_TEMP/conecta-expected-script"
-          cmp "$RUNNER_TEMP/conecta-expected-script" Scripts.html
+          revisao='f1ad77842455022b7a77f225fbcfe1f98ef2fb45'
+          git merge-base --is-ancestor "$revisao" "$GITHUB_SHA"
+          git diff --exit-code "$revisao" "$GITHUB_SHA" -- "${targets[@]}"
+          node .github/scripts/verify-central-folders.cjs
           node .github/scripts/verify-home-dates.cjs
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
           cp .clasp.json "$RUNNER_TEMP/conecta-head/"
           cd "$RUNNER_TEMP/conecta-head"
           clasp pull
           implantacao=$(clasp list-deployments | grep -F "$deployment @")
-          test "$implantacao" = "- $deployment @262 - GitHub $base"
+          test "$implantacao" = "- $deployment @263 - GitHub $base"
           printf '%s\n' "$implantacao" > "$RUNNER_TEMP/conecta-implantacao"
           cp .clasp.json "$RUNNER_TEMP/conecta-publicado/"
           cd "$RUNNER_TEMP/conecta-publicado"
-          clasp pull --versionNumber 262
+          clasp pull --versionNumber 263
           cd "$RUNNER_TEMP/conecta-base"
           while IFS= read -r f; do
             mkdir -p "$(dirname "$f")"
@@ -80,11 +82,12 @@ jobs:
           diff -qr --exclude='.clasp.json' "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-publicado"
           cd "$RUNNER_TEMP/conecta-final"
           find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
-      - name: PR66 - guardar backup integral antes de gravar
-        if: github.event_name == 'push' && github.event.before == '3de2231a4ac7f81f604ee561e24d46c6e4de7068'
+          test "$(wc -l < "$RUNNER_TEMP/conecta-final.sha")" -eq 23
+      - name: PR67 - guardar backup integral antes de gravar
+        if: github.event_name == 'push' && github.event.before == 'ec0f8476be0e23444568f36d40c87a68feed13cb'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-pr66-backup-publicacao-${{ github.run_id }}
+          name: conecta-pr67-backup-publicacao-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -93,8 +96,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-      - name: PR66 - reconfirmar fonte e implantacao imediatamente antes do push
-        if: github.event_name == 'push' && github.event.before == '3de2231a4ac7f81f604ee561e24d46c6e4de7068'
+      - name: PR67 - reconfirmar fonte e implantacao imediatamente antes do push
+        if: github.event_name == 'push' && github.event.before == 'ec0f8476be0e23444568f36d40c87a68feed13cb'
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
@@ -104,7 +107,7 @@ jobs:
           cd "$RUNNER_TEMP/conecta-recheck"
           clasp pull
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-head"
-          echo 'PR66: fonte oficial, backup e escopo reconfirmados.'
+          echo 'PR67: fonte oficial, backup e escopo reconfirmados.'
 
       - name: Push source to Apps Script
         run: clasp push --force
@@ -125,14 +128,14 @@ jobs:
       - name: Update Web App deployment
         run: clasp deploy --deploymentId "AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA" --versionNumber "${{ steps.version.outputs.number }}" --description "GitHub ${GITHUB_SHA}"
 
-      - name: PR66 - verificar nova versao na mesma implantacao e todos os checksums
-        if: github.event_name == 'push' && github.event.before == '3de2231a4ac7f81f604ee561e24d46c6e4de7068'
+      - name: PR67 - verificar nova versao na mesma implantacao e todos os checksums
+        if: github.event_name == 'push' && github.event.before == 'ec0f8476be0e23444568f36d40c87a68feed13cb'
         env:
           VERSION: ${{ steps.version.outputs.number }}
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
-          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -gt 262 ]]
+          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -gt 263 ]]
           confirmado=''
           for tentativa in {1..20}; do
             atual=$(clasp list-deployments | grep -F "$deployment @" || true)
@@ -146,4 +149,4 @@ jobs:
           clasp pull --versionNumber "$VERSION"
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-final"
           sha256sum -c "$RUNNER_TEMP/conecta-final.sha"
-          echo "Conecta PR66 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."
+          echo "Conecta PR67 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."
