@@ -4449,6 +4449,23 @@ body.dark-mode .app-shell #page-home{--hub-bg:#1c1818;--hub-card:#2a2322;--hub-i
 .app-shell #page-home a.conecta-module-tile{text-decoration:none}
 .app-shell #page-home #conectaLegacyHomeCampaigns[hidden]{display:none!important}
 @media(max-width:510px){.app-shell .topbar #topName{display:none}}
+/* BR-080 — resumo de comunicados só na Minha Área. */
+.app-shell #page-home .conecta-notice-summary.section{padding:13px 15px}
+.app-shell #page-home .conecta-notice-summary .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.app-shell #page-home .conecta-notice-summary .section-head h3{font-size:21px;margin:0}
+.app-shell #page-home .conecta-notice-summary .link-btn{white-space:nowrap;font-size:11px;min-height:32px;padding:4px 0;color:var(--hub-ink)}
+.conecta-notice-list{list-style:none;margin:0;padding:0}
+.conecta-notice-list li{border-top:1px solid var(--hub-line)}
+.conecta-notice-row{width:100%;min-height:43px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:7px 3px;border:0;border-radius:4px;background:transparent;color:var(--hub-ink);text-align:left;cursor:pointer}
+.conecta-notice-row:hover,.conecta-notice-row:focus-visible{background:#94644318}
+.conecta-notice-row:focus-visible{outline:2px solid var(--hub-ink);outline-offset:-2px}
+.conecta-notice-text{min-width:0;overflow:hidden}
+.conecta-notice-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:600 12px/1.35 "Work Sans",sans-serif}
+.conecta-notice-date,.conecta-notice-status{font:400 10px/1.2 "Work Sans",sans-serif}
+.conecta-notice-date{white-space:nowrap;grid-column:2}
+.conecta-notice-status{display:block;margin-top:3px}
+.conecta-notice-arrow{grid-column:3;font-size:16px;line-height:1}
+.app-shell #page-home .conecta-notice-empty{margin:4px 0;font-size:12px}
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;

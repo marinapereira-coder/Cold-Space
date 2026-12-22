@@ -73,3 +73,17 @@ assert.ok(html.includes('id="conectaReturnHome"')&&css.includes('.app-shell #sid
 console.log('OK — BR-079: Minha Área, destino validado, abertura em outra aba e fallback.');
 
 assert.ok(!html.includes('CONECTA_CAMPANHAS_URL')&&read('Code.js').includes('comPainelCampanhasConecta_(getRealBootstrap_(email))'));
+ctx.safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const compact=ctx.conectaHomeAnnouncementsHtml_([
+ {isComunicado:true,id:'avis"1',title:'Comunicado <interno>',dateLabel:'21/12',excerpt:'CONTEÚDO INTEGRAL'},
+ {requiresCorrection:true,demandId:'cor-2',title:'Ajuste'},
+ {id:'info-3',title:'Informativo'},
+ {id:'oculto-4',title:'Não é um dos três recentes'}
+]);
+assert.ok(compact.includes('data-home-notice="avis&quot;1"')&&compact.includes('&lt;interno&gt;')&&compact.includes('21/12'));
+assert.ok(compact.includes('data-home-notice="cor-2"')&&compact.includes('Aguardando correção')&&compact.includes('data-page="comunicados"'));
+assert.equal((compact.match(/<li>/g)||[]).length,3);
+assert.ok(!compact.includes('CONTEÚDO INTEGRAL')&&!compact.includes('Editar')&&!compact.includes('Excluir'));
+assert.ok(ctx.conectaHomeAnnouncementsHtml_([]).includes('Nenhum comunicado recente'));
+assert.ok(src.includes('list.map(announcementHtml)')&&html.includes('aria-label="Ver todos os comunicados"'));
+console.log('OK — BR-080: resumo de três comunicados, detalhe e página completa preservados.');
