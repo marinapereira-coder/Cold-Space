@@ -377,7 +377,7 @@ var CONECTA_HOME_MODULES_=[
  ['campanhas','Central de Solicitações','Operação','histórico demandas solicitação'],
  ['painelCampanhas','Campanhas','Operação','tropicale insumos painel'],
  ['comunicados','Comunicados','Operação','avisos notícias leitura'],
- ['deliveryTools','Delivery','Operação','campanhas promocionais conferência de cardápio otter order manager'],
+ ['deliveryTools','Delivery','Operação','campanhas promocionais gestão de cardápio conferência de cardápio otter order manager'],
  ['paineisOperacoes','Painéis de Operações','Operação','relatórios dashboards indicadores vendas perda estoque'],
  ['central','Central de Operações','Operação','links úteis sistemas ferramentas'],
  ['baseLojas','Base Lojas','Operação','cadastro consulta atualização lojas'],
@@ -421,7 +421,7 @@ function conectaDeliveryTools_(){
  var promo=String((APP_DATA||{}).deliveryPromocoesUrl||'');
  return [
   {id:'promocoes',title:'Campanhas Promocionais',description:'Consulte o calendário e as ofertas do delivery.',url:/^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(promo)?promo:''},
-  {id:'cardapio',title:'Conferência de Cardápio',description:'Entre no Order Manager com a conta da sua loja e abra Menu para conferir os itens.',url:'https://app.tryotter.com/'}
+  {id:'cardapio',title:'Gestão de Cardápio',description:'Entre na Otter (Order Manager) com a conta da sua loja e acesse Menu para fazer a gestão do cardápio.',url:'https://app.tryotter.com/'}
  ];
 }
 function conectaOpenDeliveryTool_(id){
