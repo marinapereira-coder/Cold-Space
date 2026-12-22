@@ -22,7 +22,8 @@ const context=vm.createContext({URL,safe(value){
  .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }});
 new vm.Script(scripts.slice(start,stop),{filename:'CentralOperations.js'}).runInContext(context);
-assert.equal(context.CENTRAL_LINKS_CATALOG.length,96,'A Central reúne os 94 links originais e os dois novos aplicativos');
+assert.equal(context.CENTRAL_LINKS_CATALOG.length,111,'96 referências preservadas, mais 15 verificadas');
+assert.equal(new Set(context.CENTRAL_LINKS_CATALOG.map(x=>x.url)).size,111,'Nenhuma URL duplicada');
 
 for(const id of ['centralSearchForm','centralSearch','centralSearchClear','centralSearchFeedback',
  'centralDepartmentGrid','centralLinksArea','centralLinksList','centralMainSections',
@@ -35,12 +36,11 @@ for(const item of ['Bacio di Latte','Uni Bacio','Corriere','Portal de Operaçõe
 for(const id of Object.keys(context.CENTRAL_DEPARTMENT_LABELS)){
  assert.ok(index.includes('data-central-department="'+id+'"'),'Pasta não encontrada: '+id);
 }
-assert.ok(index.includes('<strong>Corriere</strong><span>Link oficial a confirmar</span>'),
- 'Corriere não pode ser associado a endereço privado ou edição fixa sem validação');
+assert.ok(index.includes('<strong>Corriere</strong><span>Portal oficial ↗</span>')&&index.includes('https://sites.google.com/bdil.com.br/corrieredelgelato/in%C3%ADcio?authuser=0'),'Corriere oficial verificado');
 assert.ok(!index.includes('1xiEt-7unlR0Ne322BHZcaUzGzBBMe424'),
  'Não incluir documento corporativo privado no código público');
 assert.equal((index.match(/data-central-department="/g)||[]).length,8);
-assert.equal((index.match(/data-central-quick="/g)||[]).length,6,'Quatro atalhos originais e dois novos aplicativos');
+assert.equal((index.match(/data-central-quick="/g)||[]).length,5,'Atalho Delivery deslocado para o módulo próprio');
 
 const base=context.CENTRAL_LINKS_CATALOG.find(x=>x.name==='Base Lojas');
 assert.ok(base&&base.department==='operacoes','Base Lojas original ausente');
@@ -78,6 +78,10 @@ context.document={
  createElement(){return {className:'',textContent:''}}
 };
 
+const opsStart=scripts.indexOf('function conectaOpsPanelsAllowed_(');
+const opsEnd=scripts.indexOf('function renderConectaHomeCatalog_(',opsStart);
+assert.ok(opsStart>0&&opsEnd>opsStart);
+new vm.Script(scripts.slice(opsStart,opsEnd)).runInContext(context);
 // Inicialmente a biblioteca permanece nas pastas, sem despejar 94 links na tela.
 context.renderCentralLinks_();
 assert.equal(results.hidden,true);
@@ -127,65 +131,64 @@ context.CENTRAL_BROWSE_ALL=false;context.renderCentralLinks_();
 assert.equal(results.hidden,true);
 assert.ok(rules.includes('BR-062'),'Banco de Regras deve documentar a pesquisa e as pastas');
 assert.ok(styles.includes('.central-search-home')&&styles.includes('.central-main-sections.central-is-searching'));
-console.log('OK — Central: catálogo de 96 links, pesquisa visível, acentos, pastas e atalhos preservados.');
+console.log('OK — Painéis: catálogo de 111 referências, pesquisa visível, acentos, pastas e atalhos preservados.');
 
 // Organização dos oito painéis de Operações (nenhum destino removido).
-const opsStart=scripts.indexOf('function conectaOpsPanelsAllowed_(');
-const opsEnd=scripts.indexOf('function renderConectaHomeCatalog_(',opsStart);
-assert.ok(opsStart>0&&opsEnd>opsStart);
-new vm.Script(scripts.slice(opsStart,opsEnd)).runInContext(context);
 const expected=context.CENTRAL_LINKS_CATALOG.filter(x=>x.department==='operacoes'&&x.type==='Dashboard');
-const outros=context.CENTRAL_LINKS_CATALOG.filter(x=>x.department!=='operacoes'&&x.type==='Dashboard');
-assert.equal(expected.length,8);assert.equal(outros.length,7);
-const menuCentral={hidden:false,style:{display:''}};
-nodes.sidebar={querySelector(){return menuCentral;}};
-nodes['page-paineisOperacoes']={};
-nodes.opsPanelsSearch={value:''};nodes.opsPanelsCatalog={innerHTML:''};nodes.opsPanelsCount={textContent:''};
-context.AUTH_MODE='corporate';context.CURRENT_ROLE='admin';context.APP_DATA={};
+assert.equal(expected.length,8);
+const menuCentral={hidden:false,style:{display:''}},menuSolic={hidden:false,style:{display:''}};
+nodes.sidebar={querySelector(sel){return sel.includes('campanhas')?menuSolic:menuCentral;}};
+nodes['page-deliveryTools']={};nodes.deliveryToolsCatalog={innerHTML:''};
+context.AUTH_MODE='corporate';context.CURRENT_ROLE='admin';
+const camp='https://script.google.com/a/macros/bdil.com.br/s/'+'A'.repeat(60)+'/exec';
+const promo='https://script.google.com/a/macros/bdil.com.br/s/'+'B'.repeat(60)+'/exec';
+context.APP_DATA={baseLojasPortalUrl:'https://sites.google.com/bdil.com.br/base-lojas/base-lojas',campanhasPortalUrl:camp,deliveryPromocoesUrl:promo};
 context.CENTRAL_SELECTED_DEPARTMENT='operacoes';context.CENTRAL_BROWSE_ALL=false;input.value='';
 context.renderCentralLinks_();
-assert.equal(context.centralMovedOpsPanels_().length,8);
-assert.equal(folders[0].counter.textContent,'19 links');
-assert.equal((list.innerHTML.match(/class="central-link-item"/g)||[]).length,19);
-for(const p of expected)assert.ok(!list.innerHTML.includes(context.safe(p.url)),p.name+' não deve duplicar');
-assert.ok(list.innerHTML.includes('data-central-ops-panels')&&list.innerHTML.includes('Base Lojas — aplicativo'));
+assert.equal(context.centralMovedDelivery_().length,3);
+assert.equal(folders[0].counter.textContent,'33 links');
+assert.equal((list.innerHTML.match(/class="central-link-item/g)||[]).length,33);
+for(const p of expected)assert.ok(list.innerHTML.includes(context.safe(p.url)),p.name+' permanece na pasta Operações');
+assert.ok(list.innerHTML.includes('Solicitações e histórico')&&list.innerHTML.includes('Base Lojas — portal')&&list.innerHTML.includes('Base Lojas — aplicativo'));
 context.CENTRAL_SELECTED_DEPARTMENT='all';context.CENTRAL_BROWSE_ALL=true;context.renderCentralLinks_();
-assert.equal((list.innerHTML.match(/class="central-link-item"/g)||[]).length,88);
-for(const p of outros)assert.ok(list.innerHTML.includes(context.safe(p.url)),p.name+' continua acessível');
-assert.equal((list.innerHTML.match(/data-central-ops-panels/g)||[]).length,1);
-const clicks=[]; context.document.addEventListener=(event,fn)=>{if(event==='click')clicks.push(fn);};
-for(const n of Object.values(nodes))n.addEventListener=()=>{};
-let opened='';
-context.showPage=page=>{opened=page;if(page==='paineisOperacoes')context.renderConectaOpsPanels_();};
-context.bindCentralLinks_();
-const clickShortcut=()=>{
- let prevented=false;
- const ev={button:0,target:{closest(sel){return sel==='#centralLinksList [data-central-ops-panels]'?{}:null;}},preventDefault(){prevented=true;}};
- for(const fn of clicks)fn(ev);
- assert.equal(prevented,true);assert.equal(opened,'paineisOperacoes');
-};
+assert.equal((list.innerHTML.match(/class="central-link-item/g)||[]).length,111);
+for(const p of context.CENTRAL_LINKS_CATALOG.filter(x=>x.department!=='delivery'))assert.ok(list.innerHTML.includes(context.safe(p.url)),p.name+' continua disponível');
+for(const p of context.CENTRAL_LINKS_CATALOG.filter(x=>x.department==='delivery'))assert.ok(!list.innerHTML.includes(context.safe(p.url)),p.name+' foi movido, sem duplicação');
+assert.ok(folders[6].hidden);
+assert.equal(context.conectaDeliveryTools_().length,5);
+context.renderConectaDeliveryTools_();
+assert.ok(nodes.deliveryToolsCatalog.innerHTML.includes('Indicadores de Gestão de Cardápio')&&nodes.deliveryToolsCatalog.innerHTML.includes('SAC e Suporte Delivery')&&nodes.deliveryToolsCatalog.innerHTML.includes('Delivery — Portal')&&nodes.deliveryToolsCatalog.innerHTML.includes('Campanhas Promocionais')&&nodes.deliveryToolsCatalog.innerHTML.includes('https://app.tryotter.com/'));
 input.value='Perda de Faturamento';context.CENTRAL_BROWSE_ALL=false;context.renderCentralLinks_();
-assert.ok(list.innerHTML.includes('1 painel operacional'));assert.ok(!list.innerHTML.includes('Nenhum link encontrado'));
-clickShortcut();assert.equal(nodes.opsPanelsSearch.value,'Perda de Faturamento');
-assert.ok(nodes.opsPanelsCatalog.innerHTML.includes(context.safe(expected.find(p=>p.name==='Perda de Faturamento').url)));
-assert.equal((nodes.opsPanelsCatalog.innerHTML.match(/data-ops-panel/g)||[]).length,1);
-input.value='dashboard';context.renderCentralLinks_();assert.ok(list.innerHTML.includes('8 painéis operacionais'));
-clickShortcut();assert.equal(nodes.opsPanelsSearch.value,'');
-assert.equal((nodes.opsPanelsCatalog.innerHTML.match(/data-ops-panel/g)||[]).length,8);
-// Acesso legado preservado quando a área equivalente não pode ser aberta.
-for(const set of [
+assert.ok(list.innerHTML.includes('Perda de Faturamento'));assert.ok(!list.innerHTML.includes('data-central-delivery'));
+input.value='Otter';context.renderCentralLinks_();assert.ok(list.innerHTML.includes('data-central-delivery'));
+input.value='gestão de cardápio';context.renderCentralLinks_();
+assert.ok(list.innerHTML.includes('data-central-delivery')&&!list.innerHTML.includes(context.safe(context.CENTRAL_LINKS_CATALOG.find(x=>x.name==='Indicadores de Gestão de Cardápio').url)));
+const clicks=[];context.document.addEventListener=(event,fn)=>{if(event==='click')clicks.push(fn);};
+for(const n of Object.values(nodes))n.addEventListener=()=>{};
+let opened='';context.showPage=page=>{opened=page;};
+context.bindCentralLinks_();
+const clickShortcut=selector=>{
+ let prevented=false;const ev={button:0,target:{closest(sel){return sel===selector?{}:null;}},preventDefault(){prevented=true;}};
+ for(const fn of clicks)fn(ev);assert.equal(prevented,true);
+};
+clickShortcut('#centralLinksList [data-central-delivery]');assert.equal(opened,'deliveryTools');
+input.value='solicitações';context.renderCentralLinks_();assert.ok(list.innerHTML.includes('data-central-request-history'));
+clickShortcut('#centralLinksList [data-central-request-history]');assert.equal(opened,'campanhas');
+input.value='tropicale';context.renderCentralLinks_();assert.ok(list.innerHTML.includes('Campanhas — Tropicale')&&list.innerHTML.includes('conecta-campaign-photo'));
+for(const setup of [
  ()=>{menuCentral.hidden=true;},
  ()=>{menuCentral.hidden=false;context.AUTH_MODE='store';context.CURRENT_ROLE='marketing';},
- ()=>{context.AUTH_MODE='corporate';context.CURRENT_ROLE='admin';delete nodes['page-paineisOperacoes'];}
+ ()=>{context.AUTH_MODE='corporate';context.CURRENT_ROLE='admin';delete nodes['page-deliveryTools'];}
 ]){
- set();input.value='Perda de Faturamento';context.renderCentralLinks_();
- assert.equal(context.centralMovedOpsPanels_().length,0);
- assert.ok(list.innerHTML.includes(context.safe(expected.find(p=>p.name==='Perda de Faturamento').url)));
- assert.ok(!list.innerHTML.includes('data-central-ops-panels'));
+ setup();input.value='gestão de cardápio';context.renderCentralLinks_();
+ assert.equal(context.centralMovedDelivery_().length,0);
+ assert.ok(list.innerHTML.includes('Indicadores de Gestão de Cardápio'));
+ assert.ok(!list.innerHTML.includes('data-central-delivery'));
 }
-nodes['page-paineisOperacoes']={};menuCentral.hidden=false;
-context.AUTH_MODE='store';context.CURRENT_ROLE='loja';
-context.renderCentralLinks_();assert.equal(context.centralMovedOpsPanels_().length,8);
-assert.ok(list.innerHTML.includes('data-central-ops-panels'));
-assert.equal(context.CENTRAL_LINKS_CATALOG.length,96,'Não excluir referências da fonte');
-console.log('OK — Operações: oito dashboards em destino único, busca redirecionada, 19 links operacionais e 7 painéis de demais áreas preservados.');
+nodes['page-deliveryTools']={};menuCentral.hidden=false;menuSolic.hidden=true;
+context.AUTH_MODE='corporate';context.CURRENT_ROLE='admin';
+input.value='solicitações';context.renderCentralLinks_();assert.ok(!list.innerHTML.includes('data-central-request-history'));
+assert.equal(context.CENTRAL_LINKS_CATALOG.length,111);
+assert.ok(scripts.includes("if(page==='paineisOperacoes')page='central'"));
+assert.ok(index.includes('id="page-campanhas"'),'Histórico da Central de Solicitações preservado');
+console.log('OK — Painéis unificados: 111 recursos com configuração, 5 destinos Delivery, filtros, alias e fallback por perfil.');

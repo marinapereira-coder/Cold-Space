@@ -63,8 +63,8 @@ for(const bad of [campaignFake+'?campo=x',campaignFake+'#campo',campaignFake.rep
  assert.deepEqual(ids('tropicale','corporate','admin',true),[]);
 }
 ctx.APP_DATA={campanhasPortalUrl:campaignFake};
-assert.deepEqual(ids('tropicale','corporate','admin',true),['painelCampanhas']);
-assert.deepEqual(ids('tropicale','store','loja',false),['painelCampanhas']);
+assert.deepEqual(ids('tropicale','corporate','admin',true),['paineisOperacoes']);
+assert.deepEqual(ids('tropicale','store','loja',false),['paineisOperacoes']);
 assert.deepEqual(ids('tropicale','corporate','',true),[]);
 pop=nextWindow();assert.equal(ctx.conectaOpenCampaignPanel_(),true);
 assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),campaignFake);
@@ -98,7 +98,7 @@ nav.get('central').style.display='';
 for(const bad of [baseLojasPortal+'?url=x',baseLojasPortal+'#pagina',baseLojasPortal.replace('sites.google.com','outside.example'),baseLojasPortal.replace('/bdil.com.br/','/example.com/'),'']){
  ctx.APP_DATA={baseLojasPortalUrl:bad};
  assert.equal(codeCtx.validaBaseLojasConecta_(bad),'');
- assert.deepEqual(ids('base lojas','corporate','admin',true),[]);
+ assert.deepEqual(ids('base lojas','corporate','admin',true),['paineisOperacoes'],'Planilha e aplicativo continuam acessíveis sem o portal configurado');
 }
 ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
 pop=nextWindow();assert.equal(ctx.conectaOpenBaseLojas_(),true);assert.equal(pop.opener,null);
@@ -127,11 +127,11 @@ ctx.APP_DATA={deliveryPromocoesUrl:campaignFake};
 assert.deepEqual(ids('delivery','corporate','admin',true),['deliveryTools']);
 assert.deepEqual(ids('delivery','store','loja',false),['deliveryTools']);
 assert.deepEqual(ids('delivery','store','marketing',false),[]);
-assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.url),[campaignFake,'https://app.tryotter.com/']);
+assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.url),[campaignFake,'https://app.tryotter.com/',...Array.from(ctx.CENTRAL_LINKS_CATALOG.filter(x=>x.department==='delivery'),x=>x.url)]);
 assert.deepEqual(ids('GESTÃO DE CARDÁPIO','corporate','admin',true),['deliveryTools']);
 assert.deepEqual(ids('CONFERÊNCIA DE CARDÁPIO','store','loja',false),['deliveryTools']);
 assert.deepEqual(ids('gestão de cardápio','store','marketing',false),[]);
-assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.title),['Campanhas Promocionais','Gestão de Cardápio']);
+assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.title),['Campanhas Promocionais','Gestão de Cardápio','Indicadores de Gestão de Cardápio','SAC e Suporte Delivery','Delivery — Portal']);
 assert.ok(ctx.conectaDeliveryTools_()[1].description.includes('conta da sua loja')&&ctx.conectaDeliveryTools_()[1].description.includes('Menu'));
 const deliveryHost={innerHTML:''};
 const deliveryOldGet=ctx.document.getElementById;
@@ -139,7 +139,7 @@ ctx.document.getElementById=id=>id==='deliveryToolsCatalog'?deliveryHost:null;
 ctx.renderConectaDeliveryTools_();
 assert.ok(deliveryHost.innerHTML.includes('Gestão de Cardápio')&&deliveryHost.innerHTML.includes('href="https://app.tryotter.com/"')&&deliveryHost.innerHTML.includes('Campanhas Promocionais'));
 ctx.document.getElementById=deliveryOldGet;
-const cardapioIndicador=ctx.CENTRAL_LINKS_CATALOG.find(x=>x.name==='Gestão de Cardápio'&&x.department==='delivery'&&x.type==='Dashboard');
+const cardapioIndicador=ctx.CENTRAL_LINKS_CATALOG.find(x=>x.name==='Indicadores de Gestão de Cardápio'&&x.department==='delivery'&&x.type==='Dashboard');
 assert.ok(cardapioIndicador&&cardapioIndicador.url!=='https://app.tryotter.com/');
 
 ctx.APP_DATA={deliveryPromocoesUrl:'https://example.com'};

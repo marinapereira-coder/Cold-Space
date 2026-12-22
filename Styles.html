@@ -4572,4 +4572,18 @@ body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-pan
 
 
 
+/* Foto Bacio preservada no recurso Tropicale na pasta Marketing. */
+#page-central .central-link-item.conecta-campaign-folder-tile{position:relative;min-height:118px;overflow:hidden;isolation:isolate;background:linear-gradient(28deg,#2d1914,#66412c);color:#fff5e9;border-color:#a37a5e;}
+#page-central .central-link-item.conecta-campaign-folder-tile .conecta-campaign-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0;}
+#page-central .central-link-item.conecta-campaign-folder-tile:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(28deg,rgba(36,17,11,.94),rgba(65,35,23,.84));pointer-events:none;}
+#page-central .central-link-item.conecta-campaign-folder-tile .central-link-body,#page-central .central-link-item.conecta-campaign-folder-tile .central-link-open{position:relative;z-index:2;color:#fff5e9;}
+#page-central .central-link-item.conecta-campaign-folder-tile .central-link-meta{color:#fff1df;}
+.app-shell #page-home .conecta-primary-module:before{background:linear-gradient(28deg,#2d1914 11%,#66412c 100%);}
+.app-shell #page-home .conecta-primary-module{min-height:116px;}
+/* Fallback para perfis sem acesso às pastas: foto inteira, mesma identidade. */
+.app-shell #page-home .conecta-campaign-photo-tile.conecta-visual-ready:before{background:linear-gradient(28deg,rgba(36,17,11,.94),rgba(65,35,23,.84));z-index:0;}
+.app-shell #page-home .conecta-campaign-photo-tile .conecta-campaign-photo{height:100%;inset:0;border-radius:inherit;z-index:-1;}
+.app-shell #page-home .conecta-campaign-photo-tile strong,.app-shell #page-home .conecta-campaign-photo-tile span{z-index:1;}
+.central-link-item.conecta-campaign-folder-tile .conecta-campaign-photo[hidden],.central-department-card[hidden]{display:none!important;}
+.central-link-item[data-central-request-history]{text-align:left;cursor:pointer;}
 </style>
