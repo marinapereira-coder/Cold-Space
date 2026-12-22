@@ -90,7 +90,7 @@ console.log('OK — BR-080: resumo de três comunicados, detalhe e página compl
 const baseLojasPortal=['https://sites.google.com','bdil.com.br','base-lojas','base-lojas'].join('/');
 ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
 assert.equal(codeCtx.validaBaseLojasConecta_(baseLojasPortal),baseLojasPortal);
-assert.deepEqual(ids('base lojas','corporate','admin',true),['baseLojas']);
+assert.deepEqual(ids('base lojas','corporate','admin',true),['paineisOperacoes']);
 assert.deepEqual(ids('base lojas','store','marketing',true),[]);
 nav.get('central').style.display='none';
 assert.deepEqual(ids('base lojas','corporate','admin',true),[]);
@@ -123,3 +123,13 @@ assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),ops[0]
 pop=null;assert.equal(ctx.conectaOpenOpsPanel_(ops[0].url),false);
 assert.ok(html.includes('id="page-paineisOperacoes"')&&html.includes('id="page-relatorios"'));
 console.log('OK — BR-082: oito painéis de Operações, busca, escopo e abertura individual.');
+
+ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
+assert.equal(ctx.conectaOpsBaseLojasMatches_('base lojas'),true);
+assert.equal(ctx.conectaOpsBaseLojasMatches_(''),true);
+assert.equal(ctx.conectaOpsBaseLojasMatches_('hora pico'),false);
+assert.equal(ids('','corporate','admin',true).includes('baseLojas'),false);
+ctx.APP_DATA={};
+assert.equal(ctx.conectaOpsBaseLojasMatches_(''),false);
+assert.ok(src.includes('#opsPanelsCatalog [data-conecta-base-lojas]')&&src.includes('Consulta de lojas'));
+console.log('OK — BR-083: Base Lojas dentro do catálogo, com busca e sem duplicação.');

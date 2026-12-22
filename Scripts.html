@@ -60,7 +60,7 @@ function bindEvents(){
     var nav=e.target.closest('[data-page]');if(nav){showPage(nav.getAttribute('data-page'));}
     var campaign=e.target.closest('[data-conecta-campanhas]');
     if(campaign&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenCampaignPanel_())e.preventDefault();
-    var baseLojas=e.target.closest('#conectaHomeModules [data-conecta-base-lojas]');
+    var baseLojas=e.target.closest('#opsPanelsCatalog [data-conecta-base-lojas]');
     if(baseLojas&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenBaseLojas_())e.preventDefault();
     var opsPanel=e.target.closest('#opsPanelsCatalog [data-ops-panel]');
     if(opsPanel&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenOpsPanel_(opsPanel.getAttribute('href')))e.preventDefault();
@@ -376,7 +376,6 @@ var CONECTA_HOME_MODULES_=[
  ['comunicados','Comunicados','Operação','avisos notícias leitura'],
  ['paineisOperacoes','Painéis de Operações','Operação','relatórios dashboards indicadores vendas perda estoque'],
  ['central','Central de Operações','Operação','links úteis sistemas ferramentas'],
- ['baseLojas','Base Lojas','Operação','cadastro consulta atualização lojas'],
  ['calendario','Calendário','Minha rotina','agenda pedidos entregas promoções'],
  ['agenda','Agenda','Minha rotina','rotina eventos calendário'],
  ['cronograma','Cronograma de demandas','Minha rotina','prazos etapas planejamento'],
@@ -396,16 +395,16 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
  return CONECTA_HOME_MODULES_.filter(function(item){
   var page=item[0];
   if(page==='painelCampanhas'&&!conectaCampaignPanelUrl_())return false;
-  if(page==='baseLojas'&&!conectaBaseLojasPortalUrl_())return false;
   if(page==='paineisOperacoes'&&!conectaOpsPanelsAllowed_(sidebar,mode,role))return false;
-  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':(page==='baseLojas'||page==='paineisOperacoes')?'central':page)+'"]');
+  var nav=sidebar.querySelector('.nav-btn[data-page="'+(page==='painelCampanhas'?'campanhas':page==='paineisOperacoes'?'central':page)+'"]');
   if(!nav||nav.hidden||nav.style.display==='none')return false;
   if(!role)return false;
   if(mode==='store'&&role!=='loja'&&['campanhas','painelCampanhas','respostas','cronograma'].indexOf(page)<0)return false;
   if((page==='relatorios'||page==='acessos')&&role!=='admin')return false;
   if(page==='visitas'&&(!canVisit||mode!=='corporate'||role==='loja'))return false;
   if(role==='loja'&&['cronograma','respostas','lojas','visitas','acessos','relatorios'].indexOf(page)>=0)return false;
-  var label=norm(item.slice(1).join(' '));
+  var extras=page==='paineisOperacoes'&&conectaBaseLojasPortalUrl_()?' Base Lojas consulta de lojas':'';
+  var label=norm(item.slice(1).join(' ')+extras);
   return terms.every(function(term){return label.indexOf(term)>=0;});
  });
 }
@@ -426,13 +425,21 @@ function conectaOpenOpsPanel_(url){
  if(!valid||!conectaOpsPanelsItems_('').some(function(item){return centralSafeUrl_(item.url)===valid;}))return false;
  return conectaOpenTrustedDestination_(valid,'painel de Operações');
 }
+function conectaOpsBaseLojasMatches_(query){
+ if(!conectaBaseLojasPortalUrl_())return false;
+ var terms=String(query||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().split(/\s+/).filter(Boolean);
+ return terms.every(function(term){return 'base lojas consulta cadastro operacoes'.indexOf(term)>=0;});
+}
 function renderConectaOpsPanels_(){
  var host=document.getElementById('opsPanelsCatalog'),input=document.getElementById('opsPanelsSearch'),count=document.getElementById('opsPanelsCount');
  if(!host||!input||!count)return;
- var items=conectaOpsPanelsItems_(input.value),groups=[];
+ var items=conectaOpsPanelsItems_(input.value),groups=[],showBase=conectaOpsBaseLojasMatches_(input.value);
  items.forEach(function(item){if(groups.indexOf(item.group)<0)groups.push(item.group);});
- count.textContent=items.length?(items.length===1?'1 painel':items.length+' painéis'):'Nenhum painel encontrado.';
- host.innerHTML=groups.map(function(group){
+ count.textContent=items.length?(items.length===1?'1 painel':items.length+' painéis')+(showBase?' e 1 consulta':''):(showBase?'1 consulta':'Nenhum painel ou consulta encontrada.');
+ var consulta=showBase?'<section class="conecta-ops-panels-group"><h3>Consulta de lojas</h3><div class="conecta-ops-panels-grid conecta-ops-consultas-grid">'+
+  '<a class="conecta-ops-panel-tile" data-conecta-base-lojas href="'+safe(conectaBaseLojasPortalUrl_())+'" target="_blank" rel="noopener noreferrer">'+
+  '<span class="eyebrow">Portal</span><strong>Base Lojas</strong><span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a></div></section>':'';
+ host.innerHTML=consulta+groups.map(function(group){
   return '<section class="conecta-ops-panels-group"><h3>'+safe(group)+'</h3><div class="conecta-ops-panels-grid">'+items.filter(function(item){return item.group===group;}).map(function(item){
    return '<a class="conecta-ops-panel-tile" data-ops-panel href="'+safe(centralSafeUrl_(item.url))+'" target="_blank" rel="noopener noreferrer"><span class="eyebrow">Painel</span><strong>'+safe(item.name)+'</strong><span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>';
   }).join('')+'</div></section>';
@@ -457,7 +464,6 @@ function renderConectaHomeCatalog_(){
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas','central'].indexOf(item[0])>=0;
      if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile" data-conecta-campanhas href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
-     if(item[0]==='baseLojas')return '<a class="conecta-module-tile" data-conecta-base-lojas href="'+safe(conectaBaseLojasPortalUrl_())+'" target="_blank" rel="noopener noreferrer"><strong>Base Lojas</strong><span aria-hidden="true">↗</span></a>';
      return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+'" data-page="'+safe(item[0])+'">'+
       '<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
     }).join('')+'</div></section>';
