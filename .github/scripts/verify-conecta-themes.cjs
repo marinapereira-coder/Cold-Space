@@ -48,3 +48,21 @@ assert.ok(css.includes('body:not(.dark-mode) .app-shell .main{background-color:v
 assert.ok(!/font-(size|family|weight)|font:/.test(prisma));
 assert.ok(read('docs/BANCO_DE_REGRAS_BACIO_CONECTA.md').includes('BR-074'));
 console.log('OK — paleta Prisma restrita ao modo claro, sem trocar tipografia.');
+
+// BR-082: os dois catálogos compartilham a mesma superfície, inclusive em modo claro.
+const opsSelector='.app-shell :is(#page-paineisOperacoes,#page-deliveryTools) .conecta-ops-panels-header';
+for(const id of ['deliveryTools','paineisOperacoes']){
+ const page=html.slice(html.indexOf('id="page-'+id+'"'),html.indexOf('</section>',html.indexOf('id="page-'+id+'"')));
+ assert.ok(page.includes('class="section conecta-ops-panels-header"'));
+}
+assert.ok(css.includes(opsSelector+'{padding:24px clamp(18px,4vw,42px);background:linear-gradient(115deg,#301911,#654334);color:#fff6ea;'));
+assert.ok(css.includes(opsSelector+' .page-title{color:inherit;'));
+assert.ok(css.includes(opsSelector+' p{color:#f6e0ca;'));
+assert.ok(css.includes(opsSelector+' :is(.eyebrow,.label){color:#f6e0ca}'));
+assert.ok(!/(^|\n)\.conecta-ops-panels-header p\s*\{/.test(css),'Texto claro não deve vazar para cabeçalho sem superfície correspondente');
+function luminance(hex){const rgb=hex.match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];}
+for(const bg of ['301911','654334'])for(const fg of ['fff6ea','f6e0ca']){
+ const ratio=(luminance(fg)+.05)/(luminance(bg)+.05);
+ assert.ok(ratio>=4.5,`Contraste insuficiente ${fg}/${bg}: ${ratio}`);
+}
+console.log('OK — cabeçalhos Delivery e Painéis: contraste WCAG AA no degradê compartilhado; paleta e rotas preservadas.');
