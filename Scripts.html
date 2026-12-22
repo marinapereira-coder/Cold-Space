@@ -55,6 +55,8 @@ window.addEventListener('load',function(){
 function bindEvents(){
   initNavigationGroups_();
   document.addEventListener('click',function(e){
+    var homeNotice=e.target.closest('#homeAnnouncements [data-home-notice]');
+    if(homeNotice){openDemandDetail(homeNotice.getAttribute('data-home-notice'));return;}
     var nav=e.target.closest('[data-page]');if(nav){showPage(nav.getAttribute('data-page'));}
     var campaign=e.target.closest('[data-conecta-campanhas]');
     if(campaign&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenCampaignPanel_())e.preventDefault();
@@ -435,7 +437,7 @@ function renderHome(){
   if(legacyCampaigns)legacyCampaigns.hidden=!!conectaCampaignPanelUrl_();
   var campaigns=(APP_DATA.campaigns||[]).slice(0,2);
   document.getElementById('homeCampaigns').innerHTML=campaigns.length?campaigns.map(function(c){var p=Math.max(0,Math.min(100,Number(c.progress||0)));return '<div class="campaign-card" onclick="openDemandDetail(\''+safeJs(c.id)+'\')"><div><span class="eyebrow" style="color:#f3d8b2">'+safe(c.deadlineLabel||'Campanha')+'</span><h4>'+safe(c.title)+'</h4><p>'+safe(c.description)+'</p><div class="progress"><span style="width:'+p+'%"></span></div><div class="progress-label">'+safe(c.progressLabel||p+'% concluído')+'</div></div></div>';}).join(''):'<div class="empty">Nenhuma campanha em andamento.</div>';
-  document.getElementById('homeAnnouncements').innerHTML=(APP_DATA.announcements||[]).slice(0,3).map(announcementHtml).join('')||'<div class="empty">Nenhum comunicado recente.</div>';
+  document.getElementById('homeAnnouncements').innerHTML=conectaHomeAnnouncementsHtml_(APP_DATA.announcements);
   var priorities=document.getElementById('homePriorities');
   if(priorities)priorities.hidden=CURRENT_ROLE==='loja';
   renderStoreHomeActivity_();
@@ -841,6 +843,22 @@ function renderNotices(){
  if(bar)bar.innerHTML=conectaBulkToolbar_('comunicado',ids);
  document.getElementById('noticeList').innerHTML=list.length?list.map(announcementHtml).join(''):
   '<div class="empty"><strong>Nenhum comunicado</strong>Não há comunicados com esse filtro.</div>';
+}
+function conectaHomeAnnouncementsHtml_(items){
+ var previews=(Array.isArray(items)?items:[]).slice(0,3);
+ if(!previews.length)return '<p class="conecta-notice-empty">Nenhum comunicado recente.</p>';
+ return '<ul class="conecta-notice-list">'+previews.map(function(n){
+  n=n||{};
+  var correction=n.requiresCorrection===true&&!!n.demandId;
+  var id=correction?String(n.demandId):(n.isComunicado===true&&n.id?String(n.id):'');
+  var title=safe(n.title||'Comunicado');
+  var date=String(n.dateLabel||'');
+  return '<li><button type="button" class="conecta-notice-row" '+(id?'data-home-notice="'+safe(id)+'"':'data-page="comunicados"')+'>'+
+   '<span class="conecta-notice-text"><span class="conecta-notice-title">'+title+'</span>'+
+   (correction?'<small class="conecta-notice-status">Aguardando correção</small>':'')+'</span>'+
+   (date?'<small class="conecta-notice-date">'+safe(date)+'</small>':'')+
+   '<span class="conecta-notice-arrow" aria-hidden="true">›</span></button></li>';
+ }).join('')+'</ul>';
 }
 function announcementHtml(n){
  var action=n.requiresCorrection===true&&!!n.demandId;
