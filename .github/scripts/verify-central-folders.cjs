@@ -131,6 +131,8 @@ context.CENTRAL_BROWSE_ALL=false;context.renderCentralLinks_();
 assert.equal(results.hidden,true);
 assert.ok(rules.includes('BR-062'),'Banco de Regras deve documentar a pesquisa e as pastas');
 assert.ok(styles.includes('.central-search-home')&&styles.includes('.central-main-sections.central-is-searching'));
+assert.ok(styles.includes('#page-central .central-link-grid>.central-link-item')&&styles.includes('background:linear-gradient(30deg,#301a13,#6b4736)')&&styles.includes('font:600 clamp(20px,2.05vw,26px)/1.15 Cormorant,Georgia,serif'),'Cards chocolate com tipografia dos painéis');
+assert.ok(styles.includes('@media(max-width:1100px){#page-central .central-link-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}')&&styles.includes('@media(max-width:760px){#page-central .central-link-grid{grid-template-columns:minmax(0,1fr);'),'Grades responsivas de 3/2/1');
 console.log('OK — Painéis: catálogo de 111 referências, pesquisa visível, acentos, pastas e atalhos preservados.');
 
 // Organização dos oito painéis de Operações (nenhum destino removido).
@@ -150,6 +152,7 @@ assert.equal(folders[0].counter.textContent,'33 links');
 assert.equal((list.innerHTML.match(/class="central-link-item/g)||[]).length,33);
 for(const p of expected)assert.ok(list.innerHTML.includes(context.safe(p.url)),p.name+' permanece na pasta Operações');
 assert.ok(list.innerHTML.includes('Solicitações e histórico')&&list.innerHTML.includes('Base Lojas — portal')&&list.innerHTML.includes('Base Lojas — aplicativo'));
+assert.ok(list.innerHTML.includes('Abrir no Conecta →')&&list.innerHTML.includes('Abrir em nova aba ↗')&&list.innerHTML.includes('target="_blank" rel="noopener noreferrer"'),'Ação interna distinta do destino externo');
 context.CENTRAL_SELECTED_DEPARTMENT='all';context.CENTRAL_BROWSE_ALL=true;context.renderCentralLinks_();
 assert.equal((list.innerHTML.match(/class="central-link-item/g)||[]).length,111);
 for(const p of context.CENTRAL_LINKS_CATALOG.filter(x=>x.department!=='delivery'))assert.ok(list.innerHTML.includes(context.safe(p.url)),p.name+' continua disponível');
@@ -157,7 +160,14 @@ for(const p of context.CENTRAL_LINKS_CATALOG.filter(x=>x.department==='delivery'
 assert.ok(folders[6].hidden);
 assert.equal(context.conectaDeliveryTools_().length,5);
 context.renderConectaDeliveryTools_();
+assert.ok(index.includes('id="deliveryToolsSearch"')&&index.includes('id="deliveryToolsCount"')&&index.includes('conecta-panels-hero'),'Busca Delivery e hero Painéis');
+assert.ok(styles.includes('var(--conecta-bacio-photo)')&&styles.includes('central-search-home.conecta-panels-hero'),'Foto Bacio existente no hero');
 assert.ok(nodes.deliveryToolsCatalog.innerHTML.includes('Indicadores de Gestão de Cardápio')&&nodes.deliveryToolsCatalog.innerHTML.includes('SAC e Suporte Delivery')&&nodes.deliveryToolsCatalog.innerHTML.includes('Delivery — Portal')&&nodes.deliveryToolsCatalog.innerHTML.includes('Campanhas Promocionais')&&nodes.deliveryToolsCatalog.innerHTML.includes('https://app.tryotter.com/'));
+nodes.deliveryToolsSearch={value:'otter'};nodes.deliveryToolsCount={textContent:''};context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'1 ferramenta encontrada');assert.ok(nodes.deliveryToolsCatalog.innerHTML.includes('https://app.tryotter.com/'));assert.ok(!nodes.deliveryToolsCatalog.innerHTML.includes('Campanhas Promocionais'));
+nodes.deliveryToolsSearch.value='gestão cardápio';context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'2 ferramentas encontradas');
+nodes.deliveryToolsSearch.value='SAC';context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'1 ferramenta encontrada');assert.ok(nodes.deliveryToolsCatalog.innerHTML.includes('SAC e Suporte Delivery'));
+nodes.deliveryToolsSearch.value='naoexistente';context.renderConectaDeliveryTools_();assert.ok(nodes.deliveryToolsCatalog.innerHTML.includes('Nenhuma ferramenta encontrada.'));
+nodes.deliveryToolsSearch.value='';context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'5 ferramentas encontradas');
 input.value='Perda de Faturamento';context.CENTRAL_BROWSE_ALL=false;context.renderCentralLinks_();
 assert.ok(list.innerHTML.includes('Perda de Faturamento'));assert.ok(!list.innerHTML.includes('data-central-delivery'));
 input.value='Otter';context.renderCentralLinks_();assert.ok(list.innerHTML.includes('data-central-delivery'));
