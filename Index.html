@@ -1295,7 +1295,7 @@
             <button type="button" id="centralFavoritesToggle" class="central-gelato-button" aria-label="Abrir sites mais usados" aria-controls="centralFavoritesPanel" aria-expanded="false" title="Sites mais usados"><span aria-hidden="true">🍦</span></button>
             <span class="eyebrow">Conhecimento operacional</span>
             <h2 id="centralPanelsTitle" class="page-title">Painéis de Operações</h2>
-            <p class="subtitle">Pesquise sistemas, documentos e processos ou abra uma pasta do seu departamento.</p>
+            <p id="centralPanelsSubtitle" class="subtitle">Pesquise sistemas, documentos e processos de Operações.</p>
             <div class="central-favorites-panel" id="centralFavoritesPanel" hidden>
               <div class="central-favorites-heading"><strong>Sites mais usados</strong><span>Acessos do dia a dia</span></div>
               <div class="central-favorites-grid">
@@ -1307,42 +1307,28 @@
               <div class="central-favorites-heading central-favorites-subheading"><strong>Ferramentas rápidas</strong></div>
               <div class="central-favorites-grid central-favorites-tools">
                 
-                <button type="button" class="central-favorite-link" data-central-quick="Base Lojas"><strong>Base de Lojas</strong><span>Planilha ↗</span></button>
-                <button type="button" class="central-favorite-link" data-central-quick="Base Lojas — aplicativo"><strong>Base Lojas — aplicativo</strong><span>Aplicativo ↗</span></button>
+                <button type="button" class="central-favorite-link" id="centralBaseFavorite" hidden><strong>Base Lojas — portal</strong><span>Portal ↗</span></button>
                 <button type="button" class="central-favorite-link" data-central-quick="Vendas"><strong>Vendas</strong><span>Aplicativo ↗</span></button>
                 <button type="button" class="central-favorite-link" data-central-quick="Tomticket"><strong>Tomticket</strong><span>Chamados ↗</span></button>
                 <button type="button" class="central-favorite-link" data-central-quick="UNIBACIO"><strong>UNIBACIO — materiais</strong><span>Recurso cadastrado ↗</span></button>
               </div>
             </div>
             <form id="centralSearchForm" class="central-search-wrap" role="search">
-              <label class="central-search-label" for="centralSearch">Pesquisar nos Painéis de Operações</label>
+              <label id="centralSearchLabel" class="central-search-label" for="centralSearch">Pesquisar nos Painéis de Operações</label>
               <svg class="central-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.8 15.8 5.2 5.2"/></svg>
               <input id="centralSearch" name="centralSearch" class="field central-search" type="search" autocomplete="off" placeholder="Pesquise por nome, sistema, documento ou departamento…" aria-controls="centralLinksList"/>
               <button id="centralSearchClear" class="central-search-clear" type="button" hidden aria-label="Limpar pesquisa">Limpar</button>
             </form>
-            <p id="centralSearchFeedback" class="central-search-feedback" aria-live="polite">Experimente pesquisar: Base Lojas, CIAO! ou Manutenção.</p>
+            <p id="centralSearchFeedback" class="central-search-feedback" aria-live="polite">Consulte os recursos de Operações.</p>
           </div>
           <div id="centralMainSections" class="central-main-sections">
-            <section id="centralLinksArea" class="section central-section central-links-section" aria-label="Resultados e biblioteca de links" hidden>
-              <div class="section-head central-links-head"><div><span class="eyebrow">Biblioteca de ferramentas</span><h3 id="centralLinksTitle">Links encontrados</h3><p id="centralLinksSubtitle">Pesquise ou selecione uma pasta.</p></div></div>
+            <section id="centralLinksArea" class="section central-section central-links-section" aria-label="Resultados e biblioteca de links">
+              <div class="section-head central-links-head"><div><span class="eyebrow">Biblioteca de ferramentas</span><h3 id="centralLinksTitle">Links encontrados</h3><p id="centralLinksSubtitle">Consulte os recursos de Operações.</p></div></div>
               <div id="centralLinksList" class="central-links-list" aria-live="polite"></div>
               <p class="central-links-access-note">Links externos abrem em nova guia. Algumas ferramentas exigem login corporativo e respeitam suas permissões originais.</p>
             </section>
-            <section id="centralFolderSection" class="section central-section central-folders-section">
-              <div class="section-head central-folders-head"><div><span class="eyebrow">Navegue por área</span><h3>Pastas por departamento</h3><p>Abra uma pasta para consultar os links organizados por assunto.</p></div><button id="centralViewAllBtn" type="button" class="btn soft central-all-btn">Ver todos os links</button></div>
-              <div id="centralDepartmentGrid" class="central-department-grid">
-            <button type="button" class="central-department-card" data-central-department="operacoes" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">Operações</strong><span class="central-folder-description">Sistemas, planilhas e indicadores.</span></button>
-            <button type="button" class="central-department-card" data-central-department="rh" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">RH & Pessoas</strong><span class="central-folder-description">Benefícios e informações de pessoal.</span></button>
-            <button type="button" class="central-department-card" data-central-department="qualidade" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">Qualidade</strong><span class="central-folder-description">CIAO!, auditorias e boas práticas.</span></button>
-            <button type="button" class="central-department-card" data-central-department="manutencao" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">Manutenção</strong><span class="central-folder-description">Chamados e cronogramas.</span></button>
-            <button type="button" class="central-department-card" data-central-department="treinamento" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">Treinamento</strong><span class="central-folder-description">Uni Bacio e materiais.</span></button>
-            <button type="button" class="central-department-card" data-central-department="marketing" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">Marketing & Growth</strong><span class="central-folder-description">Campanhas e comunicação.</span></button>
-            <button type="button" class="central-department-card" data-central-department="delivery" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">Delivery</strong><span class="central-folder-description">Cardápio e plataformas.</span></button>
-            <button type="button" class="central-department-card" data-central-department="financeiro" aria-controls="centralLinksArea" aria-expanded="false" aria-pressed="false"><span class="central-card-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 14a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V14Z"/><path d="M5 19h38"/></svg></span><strong class="central-folder-name">Financeiro</strong><span class="central-folder-description">Notas, CMV e controles.</span></button>
-              </div>
-            </section>
           </div>
-          <div class="central-bottom-grid">
+          <div id="centralOperationsExtras" class="central-bottom-grid">
             <section class="central-info-panel"><span class="eyebrow">Atualizações</span><h3>Novidades dos Painéis</h3><div class="central-info-row"><div><strong>Manual de Boas Práticas CIAO! 2026</strong><span>Qualidade - conteúdo oficial</span></div><b>Novo</b></div><div class="central-info-row"><div><strong>Cronograma de Manutenção Preventiva</strong><span>Manutenção - documento atualizado</span></div><b>Atualizado</b></div></section>
             <section class="central-info-panel"><span class="eyebrow">Próximos</span><h3>Datas importantes</h3><div class="central-info-row"><div><strong>Workshop Consultores</strong><span>Treinamento</span></div></div><div class="central-info-row"><div><strong>Campanha promocional</strong><span>Growth</span></div></div></section>
           </div>

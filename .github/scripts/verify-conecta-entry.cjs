@@ -63,8 +63,8 @@ for(const bad of [campaignFake+'?campo=x',campaignFake+'#campo',campaignFake.rep
  assert.deepEqual(ids('tropicale','corporate','admin',true),[]);
 }
 ctx.APP_DATA={campanhasPortalUrl:campaignFake};
-assert.deepEqual(ids('tropicale','corporate','admin',true),['paineisOperacoes']);
-assert.deepEqual(ids('tropicale','store','loja',false),['paineisOperacoes']);
+assert.deepEqual(ids('tropicale','corporate','admin',true),['paineisMarketing']);
+assert.deepEqual(ids('tropicale','store','loja',false),['paineisMarketing']);
 assert.deepEqual(ids('tropicale','corporate','',true),[]);
 pop=nextWindow();assert.equal(ctx.conectaOpenCampaignPanel_(),true);
 assert.equal(pop.opener,null);timers.shift()();assert.equal(opened.at(-1),campaignFake);
@@ -98,7 +98,7 @@ nav.get('central').style.display='';
 for(const bad of [baseLojasPortal+'?url=x',baseLojasPortal+'#pagina',baseLojasPortal.replace('sites.google.com','outside.example'),baseLojasPortal.replace('/bdil.com.br/','/example.com/'),'']){
  ctx.APP_DATA={baseLojasPortalUrl:bad};
  assert.equal(codeCtx.validaBaseLojasConecta_(bad),'');
- assert.deepEqual(ids('base lojas','corporate','admin',true),['paineisOperacoes'],'Planilha e aplicativo continuam acessíveis sem o portal configurado');
+ assert.deepEqual(ids('base lojas','corporate','admin',true),[],'Links antigos não podem reaparecer se o portal não estiver configurado');
 }
 ctx.APP_DATA={baseLojasPortalUrl:baseLojasPortal};
 pop=nextWindow();assert.equal(ctx.conectaOpenBaseLojas_(),true);assert.equal(pop.opener,null);
@@ -173,3 +173,12 @@ assert.equal(opsCount.textContent,'8 painéis e 1 consulta');
 opsSearch.value='base lojas';ctx.renderConectaOpsPanels_();assert.equal((opsHost.innerHTML.match(/data-ops-panel/g)||[]).length,0);
 assert.ok(opsHost.innerHTML.includes(baseLojasPortal));
 console.log('OK — composição PR60/61/62: Base Lojas dentro de Painéis de Operações, Delivery/Otter e acessos separados.');
+
+// Sete departamentos diretos, Delivery separado, permissões e busca por setor.
+const allDepartments=['paineisOperacoes','paineisRH','paineisQualidade','paineisManutencao','paineisTreinamento','paineisMarketing','paineisFinanceiro'];
+for(const p of allDepartments){assert.ok(ids('','corporate','admin',true).includes(p));assert.ok(ids('','store','loja',false).includes(p));assert.ok(!ids('','store','marketing',false).includes(p));}
+assert.deepEqual(ids('folha de ponto','corporate','admin',true),['paineisRH']);
+assert.deepEqual(ids('tropicale','corporate','admin',true),[]); // painel não configurado neste cenário
+assert.deepEqual(ids('otter','corporate','admin',true),['deliveryTools']);
+assert.ok(!ids('qualidade','corporate','admin',true).includes('paineisOperacoes'));
+console.log('OK — BR-091: cartões departamentais diretamente na Minha Área, sem ampliar acessos.');
