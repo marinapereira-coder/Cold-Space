@@ -4657,4 +4657,26 @@ body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-pan
 .central-link-item.conecta-campaign-folder-tile .conecta-campaign-photo[hidden],.central-department-card[hidden]{display:none!important;}
 .central-link-item[data-central-request-history]{text-align:left;cursor:pointer;}
 #page-central #centralOperationsExtras[hidden],#page-central #centralFavoritesToggle[hidden],#page-central #centralBaseFavorite[hidden]{display:none!important;}
+/* BR-092 — identidade Conecta: coração em rede e fotografias Bacio originais. */
+.conecta-portal-name{display:inline-flex;align-items:center;gap:10px}
+.conecta-heart-mark{width:clamp(31px,4.1vw,57px);height:auto;flex:0 0 auto;color:#fff5e9;overflow:visible}
+.conecta-panel-photo[hidden]{display:none!important}
+.app-shell #page-home .conecta-module-tile .conecta-panel-photo{position:absolute;inset:0 0 0 auto;width:58%;height:100%;object-fit:cover;object-position:center;z-index:-2}
+.app-shell #page-home .conecta-module-tile.conecta-visual-ready:has(.conecta-panel-photo):before{background:linear-gradient(90deg,#301911 0%,#301911 33%,#301911b0 58%,#30191125 100%)}
+.app-shell #page-home .conecta-module-tile.conecta-visual-ready:has(.conecta-panel-photo){background:#301911}
+.app-shell #page-home .conecta-module-tile.conecta-visual-ready:has(.conecta-panel-photo) strong{max-width:90%;text-shadow:0 1px 3px #301911}
+.app-shell #page-central .central-search-home.conecta-panels-hero{isolation:isolate}
+.app-shell #page-central .central-search-home.conecta-panels-hero.conecta-visual-ready{background-image:none}
+.app-shell #page-central .conecta-department-photo{position:absolute;right:0;top:0;width:52%;height:100%;object-fit:cover;object-position:center;z-index:-2;border-radius:0 10px 10px 0}
+.app-shell #page-central .conecta-panels-hero.conecta-visual-ready:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:-1;background:linear-gradient(90deg,#301911 0%,#301911 43%,#301911e7 50%,#30191124 100%)}
+#page-deliveryTools .conecta-ops-panel-tile:has(.conecta-panel-photo){position:relative;isolation:isolate;overflow:hidden}
+#page-deliveryTools .conecta-ops-panel-tile .conecta-panel-photo{position:absolute;inset:0 0 0 auto;width:50%;height:100%;object-fit:cover;z-index:-2}
+#page-deliveryTools .conecta-ops-panel-tile.conecta-visual-ready:has(.conecta-panel-photo){background:#301911}
+#page-deliveryTools .conecta-ops-panel-tile.conecta-visual-ready:has(.conecta-panel-photo):before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#301911 0%,#301911 42%,#301911b8 68%,#30191130 100%)}
+#page-deliveryTools .conecta-ops-panel-tile.conecta-visual-ready:has(.conecta-panel-photo)>:not(img){max-width:83%;text-shadow:0 1px 3px #301911}
+@media(max-width:760px){
+ .app-shell #page-central .conecta-department-photo{width:100%;border-radius:inherit}
+ .app-shell #page-central .conecta-panels-hero.conecta-visual-ready:before{background:linear-gradient(90deg,#301911f4,#301911c7)}
+}
+@media(max-width:530px){.conecta-portal-name{gap:6px;padding-right:6px}.conecta-heart-mark{width:27px}}
 </style>

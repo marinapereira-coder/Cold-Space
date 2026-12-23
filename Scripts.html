@@ -461,10 +461,12 @@ function renderConectaDeliveryTools_(){
  if(count)count.textContent=items.length===1?'1 ferramenta encontrada':items.length+' ferramentas encontradas';
  if(!items.length){host.innerHTML='<div class="conecta-delivery-empty"><strong>Nenhuma ferramenta encontrada.</strong><span>Experimente buscar por campanha, cardápio, SAC ou portal.</span></div>';return;}
  host.innerHTML=items.map(function(item){
-  var label='<strong>'+safe(item.title)+'</strong><span>'+safe(item.description)+'</span>';
+  var photo=item.id==='promocoes'?conectaPanelPhotoMarkup_('panel-promocoes'):'';
+  var label=photo+'<strong>'+safe(item.title)+'</strong><span>'+safe(item.description)+'</span>';
   return item.url?'<a class="conecta-ops-panel-tile" data-delivery-tool="'+safe(item.id)+'" href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>':
    '<div class="conecta-ops-panel-tile">'+label+'<span class="conecta-ops-panel-open">Link ainda não configurado</span></div>';
  }).join('');
+ if(typeof scheduleConectaDecorativeVisual_==='function')scheduleConectaDecorativeVisual_('panel-promocoes');
 }
 function conectaOpsPanelsItems_(query){
  var norm=function(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();};
@@ -501,26 +503,40 @@ function renderConectaOpsPanels_(){
 }
 // Fotos decorativas: carregamento assíncrono apenas quando o destino estiver visível.
 var conectaVisualCache_={},conectaVisualBusy_={};
-function conectaVisualTarget_(kind){
- if(kind==='delivery')return document.getElementById('conectaDeliveryPhoto');
- if(kind==='campanhas'&&typeof document.querySelector==='function')return CURRENT_PAGE==='central'?document.querySelector('#centralLinksList [data-conecta-campanhas] .conecta-campaign-photo'):document.querySelector('#conectaHomeModules [data-conecta-campanhas] .conecta-campaign-photo');
- return null;
+function conectaPanelPhotoMarkup_(kind){
+ return '<img class="conecta-panel-photo" data-conecta-panel-photo="'+safe(kind)+'" width="740" height="620" alt="" decoding="async" loading="lazy" hidden>';
+}
+function conectaVisualTargets_(kind){
+ var targets=[];
+ if(kind==='delivery'){
+  var delivery=document.getElementById('conectaDeliveryPhoto');if(delivery)targets.push(delivery);
+ }
+ if(kind==='campanhas'&&typeof document.querySelector==='function'){
+  var campaign=CURRENT_PAGE==='central'?document.querySelector('#centralLinksList [data-conecta-campanhas] .conecta-campaign-photo'):document.querySelector('#conectaHomeModules [data-conecta-campanhas] .conecta-campaign-photo');
+  if(campaign)targets.push(campaign);
+ }
+ if((/^panel-[a-z]+$/.test(kind)||kind==='delivery')&&typeof document.querySelectorAll==='function'){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-conecta-panel-photo="'+kind+'"]'),function(img){if(targets.indexOf(img)<0)targets.push(img);});
+ }
+ return targets;
 }
 function applyConectaDecorativeVisual_(kind,source){
- var img=conectaVisualTarget_(kind);if(!img)return;
- img.onload=function(){
-  if(img.parentElement)img.parentElement.classList.add('conecta-visual-ready');
-  img.hidden=false;
- };
- img.onerror=function(){img.hidden=true;};
- img.loading='eager';img.src=source;
+ conectaVisualTargets_(kind).forEach(function(img){
+  img.onload=function(){
+   if(img.dataset.conectaPanelPhoto&&img.dataset.conectaPanelPhoto!==kind)return;
+   if(img.parentElement)img.parentElement.classList.add('conecta-visual-ready');
+   img.hidden=false;
+  };
+  img.onerror=function(){img.hidden=true;};
+  img.loading='eager';img.src=source;
+ });
 }
 function scheduleConectaDecorativeVisual_(kind){
- var img=conectaVisualTarget_(kind);
- if(!img||img.dataset.conectaVisualScheduled)return;
+ var targets=conectaVisualTargets_(kind);
+ if(!targets.length)return;
  if(conectaVisualCache_[kind]){applyConectaDecorativeVisual_(kind,conectaVisualCache_[kind]);return;}
  function request(){
-  if(!AUTH_MODE||conectaVisualBusy_[kind])return;
+  if(!AUTH_MODE||conectaVisualBusy_[kind]||conectaVisualCache_[kind])return;
   conectaVisualBusy_[kind]=true;
   var mode=AUTH_MODE,token=STORE_ACCESS_TOKEN;
   var run=google.script.run.withSuccessHandler(function(result){
@@ -531,12 +547,15 @@ function scheduleConectaDecorativeVisual_(kind){
   }).withFailureHandler(function(){conectaVisualBusy_[kind]=false;});
   if(mode==='store')run.getStoreConectaDecorativeVisual(token,kind);else run.getConectaDecorativeVisual(kind);
  }
- img.dataset.conectaVisualScheduled='true';
- var target=img.parentElement;
- if(target&&typeof IntersectionObserver==='function'){
-  var observe=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;})){observe.disconnect();request();}},{rootMargin:'80px'});
-  observe.observe(target);
- }else setTimeout(request,0);
+ targets.forEach(function(img){
+  if(img.dataset.conectaVisualScheduled===kind)return;
+  img.dataset.conectaVisualScheduled=kind;
+  var target=img.parentElement;
+  if(target&&typeof IntersectionObserver==='function'){
+   var observe=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;})){observe.disconnect();request();}},{rootMargin:'80px'});
+   observe.observe(target);
+  }else setTimeout(request,0);
+ });
 }
 
 function renderConectaHomeCatalog_(){
@@ -558,14 +577,16 @@ function renderConectaHomeCatalog_(){
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas'].indexOf(item[0])>=0; var primary=!!centralDepartmentForPage_(item[0])||item[0]==='deliveryTools';
      if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile conecta-campaign-photo-tile" data-conecta-campanhas href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><img class="conecta-campaign-photo" width="760" height="546" alt="" decoding="async" loading="lazy" hidden><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
+     var photoKind=item[0]==='deliveryTools'?'delivery':(primary?'panel-'+centralDepartmentForPage_(item[0]):'');
      return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+(primary?' conecta-primary-module':'')+'" data-page="'+safe(item[0])+'">'+
-      '<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
+      (photoKind?conectaPanelPhotoMarkup_(photoKind):'')+'<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
     }).join('')+'</div></section>';
   }).join('');
  }
  var label=items.length===1?'1 módulo disponível':(items.length?items.length+' módulos disponíveis':'Nenhum módulo encontrado.');
  if(count.textContent!==label)count.textContent=label;
  scheduleConectaDecorativeVisual_('campanhas');
+ items.forEach(function(item){var department=centralDepartmentForPage_(item[0]);if(department)scheduleConectaDecorativeVisual_('panel-'+department);else if(item[0]==='deliveryTools')scheduleConectaDecorativeVisual_('delivery');});
 }
 
 // Calendário de dezembro: requisição opcional e tardia, sem bloquear o bootstrap.
@@ -3975,6 +3996,11 @@ function centralDepartmentTitle_(department){
 }
 function prepareCentralDepartment_(department,query){
  CENTRAL_SELECTED_DEPARTMENT=department;
+ var photo=document.getElementById('conectaDepartmentPhoto');
+ if(photo&&photo.dataset&&photo.dataset.conectaPanelPhoto!=='panel-'+department){
+  photo.onload=null;photo.hidden=true;photo.removeAttribute('src');photo.dataset.conectaPanelPhoto='panel-'+department;
+  if(photo.parentElement)photo.parentElement.classList.remove('conecta-visual-ready');
+ }
  var label=centralDepartmentTitle_(department);
  var title=document.getElementById('centralPanelsTitle'),sub=document.getElementById('centralPanelsSubtitle'),searchLabel=document.getElementById('centralSearchLabel'),input=document.getElementById('centralSearch');
  if(title)title.textContent=label;
@@ -4201,7 +4227,7 @@ function renderCentralLinks_(){
      groups+'</section>';
    }).join('');
   }
-  if(typeof scheduleConectaDecorativeVisual_==='function')scheduleConectaDecorativeVisual_('campanhas');
+  if(typeof scheduleConectaDecorativeVisual_==='function'){scheduleConectaDecorativeVisual_('campanhas');scheduleConectaDecorativeVisual_('panel-'+selected);}
 }
 
 </script>
