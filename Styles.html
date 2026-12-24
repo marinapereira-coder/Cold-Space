@@ -4679,4 +4679,15 @@ body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-pan
  .app-shell #page-central .conecta-panels-hero.conecta-visual-ready:before{background:linear-gradient(90deg,#301911f4,#301911c7)}
 }
 @media(max-width:530px){.conecta-portal-name{gap:6px;padding-right:6px}.conecta-heart-mark{width:27px}}
+
+/* BR-094 — somente área particular autorizada, oculta por padrão. */
+#conectaPrivateShortcuts[hidden]{display:none!important}
+#conectaPrivateShortcuts{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--paper)}
+#conectaPrivateShortcuts .conecta-private-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:9px;align-items:end}
+#conectaPrivateShortcuts .conecta-private-form label{min-width:0}
+#conectaPrivateShortcuts .field{width:100%}
+#conectaPrivateShortcuts .conecta-private-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+#conectaPrivateShortcuts .conecta-private-row button:first-child{text-align:left;flex:1;overflow-wrap:anywhere}
+#conectaPrivateShortcuts #conectaPrivateStatus{margin-top:6px}
+@media(max-width:700px){#conectaPrivateShortcuts .conecta-private-form{grid-template-columns:minmax(0,1fr)}}
 </style>
