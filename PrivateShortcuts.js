@@ -1,4 +1,4 @@
-/** Bacio Conecta: atalhos privados por usuário efetivo, sem URLs ou identidades codificadas.
+/** Bacio Conecta: atalhos privados por identidade ativa, armazenados no Supabase server-side.
  * Flag global opcional, lista de bloqueio e rollout opcional em ScriptProperties.
  */
 function conectaPrivateShortcutContext_(){
@@ -7,11 +7,13 @@ function conectaPrivateShortcutContext_(){
   if(!email||!auth.user||!roleOf_(auth.user)||roleOf_(auth.user)==='loja'||auth.user.ativo!==true||
      String(auth.user.email||'').trim().toLowerCase()!==email)throw new Error('Atalhos privados não disponíveis.');
 
-  // UserProperties é por usuário efetivo. Recuse implantação executada como outra pessoa.
-  var effective=String(Session.getEffectiveUser().getEmail()||'').trim().toLowerCase();
-  if(effective!==email)throw new Error('Atalhos privados não disponíveis nesta sessão.');
+  // O Conecta executa como USER_DEPLOYING. A identidade ativa corporativa
+  // validada no cadastro é o único proprietário; jamais use o usuário efetivo.
+  var userId=String(auth.user.id||'').trim();
+  if(!/^[a-z0-9_-]{1,100}$/i.test(userId))throw new Error('Atalhos privados não disponíveis.');
   var config=PropertiesService.getScriptProperties(),flag=config.getProperty('CONECTA_PRIVATE_SHORTCUTS_ENABLED');
-  if(flag!==null&&flag!==''&&!/^(true|on|1)$/i.test(flag))throw new Error('Atalhos privados não disponíveis.');
+  // Fail closed até migration, autorização e validação operacional.
+  if(!/^(true|on|1)$/i.test(flag||''))throw new Error('Atalhos privados não disponíveis.');
   var denied,rollout;
   try{
    denied=JSON.parse(config.getProperty('CONECTA_PRIVATE_SHORTCUTS_DENIED')||'[]');
@@ -19,10 +21,10 @@ function conectaPrivateShortcutContext_(){
   }catch(e){throw new Error('Atalhos privados não disponíveis.');}
   var has=function(a){return a.some(function(x){return typeof x==='string'&&x.trim().toLowerCase()===email;});};
   if(!Array.isArray(denied)||has(denied)||(rollout!==null&&(!Array.isArray(rollout)||!has(rollout))))throw new Error('Atalhos privados não disponíveis.');
-  var props=PropertiesService.getUserProperties();
-  var digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,email,Utilities.Charset.UTF_8);
-  var key='CONECTA_PRIVATE_SHORTCUTS_'+digest.map(function(v){return ('0'+(v&255).toString(16)).slice(-2);}).join('');
-  return {props:props,key:key,email:email};
+  var digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,'conecta-private-v1:'+userId+'|'+email,Utilities.Charset.UTF_8);
+  var key=digest.map(function(v){return ('0'+(v&255).toString(16)).slice(-2);}).join('');
+  return {key:key,revision:null};
+
 }
 function conectaPrivateShortcutUrl_(raw){
   var v=String(raw||'').trim();
@@ -42,44 +44,38 @@ function conectaPrivateShortcutUrl_(raw){
 
 var CONECTA_PRIVATE_CATEGORIES_=['Ferramentas','Planilhas','Documentos','Formulários','Painéis','Projetos/IA','Pessoal'];
 var CONECTA_PRIVATE_LIMIT_=200;
-function conectaPrivateShortcutRead_(ctx){
- var bruto=ctx.props.getProperty(ctx.key),meta=bruto?JSON.parse(bruto):[],items=[];
- if(Array.isArray(meta))items=meta; // compatibilidade com formato inicial (ainda não publicado).
- else {
-  if(!meta||!/^[-a-z0-9]{20,64}$/i.test(meta.version||'')||!Number.isInteger(meta.parts)||meta.parts<1||meta.parts>24)throw new Error('Cadastro privado inválido.');
-  for(var i=0;i<meta.parts;i++){
-   var parte=ctx.props.getProperty(ctx.key+'_'+meta.version+'_'+i);
-   if(!parte)throw new Error('Cadastro privado incompleto.');
-   var linhas=JSON.parse(parte);if(!Array.isArray(linhas))throw new Error('Cadastro privado inválido.');
-   items=items.concat(linhas);
-  }
- }
- if(items.length>CONECTA_PRIVATE_LIMIT_)throw new Error('Cadastro privado inválido.');
- return items;
+// Uma linha JSONB por proprietário, com compare-and-swap de revisão.
+// Não usa UserProperties/Cache para armazenar links e não expõe owner/revisão de coleção ao cliente.
+function conectaPrivateShortcutRoute_(ctx){
+ if(!ctx||!/^([a-f0-9]{64})$/.test(ctx.key))throw new Error('Acesso privado indisponível.');
+ return '/rest/v1/bacio_conecta_private_shortcuts?owner_key=eq.'+ctx.key;
 }
-function conectaPrivateShortcutBytes_(texto){return Utilities.newBlob(texto).getBytes().length;}
+function conectaPrivateShortcutDb_(path,method,payload,prefer){
+ try{return supabaseRequest_(path,method,payload,prefer);}
+ catch(e){throw new Error('Armazenamento particular indisponível. Atualize a lista antes de tentar novamente.');}
+}
+function conectaPrivateShortcutRead_(ctx){
+ var rows=conectaPrivateShortcutDb_(conectaPrivateShortcutRoute_(ctx)+'&select=owner_key,revision,shortcuts&limit=1','get');
+ if(!Array.isArray(rows)||rows.length>1)throw new Error('Cadastro privado inválido.');
+ if(!rows.length){ctx.revision=0;return [];}
+ var row=rows[0];
+ if(row.owner_key!==ctx.key||!Number.isSafeInteger(row.revision)||row.revision<1||!Array.isArray(row.shortcuts)||row.shortcuts.length>CONECTA_PRIVATE_LIMIT_)throw new Error('Cadastro privado inválido.');
+ ctx.revision=row.revision;return row.shortcuts;
+}
 function conectaPrivateShortcutWrite_(ctx,items){
- if(!Array.isArray(items)||items.length>CONECTA_PRIVATE_LIMIT_)throw new Error('Limite de 200 atalhos particulares.');
- var parts=[],part=[];
- items.forEach(function(item){
-  var next=part.concat([item]);if(conectaPrivateShortcutBytes_(JSON.stringify(next))>7000){if(!part.length)throw new Error('Atalho acima do limite.');parts.push(part);part=[item];}else part=next;
- });
- parts.push(part);if(parts.length>24)throw new Error('Limite de armazenamento dos atalhos atingido.');
- var previousRaw=ctx.props.getProperty(ctx.key),previous=previousRaw?JSON.parse(previousRaw):[];
- var version=Utilities.getUuid(),written=[];
- try {
-  parts.forEach(function(rows,i){var key=ctx.key+'_'+version+'_'+i;ctx.props.setProperty(key,JSON.stringify(rows));written.push(key);});
-  // Commit único: somente após todas as partes gravadas.
-  ctx.props.setProperty(ctx.key,JSON.stringify({version:version,parts:parts.length}));
- }catch(e){
-  // Se o provedor confirmou a troca mas retornou erro, nunca apagar partes apontadas pelo manifesto.
-  var after;try{after=JSON.parse(ctx.props.getProperty(ctx.key)||'null');}catch(uncertain){throw new Error('Resultado não confirmado. Atualize a lista antes de tentar novamente.');}
-  if(!after||after.version!==version){written.forEach(function(k){try{ctx.props.deleteProperty(k);}catch(ignored){}});throw new Error('Falha ao salvar os atalhos; a versão anterior foi preservada.');}
+ if(!Array.isArray(items)||items.length>CONECTA_PRIVATE_LIMIT_||Utilities.newBlob(JSON.stringify(items)).getBytes().length>200000)throw new Error('Limite de armazenamento dos atalhos atingido.');
+ if(!Number.isSafeInteger(ctx.revision)||ctx.revision<0)throw new Error('Atualize a lista antes de salvar.');
+ // Revalida acesso e identidade inclusive após gerar/importar uma lista.
+ var current=conectaPrivateShortcutContext_();if(current.key!==ctx.key)throw new Error('Acesso privado indisponível.');
+ var revision=ctx.revision+1,rows;
+ if(ctx.revision===0){
+   // PK única impede sobrescrever uma coleção criada em paralelo. Nunca fazer upsert.
+   rows=conectaPrivateShortcutDb_('/rest/v1/bacio_conecta_private_shortcuts?select=owner_key,revision','post',{owner_key:ctx.key,revision:revision,shortcuts:items},'return=representation');
+ }else{
+   rows=conectaPrivateShortcutDb_(conectaPrivateShortcutRoute_(ctx)+'&revision=eq.'+ctx.revision+'&select=owner_key,revision','patch',{revision:revision,shortcuts:items},'return=representation');
  }
- // Limpa versões antigas somente depois do commit. Falhas de limpeza não invalidam a nova lista.
- if(previous&&!Array.isArray(previous)&&/^[-a-z0-9]{20,64}$/i.test(previous.version||'')&&Number.isInteger(previous.parts)&&previous.parts>=1&&previous.parts<=24){
-  for(var j=0;j<previous.parts;j++){try{ctx.props.deleteProperty(ctx.key+'_'+previous.version+'_'+j);}catch(ignored){}}
- }
+ if(!Array.isArray(rows)||rows.length!==1||rows[0].owner_key!==ctx.key||rows[0].revision!==revision)throw new Error('A lista mudou. Atualize os favoritos antes de tentar novamente.');
+ ctx.revision=revision;
 }
 function conectaPrivateShortcutCategory_(value,url){
  var cat=String(value||'').trim();if(cat){if(CONECTA_PRIVATE_CATEGORIES_.indexOf(cat)<0)throw new Error('Categoria inválida.');return cat;}
@@ -106,7 +102,7 @@ function saveConectaPrivateShortcut(input){
   var title=String(input.title||'').trim();
   if(!title||title.length>80||/[<>\u0000-\u001f\u007f]/.test(title))throw new Error('Informe um nome de até 80 caracteres, sem marcação.');
   var url=conectaPrivateShortcutUrl_(input.url);
-  var lock=LockService.getUserLock();lock.waitLock(10000);
+  var lock=LockService.getScriptLock();lock.waitLock(10000);
   try{
     ctx=conectaPrivateShortcutContext_(); // revalida revogação/identidade após aguardar.
     var items=conectaPrivateShortcutRead_(ctx);
@@ -120,7 +116,7 @@ function saveConectaPrivateShortcut(input){
 function deleteConectaPrivateShortcut(id){
   var ctx=conectaPrivateShortcutContext_();
   if(!/^[a-z0-9-]{20,64}$/i.test(String(id||'')))throw new Error('Atalho indisponível.');
-  var lock=LockService.getUserLock();lock.waitLock(10000);
+  var lock=LockService.getScriptLock();lock.waitLock(10000);
   try{
     ctx=conectaPrivateShortcutContext_();
     var items=conectaPrivateShortcutRead_(ctx),novos=items.filter(function(i){return i.id!==id;});
@@ -183,17 +179,17 @@ function conectaPrivateShortcutDigest_(items,texto){
 function previewConectaPrivateShortcutsImport(texto){
  var ctx=conectaPrivateShortcutContext_(),items=conectaPrivateShortcutRead_(ctx),plan=conectaPrivateShortcutImportPlan_(texto,items),nonce=Utilities.getUuid();
  // Cache contém somente hash e nonce, nunca URLs. A chave é por proprietário.
- CacheService.getUserCache().put('private_preview_'+ctx.key+'_'+nonce,conectaPrivateShortcutDigest_(items,texto),600);
+ CacheService.getScriptCache().put('private_preview_'+ctx.key+'_'+nonce,conectaPrivateShortcutDigest_([ctx.revision,items],texto),600);
  return {nonce:nonce,accepted:plan.accepted.length,report:plan.report};
 }
 function importConectaPrivateShortcuts(texto,nonce){
  var ctx=conectaPrivateShortcutContext_();
  if(!/^[-a-z0-9]{20,64}$/i.test(String(nonce||'')))throw Error('Prévia inválida.');
- var lock=LockService.getUserLock();lock.waitLock(10000);
+ var lock=LockService.getScriptLock();lock.waitLock(10000);
  try{
   ctx=conectaPrivateShortcutContext_();
-  var cache=CacheService.getUserCache(),key='private_preview_'+ctx.key+'_'+nonce,expected=cache.get(key),items=conectaPrivateShortcutRead_(ctx);
-  if(!expected||expected!==conectaPrivateShortcutDigest_(items,texto))throw Error('A lista ou cadastro mudou. Confira uma nova prévia.');
+  var cache=CacheService.getScriptCache(),key='private_preview_'+ctx.key+'_'+nonce,expected=cache.get(key),items=conectaPrivateShortcutRead_(ctx);
+  if(!expected||expected!==conectaPrivateShortcutDigest_([ctx.revision,items],texto))throw Error('A lista ou cadastro mudou. Confira uma nova prévia.');
   var plan=conectaPrivateShortcutImportPlan_(texto,items);
   if(!plan.accepted.length)throw Error('Nenhum novo atalho válido.');
   var novos=items.concat(plan.accepted.map(function(x){return {id:Utilities.getUuid(),title:x.title,url:x.url,category:x.category};}));
@@ -213,7 +209,7 @@ function updateConectaPrivateShortcut(input){
  var ctx=conectaPrivateShortcutContext_();input=input||{};
  var title=String(input.title||'').trim(),url=conectaPrivateShortcutUrl_(input.url),cat=conectaPrivateShortcutCategory_(input.category,url);
  if(!title||title.length>80||/[<>\u0000-\u001f\u007f]/.test(title)||!/^[-a-z0-9]{20,64}$/i.test(String(input.id||'')))throw Error('Informe um nome válido.');
- var lock=LockService.getUserLock();lock.waitLock(10000);
+ var lock=LockService.getScriptLock();lock.waitLock(10000);
  try{
   ctx=conectaPrivateShortcutContext_();
   var items=conectaPrivateShortcutRead_(ctx),i=items.findIndex(function(x){return x.id===input.id;});
