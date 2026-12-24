@@ -25,6 +25,13 @@ assert.equal(ids('','corporate','consultor',true).includes('acessos'),false);
 assert.equal(ids('','corporate','admin',false).includes('visitas'),false);
 assert.equal(ids('','corporate','admin',true).includes('visitas'),true);
 assert.deepEqual(ids('','corporate','',true),[]);
+const privateIds=(q,mode,role,allowed)=>Array.from(ctx.conectaHomeCatalogItems_(sidebar,q,mode,role,false,allowed),e=>e[0]);
+assert.deepEqual(privateIds('meus favoritos','corporate','admin',true),['privateFavorites']);
+assert.deepEqual(privateIds('meus favoritos','corporate','admin',false),[]);
+assert.deepEqual(privateIds('meus favoritos','corporate','loja',true),[]);
+assert.deepEqual(privateIds('meus favoritos','store','loja',true),[]);
+assert.equal(privateIds('inexistente','corporate','admin',true).includes('privateFavorites'),false);
+
 nav.get('relatorios').style.display='none';
 assert.deepEqual(ids('relatórios','corporate','admin',true),['paineisOperacoes']);
 const valid=ctx.CENTRAL_LINKS_CATALOG[0].url;
