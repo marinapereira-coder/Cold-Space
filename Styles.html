@@ -4762,6 +4762,10 @@ body.dark-mode .conecta-notice-row[data-conecta-icon]::before{background-image:v
 
 #conectaPrivateShortcuts .conecta-private-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
 #conectaPrivateShortcutList{max-height:420px;overflow-y:auto}
+#conectaPrivateShortcutList .conecta-private-category{display:flex;align-items:center;gap:8px;margin:12px 0 6px}
+#conectaPrivateShortcutList .conecta-private-category-icon{display:block;width:25px;height:25px;flex:0 0 25px;background:var(--conecta-icon-light) center/contain no-repeat}
+body.dark-mode #conectaPrivateShortcutList .conecta-private-category-icon{background-image:var(--conecta-icon-bright)}
+@media(forced-colors:active){#conectaPrivateShortcutList .conecta-private-category-icon{display:none}}
 #conectaPrivateShortcuts #conectaPrivateImport{margin-top:14px}
 #conectaPrivateShortcuts #conectaPrivateImportText{margin:7px 0;min-height:120px}
 #conectaPrivatePreviewList{max-height:200px;overflow-y:auto}
