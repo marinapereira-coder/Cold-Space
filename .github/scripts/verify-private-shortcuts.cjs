@@ -133,3 +133,27 @@ navctx.conectaPrivateCheckAccess_();const oldCap=pending.shift();navctx.APP_DATA
 
 
 console.log('OK — privado: autenticação ativa, corporativo ativo e flags de rollout/revogação, proprietário, outro administrador, loja, revogação, URL segura, limites, sem URL na lista e limpeza por sessão.');
+// BR-096: capture only by an explicit browser shortcut; safe navigation fragments; no write on open.
+const draft=u.conectaPrivateCaptureDraft_;
+const d1=draft('https://docs.google.com/spreadsheets/d/example123/edit?gid=123#gid=123','Tabela fictícia');
+assert.equal(d1.url,'https://docs.google.com/spreadsheets/d/example123/edit?gid=123#gid=123');assert.equal(d1.removed,false);
+assert.equal(draft('https://docs.google.com/presentation/d/example123/edit#slide=id.g123','Slides').url,'https://docs.google.com/presentation/d/example123/edit#slide=id.g123');
+assert.equal(draft('https://script.google.com/macros/s/example123/exec?page=monitor','Monitor').url,'https://script.google.com/macros/s/example123/exec?page=monitor');
+assert.equal(draft('https://example.test/app?gid=123#gid=123','Test').url,'https://example.test/app');
+assert.equal(draft('https://example.test/app?x=1#sample','Test').removed,true);
+for(const x of ['http://example.test','javascript:alert(1)','https://u:p@example.test/a','https://example.test/oauth/callback','https://example.test/a?access_token=secret','https://example.test/a#refresh%5Ftoken=secret','https://accounts.google.com/a','https://example.test/%61uth/abc','https://example.test/a?api_key=x'])assert.equal(draft(x,'Test'),null,x);
+assert.equal(draft('https://example.test/a','<script>foo</script>').title,'script foo /script');assert(draft('https://example.test/a','😀'.repeat(80)).title.length<=80);
+assert.equal(draft('https://example.test/'+'x'.repeat(700),'Test'),null);
+const dest='https://script.google.com/a/macros/bdil.com.br/s/'+'x'.repeat(35)+'/exec';
+let opened=[],alerts=[];u.window={CONECTA_WEB_APP_URL:dest,open(...a){opened.push(a);}};u.location={href:'https://example.test/a?x=1#section'};u.document.title='Página fictícia';u.alert=x=>alerts.push(x);
+const bookmark=u.conectaPrivateBookmarklet_();assert(bookmark.startsWith('javascript:'));vm.runInContext(decodeURIComponent(bookmark.slice(11)),u);assert.equal(opened.length,1);assert(opened[0][0].startsWith(dest+'#salvar-conecta='));assert.equal(opened[0][2],'noopener,noreferrer');assert(!opened[0][0].includes('?x=1'));
+u.location.href='https://example.test/auth';vm.runInContext(decodeURIComponent(bookmark.slice(11)),u);assert.equal(opened.length,1);assert.equal(alerts.length,1);
+// Mock the real capability → getLocation → page → list → form path, and deny stale account.
+const requests=[],callbacks=[];let captureLocation,clears=0,submit;
+const cd={};for(const m of index.matchAll(/id="(conectaPrivate[^"]+)"/g)){cd[m[1]]=el();cd[m[1]].addEventListener=(event,fn)=>{if(m[1]==='conectaPrivateShortcutForm'&&event==='submit')submit=fn;};}
+const cr=()=>({withSuccessHandler(fn){this.success=fn;return this;},withFailureHandler(fn){this.fail=fn;return this;},getConectaPrivateShortcutCapability(){requests.push('capability');callbacks.push(this.success);},getConectaPrivateShortcuts(){requests.push('list');callbacks.push(this.success);},saveConectaPrivateShortcut(payload){requests.push(['save',payload]);}});
+const cap=vm.createContext({APP_DATA:{user:{email:'owner@example.test'}},AUTH_MODE:'corporate',CURRENT_ROLE:'admin',CURRENT_PAGE:'home',document:{hidden:false,getElementById:id=>cd[id],createElement:tag=>el(tag),addEventListener(){}},window:{CONECTA_WEB_APP_URL:dest,addEventListener(){},setInterval(){}},renderConectaHomeCatalog_(){},showToast(){},google:{script:{get run(){return cr();},url:{getLocation(fn){captureLocation=fn;}},history:{replace(a,b,h){assert.equal(h,'');clears++;}}}},Date,URL});
+vm.runInContext(uiCode,cap);cap.showPage=page=>{cap.CURRENT_PAGE=page;cap.conectaPrivateReset_(false,true);cap.conectaPrivateLoad_();};cap.conectaPrivateCheckAccess_();assert.deepEqual(requests,['capability']);callbacks.shift()({allowed:true});captureLocation({hash:'salvar-conecta='+encodeURIComponent(JSON.stringify({title:'Teste fictício',url:'https://example.test/a'}))});assert.equal(clears,1);assert.deepEqual(requests,['capability','list']);callbacks.shift()({allowed:true,items:[]});assert.equal(cd.conectaPrivateTitle.value,'Teste fictício');assert.equal(cd.conectaPrivateUrl.value,'https://example.test/a');assert.equal(cd.conectaPrivateOrganization.hidden,false);assert.equal(cd.conectaPrivateAdd.textContent,'Confirmar e salvar');assert.deepEqual(requests,['capability','list']);
+submit({preventDefault(){}});assert.deepEqual(requests,['capability','list']);cd.conectaPrivateCategory.value='Pessoal';submit({preventDefault(){}});assert.equal(requests[2][0],'save');assert.equal(requests[2][1].category,'Pessoal');
+cap.CURRENT_PAGE='home';cap.conectaPrivateReset_();cap.conectaPrivateCaptureRead_=false;cap.conectaPrivateCheckAccess_();callbacks.shift()({allowed:true});cap.APP_DATA.user.email='another@example.test';captureLocation({hash:'salvar-conecta='+encodeURIComponent(JSON.stringify({title:'Teste',url:'https://example.test/a'}))});assert.equal(cap.CURRENT_PAGE,'home');assert.equal(cap.conectaPrivateCapture_,null);
+console.log('OK — Salvar no Conecta: fragmento limpo, URL segura, navegação restrita, acesso antes de editor, novo clique/conta, confirmação explícita.');
