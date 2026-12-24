@@ -597,6 +597,16 @@
               <h3 id="conectaHomeCatalogTitle">Módulos do Conecta</h3>
               <div id="conectaHomeModules" class="conecta-home-modules"></div>
               <p id="conectaHomeCount" class="helper" aria-live="polite"></p>
+              <section id="conectaPrivateShortcuts" class="section conecta-private-shortcuts" hidden aria-labelledby="conectaPrivateShortcutsTitle">
+                <div class="section-head"><div><span class="eyebrow">Atalhos particulares</span><h3 id="conectaPrivateShortcutsTitle">Só para mim</h3><p>Estes atalhos são exclusivos da sua conta.</p></div></div>
+                <div id="conectaPrivateShortcutList" aria-live="polite"></div>
+                <form id="conectaPrivateShortcutForm" class="conecta-private-form" autocomplete="off">
+                  <label>Nome <input id="conectaPrivateTitle" type="text" class="field" maxlength="80" required autocomplete="off"></label>
+                  <label>Link HTTPS <input id="conectaPrivateUrl" type="url" class="field" maxlength="600" required autocomplete="off"></label>
+                  <button type="submit" id="conectaPrivateAdd" class="btn primary">+ Adicionar atalho</button>
+                </form>
+                <p id="conectaPrivateStatus" role="status" aria-live="polite"></p>
+              </section>
             </section>
             <aside class="conecta-portal-agenda" aria-label="Atividades e comunicados">
 
