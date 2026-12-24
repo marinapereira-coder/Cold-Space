@@ -716,7 +716,10 @@ function conectaPrivateRenderList_(){
   if(selected&&selected!==cat)return;
   var items=conectaPrivateItems_.filter(function(item){return (item.category||'Ferramentas')===cat&&String(item.title||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf(q)>=0;});
   if(!items.length)return;
-  var heading=document.createElement('h4');heading.textContent=cat+' · '+items.length;list.appendChild(heading);
+  var heading=document.createElement('h4');heading.className='conecta-private-category';
+  var icon=document.createElement('span');icon.className='conecta-private-category-icon';icon.setAttribute('aria-hidden','true');
+  icon.setAttribute('data-conecta-icon',({'Ferramentas':'wrench','Planilhas':'table','Documentos':'document','Formulários':'clipboard','Painéis':'chart','Projetos/IA':'app','Pessoal':'people'})[cat]);
+  var label=document.createElement('span');label.textContent=cat+' · '+items.length;heading.appendChild(icon);heading.appendChild(label);list.appendChild(heading);
   items.forEach(function(item){
    count++;
    var row=document.createElement('div');row.className='conecta-private-row';
