@@ -243,6 +243,7 @@ function startApp(data){
     }
     CURRENT_ROLE=String((APP_DATA.user||{}).role||'').toLowerCase();
     AUTH_MODE=APP_DATA.authMode||AUTH_MODE||'corporate';
+    if(CURRENT_PAGE==='privateFavorites')showPage('home');
     document.getElementById('storeSignOutBtn').style.display=AUTH_MODE==='store'?'inline-flex':'none';
     if(AUTH_MODE!=='corporate')window.CONECTA_REPORT_ENTRY=null;
     if(!window.CONECTA_REPORT_ENTRY)document.getElementById('loading').style.display='none';
@@ -292,6 +293,7 @@ function startApp(data){
 function syncVerifiedPortalRole_(){
   google.script.run.withSuccessHandler(function(cap){
     if(!cap||!cap.active||!cap.role){
+      conectaPrivateReset_();if(CURRENT_PAGE==='privateFavorites')showPage('home');else if(CURRENT_PAGE==='home')renderConectaHomeCatalog_();
       cancelConectaReportEntry_();
       return;
     }
@@ -299,6 +301,7 @@ function syncVerifiedPortalRole_(){
     if(verifiedRole!==CURRENT_ROLE){
       CURRENT_ROLE=verifiedRole;
       if(APP_DATA&&APP_DATA.user)APP_DATA.user.role=verifiedRole;
+      conectaPrivateReset_();if(CURRENT_PAGE==='privateFavorites')showPage('home');else if(CURRENT_PAGE==='home'){conectaPrivateCheckAccess_();renderConectaHomeCatalog_();}
     }
     // A visibilidade é sempre derivada do perfil autenticado no servidor.
     var admin=cap.isAdmin===true&&verifiedRole==='admin';
@@ -342,6 +345,7 @@ function renderAllCore(){
 function showPage(page,departmentQuery){
   var department=centralDepartmentForPage_(page);
   if((department||page==='deliveryTools')&&!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE)){showToast('Painéis disponíveis para os perfis com acesso à Central de Operações.');return;}
+  if(page==='privateFavorites'&&!conectaPrivateCanEnter_()){showToast('Área restrita às pessoas autorizadas.');return;}
   if(page==='visitas'&&(!visitasAllowed_||AUTH_MODE!=='corporate'||CURRENT_ROLE==='loja')){showToast('Área restrita às pessoas autorizadas.');return;}
   if(AUTH_MODE==='store'&&CURRENT_ROLE!=='loja'&&['home','campanhas','respostas','cronograma'].indexOf(page)<0){
     showToast('Essa área ainda não está habilitada para o perfil de departamento.');return;
@@ -355,7 +359,7 @@ function showPage(page,departmentQuery){
   if(page==='relatorios'&&CURRENT_ROLE!=='admin'){showToast('Relatórios disponíveis para a administração.');return;}
   if(page==='respostas'&&CURRENT_ROLE==='loja'){showToast('Esta área é da gestão.');return;}
   CURRENT_PAGE=page;
-  if(typeof conectaPrivateReset_==='function'){if(page==='home')conectaPrivateLoad_();else conectaPrivateReset_();}
+  if(typeof conectaPrivateReset_==='function'){conectaPrivateReset_(false,page==='privateFavorites');}
   var returnHome=document.getElementById('conectaReturnHome');
   if(returnHome){if(page==='home')returnHome.setAttribute('aria-current','page');else returnHome.removeAttribute('aria-current');}
   var contentRoot=document.querySelector('.app-shell .content');
@@ -367,7 +371,7 @@ function showPage(page,departmentQuery){
     if(selected)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
   expandNavigationFoldForPage_(page);
-  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Painéis de Operações',paineisOperacoes:'Painéis de Operações',deliveryTools:'Delivery',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
+  var titles={home:'Conecta',agenda:'Agenda',cronograma:'Cronograma de demandas',calendario:'Calendário',campanhas:'Central de Solicitações',comunicados:'Comunicados',central:'Painéis de Operações',paineisOperacoes:'Painéis de Operações',deliveryTools:'Delivery',privateFavorites:'Meus favoritos',chat:'Chat',respostas:'Respostas das Lojas',avaliacoes:'Avaliações',relatorios:'Relatórios',lojas:'Lojas & Estrutura',visitas:'Visitas & Plano de Ação',acessos:'Usuários & Acessos'};
   document.getElementById('topbarTitle').textContent=department?centralDepartmentTitle_(department):(titles[page]||'Conecta');
   closeMobileSidebar_();
   if(page==='chat')document.getElementById('topChatBtn').setAttribute('aria-current','page');
@@ -382,6 +386,8 @@ function showPage(page,departmentQuery){
   if(page==='chat'&&!CHAT_DATA)loadChatWorkspace();
   if(page==='acessos'&&CURRENT_ROLE==='admin'&&!ACCESS_DATA)loadAccesses();
   if(page==='paineisOperacoes')renderConectaOpsPanels_();
+  if(page==='home'){conectaPrivateCheckAccess_();renderConectaHomeCatalog_();}
+  if(page==='privateFavorites')conectaPrivateLoad_();
   if(page==='deliveryTools'){renderConectaDeliveryTools_();scheduleConectaDecorativeVisual_('delivery');}
   if(page==='lojas')renderStores();if(page==='agenda')renderAgenda();if(page==='cronograma'&&typeof renderConectaCronograma==='function')renderConectaCronograma();if(page==='comunicados')renderNotices();if(page==='central')renderCentralOperations();
   window.scrollTo(0,0);
@@ -438,12 +444,12 @@ var CONECTA_HOME_MODULES_=[
  ['relatorios','Relatórios','Acesso direto','indicadores resultados catálogo'],
  ['acessos','Usuários & Acessos','Acesso direto','perfis permissões logins administração']
 ];
-function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
+function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit,canPrivate){
  var norm=function(value){return String(value||'').toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();};
  var terms=norm(query).split(/\s+/).filter(Boolean);
  if(!sidebar)return [];
- return CONECTA_HOME_MODULES_.filter(function(item){
+ var visible=CONECTA_HOME_MODULES_.filter(function(item){
   var page=item[0];
   if(page==='painelCampanhas'&&!conectaCampaignPanelUrl_())return false;
   var department=centralDepartmentForPage_(page);
@@ -462,6 +468,8 @@ function conectaHomeCatalogItems_(sidebar,query,mode,role,canVisit){
   if(page==='deliveryTools'&&terms.length&&conectaDeliveryTools_().some(function(tool){return conectaDeliveryToolsMatches_(tool,query);}))return true;
   return terms.every(function(term){return label.indexOf(term)>=0;});
  });
+ if(canPrivate===true&&mode==='corporate'&&role&&role!=='loja'&&terms.every(function(t){return norm('Meus favoritos atalhos particulares ferramentas planilhas documentos').indexOf(t)>=0;}))visible.push(['privateFavorites','Meus favoritos','Minha rotina','atalhos particulares']);
+ return visible;
 }
 function conectaOpsPanelsAllowed_(sidebar,mode,role){
  var nav=sidebar&&sidebar.querySelector('.nav-btn[data-page="central"]');
@@ -595,7 +603,7 @@ function renderConectaHomeCatalog_(){
  var count=document.getElementById('conectaHomeCount');
  if(!section||!host||!search||!count)return;
  var items=conectaHomeCatalogItems_(document.getElementById('sidebar'),search.value,AUTH_MODE,CURRENT_ROLE,
-  typeof visitasAllowed_!=='undefined'&&visitasAllowed_===true);
+  typeof visitasAllowed_!=='undefined'&&visitasAllowed_===true,conectaPrivateCanEnter_());
  var key=JSON.stringify(items.map(function(item){return item[0];}));
  if(host.getAttribute('data-rendered-modules')!==key){
   host.setAttribute('data-rendered-modules',key);
@@ -605,6 +613,7 @@ function renderConectaHomeCatalog_(){
   host.innerHTML=visibleGroups.map(function(group){
    return '<section class="conecta-portal-group"><h4>'+safe(group[0])+'</h4>'+
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
+     if(item[0]==='privateFavorites'){var title=document.getElementById('conectaPrivateShortcutsTitle'),mark=title&&title.querySelector('.conecta-heart-mark');if(!mark)return '';return '<button type="button" class="conecta-module-tile conecta-private-home-card" data-page="privateFavorites"><strong>'+mark.outerHTML+'Meus favoritos</strong><span aria-hidden="true">→</span></button>';}
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas'].indexOf(item[0])>=0; var primary=!!centralDepartmentForPage_(item[0])||item[0]==='deliveryTools';
      if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile conecta-campaign-photo-tile" data-conecta-campanhas data-conecta-icon="megaphone" href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><img class="conecta-campaign-photo" width="760" height="546" alt="" decoding="async" loading="lazy" hidden><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
      var photoKind=item[0]==='deliveryTools'?'delivery':(primary?'panel-'+centralDepartmentForPage_(item[0]):'');
@@ -663,11 +672,35 @@ function closeHomeImportantCalendar_(){
 
 // BR-094 — interface privada; resposta autorizada por RPC, nunca catálogo/APP_DATA.
 var conectaPrivateSeq_=0,conectaPrivateOpenEpoch_=0,conectaPrivateBusy_=false,conectaPrivateLast_=0,conectaPrivateBound_=false,conectaPrivateItems_=[],conectaPrivateImportNonce_="",conectaPrivateEditing_=null,conectaPrivateOrganizing_=false;
-function conectaPrivateAuthIdentity_(){
+var conectaPrivateAccessEmail_='',conectaPrivateAccessSeq_=0,conectaPrivateAccessBusy_=false,conectaPrivateAccessLast_=0,conectaPrivateLifecycleBound_=false;
+function conectaPrivateAccountIdentity_(){
  var email=String((APP_DATA&&APP_DATA.user||{}).email||'').trim().toLowerCase();
- return AUTH_MODE==='corporate'&&CURRENT_ROLE!=='loja'&&CURRENT_PAGE==='home'&&email?email:'';
+ return AUTH_MODE==='corporate'&&CURRENT_ROLE&&CURRENT_ROLE!=='loja'&&email?email:'';
 }
+function conectaPrivateAuthIdentity_(){return CURRENT_PAGE==='privateFavorites'?conectaPrivateAccountIdentity_():'';}
 function conectaPrivateIdentity_(){return document.hidden?'':conectaPrivateAuthIdentity_();}
+function conectaPrivateCanEnter_(){var id=conectaPrivateAccountIdentity_();return !!id&&!document.hidden&&conectaPrivateAccessEmail_===id;}
+function conectaPrivateCheckAccess_(){
+ if(CURRENT_PAGE!=='home'||document.hidden)return;
+ var id=conectaPrivateAccountIdentity_();if(!id){conectaPrivateAccessEmail_='';return;}
+ if(!conectaPrivateLifecycleBound_){
+  window.addEventListener('pagehide',conectaPrivateReset_);
+  document.addEventListener('visibilitychange',function(){
+   if(document.hidden){conectaPrivateReset_(true);if(CURRENT_PAGE==='home')renderConectaHomeCatalog_();}
+   else if(CURRENT_PAGE==='privateFavorites')conectaPrivateLoad_();else if(CURRENT_PAGE==='home')conectaPrivateCheckAccess_();
+  });
+  window.setInterval(function(){if(CURRENT_PAGE==='home')conectaPrivateCheckAccess_();else if(conectaPrivateIdentity_())conectaPrivateLoad_();},60000);
+  conectaPrivateLifecycleBound_=true;
+ }
+ if(conectaPrivateAccessBusy_||Date.now()-conectaPrivateAccessLast_<30000)return;
+ var seq=++conectaPrivateAccessSeq_;conectaPrivateAccessBusy_=true;
+ var done=function(data){
+  if(seq!==conectaPrivateAccessSeq_||CURRENT_PAGE!=='home'||document.hidden||id!==conectaPrivateAccountIdentity_())return;
+  conectaPrivateAccessBusy_=false;conectaPrivateAccessLast_=Date.now();conectaPrivateAccessEmail_=data&&data.allowed===true?id:'';
+  renderConectaHomeCatalog_();
+ };
+ google.script.run.withSuccessHandler(done).withFailureHandler(function(){done({allowed:false});}).getConectaPrivateShortcutCapability();
+}
 function conectaPrivateOrganizationMode_(enabled){
  conectaPrivateOrganizing_=enabled===true;
  var panel=document.getElementById('conectaPrivateOrganization'),button=document.getElementById('conectaPrivateOrganize');
@@ -686,7 +719,9 @@ function conectaPrivateToggleOrganization_(){
  conectaPrivateOrganizationMode_(!conectaPrivateOrganizing_);
  conectaPrivateRenderList_();
 }
-function conectaPrivateReset_(preserveOpening){
+function conectaPrivateReset_(preserveOpening,preserveCapability){
+ if(preserveCapability!==true){conectaPrivateAccessEmail_="";conectaPrivateAccessSeq_++;conectaPrivateAccessBusy_=false;conectaPrivateAccessLast_=0;}
+ var loading=document.getElementById("conectaPrivatePageLoading");if(loading)loading.hidden=true;
  if(preserveOpening!==true)conectaPrivateOpenEpoch_++;
  conectaPrivateSeq_++;conectaPrivateBusy_=false;conectaPrivateLast_=0;conectaPrivateItems_=[];conectaPrivateImportNonce_="";conectaPrivateEditing_=null;conectaPrivateOrganizationMode_(false);
  var section=document.getElementById('conectaPrivateShortcuts');
@@ -700,11 +735,11 @@ function conectaPrivateReset_(preserveOpening){
 function conectaPrivateValid_(id,seq){return !!id&&id===conectaPrivateIdentity_()&&seq===conectaPrivateSeq_;}
 function conectaPrivateRender_(data,id,seq){
  if(!conectaPrivateValid_(id,seq))return;
- if(!data||data.allowed!==true||!Array.isArray(data.items)){conectaPrivateReset_();return;}
+ if(!data||data.allowed!==true||!Array.isArray(data.items)){conectaPrivateReset_();if(typeof showPage==='function'){showToast('Meus favoritos indisponível.');showPage('home');}return;}
 
  var section=document.getElementById('conectaPrivateShortcuts');if(!section)return;
  conectaPrivateItems_=data.items.slice();conectaPrivateRenderList_();
- section.hidden=false;conectaPrivateLast_=Date.now();
+ section.hidden=false;var loading=document.getElementById("conectaPrivatePageLoading");if(loading)loading.hidden=true;conectaPrivateLast_=Date.now();
 }
 function conectaPrivateRenderList_(){
  var list=document.getElementById('conectaPrivateShortcutList');if(!list)return;
@@ -792,17 +827,15 @@ function conectaPrivateLoad_(){
   document.getElementById('conectaPrivateImportText').addEventListener('input',conectaPrivateImportInvalidate_);
   document.getElementById('conectaPrivatePreview').onclick=conectaPrivateImportPreview_;
   document.getElementById('conectaPrivateConfirm').onclick=conectaPrivateImportConfirm_;
-  window.addEventListener('pagehide',conectaPrivateReset_);
-  document.addEventListener('visibilitychange',function(){if(document.hidden)conectaPrivateReset_(true);else conectaPrivateLoad_();});
-  window.setInterval(function(){if(conectaPrivateIdentity_()&&Date.now()-conectaPrivateLast_>=60000)conectaPrivateLoad_();},60000);
   conectaPrivateBound_=true;
  }
  if(conectaPrivateBusy_||Date.now()-conectaPrivateLast_<30000)return;
  var seq=++conectaPrivateSeq_;conectaPrivateBusy_=true;
+ var loading=document.getElementById("conectaPrivatePageLoading");if(loading)loading.hidden=false;
  google.script.run.withSuccessHandler(function(data){
   if(!conectaPrivateValid_(id,seq))return;
   conectaPrivateBusy_=false;conectaPrivateRender_(data,id,seq);
- }).withFailureHandler(function(){if(conectaPrivateValid_(id,seq))conectaPrivateReset_();}).getConectaPrivateShortcuts();
+ }).withFailureHandler(function(){if(conectaPrivateValid_(id,seq)){conectaPrivateReset_();if(typeof showPage==='function'){showToast('Meus favoritos indisponível.');showPage('home');}}}).getConectaPrivateShortcuts();
 }
 function conectaPrivateMutate_(action,value){
  var id=conectaPrivateIdentity_(),section=document.getElementById('conectaPrivateShortcuts');
@@ -843,7 +876,7 @@ function conectaPrivateOpen_(shortcutId){
 }
 
 function renderHome(){
-  if(typeof conectaPrivateLoad_==='function')conectaPrivateLoad_();
+  if(typeof conectaPrivateCheckAccess_==='function')conectaPrivateCheckAccess_();
   scheduleHomeImportantCalendar_();
   var s=APP_DATA.summary||{};
   if(typeof renderConectaHomeCatalog_==='function')renderConectaHomeCatalog_();
