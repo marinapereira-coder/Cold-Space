@@ -1720,12 +1720,8 @@
           <section id="conectaPrivateShortcuts" class="section conecta-private-shortcuts" hidden aria-labelledby="conectaPrivateShortcutsTitle">
                 <div class="section-head"><button id="conectaPrivateOrganize" type="button" class="btn soft" aria-expanded="false" aria-controls="conectaPrivateOrganization">Organizar favoritos</button></div>
                 
-                <div class="conecta-private-filters">
-                  <label>Buscar <input id="conectaPrivateSearch" type="search" class="field" autocomplete="off" placeholder="Buscar favorito"></label>
-                  <label>Categoria <select id="conectaPrivateFilter" class="field"><option value="">Todas</option><option>Ferramentas</option><option>Planilhas</option><option>Documentos</option><option>Formulários</option><option>Painéis</option><option>Projetos/IA</option><option>Pessoal</option></select></label>
-                </div>
-<div id="conectaPrivateShortcutList" aria-live="polite"></div>
                 <div id="conectaPrivateOrganization" hidden>
+                  <p id="conectaPrivateStatus" role="status" aria-live="polite"></p>
                 <form id="conectaPrivateShortcutForm" class="conecta-private-form" autocomplete="off">
                   <label>Nome <input id="conectaPrivateTitle" type="text" class="field" maxlength="80" required autocomplete="off"></label>
                   <label>Link HTTPS <input id="conectaPrivateUrl" type="url" class="field" maxlength="600" required autocomplete="off"></label>
@@ -1749,7 +1745,12 @@
                   <div id="conectaPrivatePreviewList" role="status" aria-live="polite"></div>
                 </details>
                 </div>
-<p id="conectaPrivateStatus" role="status" aria-live="polite"></p>
+                <div class="conecta-private-filters">
+                  <label>Buscar <input id="conectaPrivateSearch" type="search" class="field" autocomplete="off" placeholder="Buscar favorito"></label>
+                  <label>Categoria <select id="conectaPrivateFilter" class="field"><option value="">Todas</option><option>Ferramentas</option><option>Planilhas</option><option>Documentos</option><option>Formulários</option><option>Painéis</option><option>Projetos/IA</option><option>Pessoal</option></select></label>
+                </div>
+<div id="conectaPrivateShortcutList" aria-live="polite"></div>
+
               </section>
         </section>
 
