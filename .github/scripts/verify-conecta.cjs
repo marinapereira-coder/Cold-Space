@@ -1150,3 +1150,5 @@ require('./verify-conecta-navigation.cjs');
 require('./verify-conecta-entry.cjs');
 
 require('./verify-home-dates.cjs');
+
+require('./verify-conecta-icons.cjs');
