@@ -71,4 +71,15 @@ dom.conectaPrivateSearch.value='Exemplo B';vdom.conectaPrivateRenderList_();asse
 vdom.conectaPrivateImportNonce_='fake';dom.conectaPrivateImportText.value='private input';dom.conectaPrivateImport.open=true;vdom.conectaPrivateEditing_={id:'a'};vdom.conectaPrivateToggleOrganization_();
 assert.equal(vdom.conectaPrivateEditing_,null);assert.equal(vdom.conectaPrivateImportNonce_,'');assert.equal(dom.conectaPrivateImportText.value,'');assert.equal(dom.conectaPrivateImport.open,false);assert.deepEqual(shown(),[['Exemplo B ↗']]);
 vdom.conectaPrivateToggleOrganization_();assert.equal(dom.conectaPrivateOrganization.hidden,false);vdom.conectaPrivateReset_();assert.equal(dom.conectaPrivateOrganization.hidden,true);assert.equal(dom.conectaPrivateShortcuts.hidden,true);assert.equal(dom.conectaPrivateShortcutList.children.length,0);assert.equal(vdom.conectaPrivateItems_.length,0);
+// Cada categoria recebe um SVG local específico, decorativo; o título continua textual.
+const labels=['Ferramentas','Planilhas','Documentos','Formulários','Painéis','Projetos/IA','Pessoal'];
+const icons=['wrench','table','document','clipboard','chart','app','people'];
+vdom.conectaPrivateRender_({allowed:true,items:labels.map((category,i)=>({id:String(i),title:'Exemplo '+i,category}))},'owner@example.test',vdom.conectaPrivateSeq_);
+const heads=dom.conectaPrivateShortcutList.children.filter(x=>x.tag==='h4');
+assert.equal(heads.length,7);heads.forEach((h,i)=>{assert.equal(h.children[0].attrs['aria-hidden'],'true');assert.equal(h.children[0].attrs['data-conecta-icon'],icons[i]);assert.equal(h.children[1].textContent,labels[i]+' · 1');});
+const styles=read('Styles.html');icons.forEach(name=>assert.ok(styles.includes('[data-conecta-icon="'+name+'"]{--conecta-icon-bright:url("data:image/svg+xml,')));
+assert.ok(styles.includes('.conecta-private-category-icon{display:block;width:25px;height:25px;'));
+assert.ok(styles.includes('body.dark-mode #conectaPrivateShortcutList .conecta-private-category-icon'));
+assert.deepEqual(shown(),labels.map((_,i)=>['Exemplo '+i+' ↗']));
+
 console.log('OK — privado: autenticação ativa, corporativo ativo e flags de rollout/revogação, proprietário, outro administrador, loja, revogação, URL segura, limites, sem URL na lista e limpeza por sessão.');
