@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const read=(name)=>fs.readFileSync(path.join(__dirname,'../..',name),'utf8');
 const index=read('Index.html'),styles=read('Styles.html'),src=read('Scripts.html'),code=read('Code.js');
 const callbacks=[];
-const node=()=>({style:{},value:'',textContent:'',innerHTML:'',hidden:false});
+const node=()=>({style:{},value:'',textContent:'',innerHTML:'',hidden:false,setAttribute(){},reset(){},replaceChildren(){}});
 const nodes=new Map();
 const getElementById=(id)=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
 const ctx={URL,window:{addEventListener(){}},document:{getElementById},google:{script:{run:{
@@ -30,6 +30,7 @@ assert.equal(ctx.conectaFilterReports_(list,'operacao','Growth').length,0);
 const pageRequests=[];
 const alerts=[];
 ctx.syncNavigationFoldVisibility_=()=>{};
+ctx.renderConectaHomeCatalog_=()=>{};
 ctx.showPage=(page)=>pageRequests.push(page);
 ctx.showToast=(message)=>alerts.push(message);
 ctx.AUTH_MODE='corporate';
