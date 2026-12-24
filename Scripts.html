@@ -385,6 +385,34 @@ function showPage(page,departmentQuery){
   window.scrollTo(0,0);
 }
 
+
+// BR-093: pictogramas decorativos locais; apenas metadados visuais em cards existentes.
+function conectaCardIcon_(item){
+ item=item||{};
+ var p=String(item.page||item.id||'');
+ var pages={campanhas:'clipboard',painelCampanhas:'megaphone',comunicados:'megaphone',deliveryTools:'headset',paineisOperacoes:'chart',paineisRH:'people',paineisQualidade:'shield',paineisManutencao:'wrench',paineisTreinamento:'cap',paineisMarketing:'megaphone',paineisFinanceiro:'wallet',calendario:'calendar',agenda:'calendar',cronograma:'clipboard',avaliacoes:'star',chat:'chat',respostas:'clipboard',visitas:'pin',lojas:'store',relatorios:'chart',acessos:'people',promocoes:'megaphone',cardapio:'menu'};
+ if(Object.prototype.hasOwnProperty.call(pages,p))return pages[p];
+ var n=String(item.name||item.title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ var t=String(item.type||item.description||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(item.kind==='internal')return 'clipboard';
+ if(item.kind==='base'||/base lojas|gestao de lojas/.test(n))return 'store';
+ if(item.kind==='campaign'||/campanha|promocoes/.test(n))return 'megaphone';
+ if(/sac|suporte|atendimento|experiencia do cliente/.test(n))return 'headset';
+ if(/cardapio/.test(n))return /indicador/.test(n)?'chart':'menu';
+ if(/calendario|cronograma|agenda|datas importantes/.test(n))return 'calendar';
+ if(/totvs|protheus|smartpos|sistema gestor/.test(n))return 'app';
+ if(/tomticket|manutencao|reparos/.test(n))return 'wrench';
+ if(/unibacio|treinamento|trilha/.test(n))return 'cap';
+ if(/dashboard|painel/.test(t))return 'chart';
+ if(/planilha/.test(t))return 'table';
+ if(/pasta/.test(t))return 'folder';
+ if(/documento|manual|arquivo|pdf|procedimento|formulario/.test(t))return 'document';
+ if(/rede social/.test(t))return 'chat';
+ if(/portal|p[aá]gina/.test(t))return 'link';
+ var departments={rh:'people',financeiro:'wallet',qualidade:'shield',manutencao:'wrench',treinamento:'cap',marketing:'megaphone',delivery:'headset'};
+ return Object.prototype.hasOwnProperty.call(departments,item.department)?departments[item.department]:'link';
+}
+
 var CONECTA_HOME_MODULES_=[
  ['campanhas','Central de Solicitações','Operação','histórico demandas solicitação'],
  ['painelCampanhas','Campanhas','Operação','tropicale insumos painel'],
@@ -463,8 +491,8 @@ function renderConectaDeliveryTools_(){
  host.innerHTML=items.map(function(item){
   var photo=item.id==='promocoes'?conectaPanelPhotoMarkup_('panel-promocoes'):'';
   var label=photo+'<strong>'+safe(item.title)+'</strong><span>'+safe(item.description)+'</span>';
-  return item.url?'<a class="conecta-ops-panel-tile" data-delivery-tool="'+safe(item.id)+'" href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>':
-   '<div class="conecta-ops-panel-tile">'+label+'<span class="conecta-ops-panel-open">Link ainda não configurado</span></div>';
+  return item.url?'<a class="conecta-ops-panel-tile" data-delivery-tool="'+safe(item.id)+'" data-conecta-icon="'+conectaCardIcon_(item)+'" href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>':
+   '<div class="conecta-ops-panel-tile" data-conecta-icon="'+conectaCardIcon_(item)+'">'+label+'<span class="conecta-ops-panel-open">Link ainda não configurado</span></div>';
  }).join('');
  if(typeof scheduleConectaDecorativeVisual_==='function')scheduleConectaDecorativeVisual_('panel-promocoes');
 }
@@ -493,11 +521,11 @@ function renderConectaOpsPanels_(){
  items.forEach(function(item){if(groups.indexOf(item.group)<0)groups.push(item.group);});
  count.textContent=items.length?(items.length===1?'1 painel':items.length+' painéis')+(showBase?' e 1 consulta':''):(showBase?'1 consulta':'Nenhum painel ou consulta encontrada.');
  var consulta=showBase?'<section class="conecta-ops-panels-group"><h3>Consulta de lojas</h3><div class="conecta-ops-panels-grid conecta-ops-consultas-grid">'+
-  '<a class="conecta-ops-panel-tile" data-conecta-base-lojas href="'+safe(conectaBaseLojasPortalUrl_())+'" target="_blank" rel="noopener noreferrer">'+
+  '<a class="conecta-ops-panel-tile" data-conecta-base-lojas data-conecta-icon="store" href="'+safe(conectaBaseLojasPortalUrl_())+'" target="_blank" rel="noopener noreferrer">'+
   '<span class="eyebrow">Portal</span><strong>Base Lojas</strong><span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a></div></section>':'';
  host.innerHTML=consulta+groups.map(function(group){
   return '<section class="conecta-ops-panels-group"><h3>'+safe(group)+'</h3><div class="conecta-ops-panels-grid">'+items.filter(function(item){return item.group===group;}).map(function(item){
-   return '<a class="conecta-ops-panel-tile" data-ops-panel href="'+safe(centralSafeUrl_(item.url))+'" target="_blank" rel="noopener noreferrer"><span class="eyebrow">Painel</span><strong>'+safe(item.name)+'</strong><span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>';
+   return '<a class="conecta-ops-panel-tile" data-ops-panel data-conecta-icon="'+conectaCardIcon_(item)+'" href="'+safe(centralSafeUrl_(item.url))+'" target="_blank" rel="noopener noreferrer"><span class="eyebrow">Painel</span><strong>'+safe(item.name)+'</strong><span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>';
   }).join('')+'</div></section>';
  }).join('');
 }
@@ -576,9 +604,9 @@ function renderConectaHomeCatalog_(){
    return '<section class="conecta-portal-group"><h4>'+safe(group[0])+'</h4>'+
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas'].indexOf(item[0])>=0; var primary=!!centralDepartmentForPage_(item[0])||item[0]==='deliveryTools';
-     if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile conecta-campaign-photo-tile" data-conecta-campanhas href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><img class="conecta-campaign-photo" width="760" height="546" alt="" decoding="async" loading="lazy" hidden><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
+     if(item[0]==='painelCampanhas')return '<a class="conecta-module-tile conecta-featured-tile conecta-campaign-photo-tile" data-conecta-campanhas data-conecta-icon="megaphone" href="'+safe(conectaCampaignPanelUrl_())+'" target="_blank" rel="noopener noreferrer"><img class="conecta-campaign-photo" width="760" height="546" alt="" decoding="async" loading="lazy" hidden><strong>Campanhas</strong><span aria-hidden="true">↗</span></a>';
      var photoKind=item[0]==='deliveryTools'?'delivery':(primary?'panel-'+centralDepartmentForPage_(item[0]):'');
-     return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+(primary?' conecta-primary-module':'')+'" data-page="'+safe(item[0])+'">'+
+     return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+(primary?' conecta-primary-module':'')+'" data-page="'+safe(item[0])+'" data-conecta-icon="'+conectaCardIcon_({page:item[0]})+'">'+
       (photoKind?conectaPanelPhotoMarkup_(photoKind):'')+'<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
     }).join('')+'</div></section>';
   }).join('');
@@ -1059,7 +1087,7 @@ function conectaHomeAnnouncementsHtml_(items){
   var id=correction?String(n.demandId):(n.isComunicado===true&&n.id?String(n.id):'');
   var title=safe(n.title||'Comunicado');
   var date=String(n.dateLabel||'');
-  return '<li><button type="button" class="conecta-notice-row" '+(id?'data-home-notice="'+safe(id)+'"':'data-page="comunicados"')+'>'+
+  return '<li><button type="button" class="conecta-notice-row" data-conecta-icon="'+(correction?'clipboard':'megaphone')+'" '+(id?'data-home-notice="'+safe(id)+'"':'data-page="comunicados"')+'>'+
    '<span class="conecta-notice-text"><span class="conecta-notice-title">'+title+'</span>'+
    (correction?'<small class="conecta-notice-status">Aguardando correção</small>':'')+'</span>'+
    (date?'<small class="conecta-notice-date">'+safe(date)+'</small>':'')+
@@ -1070,7 +1098,7 @@ function announcementHtml(n){
  var action=n.requiresCorrection===true&&!!n.demandId;
  var adm=conectaBulkAdmin_('comunicado')&&n.isComunicado===true;
  var id=String(n.id||'');
- return '<div class="announcement '+safe(n.kind||'info')+'">'+
+ return '<div class="announcement '+safe(n.kind||'info')+'" data-conecta-icon="'+(action?'clipboard':'megaphone')+'">'+
   '<div class="announcement-type">'+
   (adm?'<label class="conecta-bulk-check"><input type="checkbox" aria-label="Selecionar comunicado '+safe(n.title||'')+
     '" '+(CONECTA_BULK_SELECTION.comunicado[id]?'checked ':'')+
@@ -4163,14 +4191,14 @@ function centralCatalogItems_(){
 }
 function centralItemAvailable_(item){return item.kind==='internal'||!!centralSafeUrl_(item.url);}
 function centralLinkItemHtml_(item){
- if(item.kind==='internal')return '<button type="button" class="central-link-item" data-central-request-history><span class="central-link-icon" aria-hidden="true">→</span><span class="central-link-body"><strong>Solicitações e histórico</strong><span class="central-link-meta">Conecta · Acesso interno</span></span><span class="central-link-open">Abrir no Conecta →</span></button>';
- if(item.kind==='campaign')return '<a class="central-link-item conecta-campaign-folder-tile" data-conecta-campanhas href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer"><img class="conecta-campaign-photo" width="760" height="546" alt="" decoding="async" loading="lazy" hidden><span class="central-link-body"><strong>Campanhas — Tropicale</strong><span class="central-link-meta">Painel de campanhas</span></span><span class="central-link-open">Abrir em nova aba ↗</span></a>';
- if(item.kind==='base')return '<a class="central-link-item" data-conecta-base-lojas href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer"><span class="central-link-body"><strong>Base Lojas — portal</strong><span class="central-link-meta">Portal · Consulta de lojas</span></span><span class="central-link-open">Abrir em nova aba ↗</span></a>';
+ if(item.kind==='internal')return '<button type="button" class="central-link-item" data-central-request-history data-conecta-icon="clipboard"><span class="central-link-icon" aria-hidden="true">→</span><span class="central-link-body"><strong>Solicitações e histórico</strong><span class="central-link-meta">Conecta · Acesso interno</span></span><span class="central-link-open">Abrir no Conecta →</span></button>';
+ if(item.kind==='campaign')return '<a class="central-link-item conecta-campaign-folder-tile" data-conecta-campanhas data-conecta-icon="megaphone" href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer"><img class="conecta-campaign-photo" width="760" height="546" alt="" decoding="async" loading="lazy" hidden><span class="central-link-body"><strong>Campanhas — Tropicale</strong><span class="central-link-meta">Painel de campanhas</span></span><span class="central-link-open">Abrir em nova aba ↗</span></a>';
+ if(item.kind==='base')return '<a class="central-link-item" data-conecta-base-lojas data-conecta-icon="store" href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer"><span class="central-link-body"><strong>Base Lojas — portal</strong><span class="central-link-meta">Portal · Consulta de lojas</span></span><span class="central-link-open">Abrir em nova aba ↗</span></a>';
  var url=centralSafeUrl_(item.url);
  if(!url)return'';
  var domain='';
  try{domain=new URL(url).hostname.replace(/^www\./,'');}catch(e){domain='Link externo';}
- return '<a class="central-link-item" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer" title="Abrir '+safe(item.name)+' em nova guia">'+
+ return '<a class="central-link-item" data-conecta-icon="'+conectaCardIcon_(item)+'" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer" title="Abrir '+safe(item.name)+' em nova guia">'+
   '<span class="central-link-icon" aria-hidden="true">↗</span>'+
   '<span class="central-link-body"><strong>'+safe(item.name)+'</strong>'+
   '<span class="central-link-meta">'+safe(item.type)+' · '+safe(domain)+'</span></span>'+
