@@ -68,6 +68,7 @@ u.APP_DATA.user.email='owner@example.test';hidden=true;const epoch=u.conectaPriv
 assert.ok(script.includes("function clearStoreSession(){stopStoreLiveSync_();if(typeof conectaPrivateReset_"));
 // BR-094: o modo de consulta não monta controles de alteração; organização é deliberada.
 assert.match(index,/id="conectaPrivateOrganization" hidden/);
+const privateHeading=index.slice(index.indexOf('<section id="conectaPrivateShortcuts"'),index.indexOf('<div class="conecta-private-filters">'));assert.ok(!privateHeading.includes('<p>')&&!privateHeading.includes('class="eyebrow"'));
 assert.match(index,/id="conectaPrivateOrganize"[^>]+aria-expanded="false"/);
 function el(tag='div'){return {tag,hidden:false,textContent:'',value:'',open:false,children:[],attrs:{},disabled:false,appendChild(x){this.children.push(x);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attrs[k]=v;},reset(){this.value='';}};}
 const dom={};for(const m of index.matchAll(/id="(conectaPrivate[^"]+)"/g))dom[m[1]]=el();
