@@ -4683,11 +4683,17 @@ body:not(.dark-mode) .app-shell :is(.kpi,.report-demand-panel,.report-detail-pan
 /* BR-094 — somente área particular autorizada, oculta por padrão. */
 #conectaPrivateShortcuts[hidden]{display:none!important}
 #conectaPrivateShortcuts{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--paper)}
-#conectaPrivateShortcuts .conecta-private-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:9px;align-items:end}
+#conectaPrivateShortcuts .conecta-private-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) auto;gap:9px;align-items:end}
 #conectaPrivateShortcuts .conecta-private-form label{min-width:0}
 #conectaPrivateShortcuts .field{width:100%}
 #conectaPrivateShortcuts .conecta-private-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
 #conectaPrivateShortcuts .conecta-private-row button:first-child{text-align:left;flex:1;overflow-wrap:anywhere}
 #conectaPrivateShortcuts #conectaPrivateStatus{margin-top:6px}
 @media(max-width:700px){#conectaPrivateShortcuts .conecta-private-form{grid-template-columns:minmax(0,1fr)}}
+
+#conectaPrivateShortcuts .conecta-private-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+#conectaPrivateShortcutList{max-height:420px;overflow-y:auto}
+#conectaPrivateShortcuts #conectaPrivateImport{margin-top:14px}
+#conectaPrivateShortcuts #conectaPrivateImportText{margin:7px 0;min-height:120px}
+#conectaPrivatePreviewList{max-height:200px;overflow-y:auto}
 </style>
