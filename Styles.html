@@ -4747,7 +4747,10 @@ body.dark-mode .conecta-notice-row[data-conecta-icon]::before{background-image:v
 
 
 /* BR-094 — somente área particular autorizada, oculta por padrão. */
-#conectaPrivateShortcuts[hidden]{display:none!important}
+#conectaPrivateShortcuts[hidden],#conectaPrivateOrganization[hidden]{display:none!important}
+#conectaPrivateShortcuts #conectaPrivateOrganize{white-space:nowrap;align-self:flex-start}
+#conectaPrivateOrganization{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:480px){#conectaPrivateShortcuts .section-head{flex-wrap:wrap}#conectaPrivateShortcuts #conectaPrivateOrganize{white-space:normal}}
 #conectaPrivateShortcuts{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--paper)}
 #conectaPrivateShortcuts .conecta-private-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) auto;gap:9px;align-items:end}
 #conectaPrivateShortcuts .conecta-private-form label{min-width:0}
