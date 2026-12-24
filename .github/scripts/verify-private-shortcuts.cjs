@@ -1,13 +1,22 @@
 'use strict';
 const fs=require('fs'),vm=require('vm'),crypto=require('crypto'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');const server=read('PrivateShortcuts.js'),script=read('Scripts.html'),index=read('Index.html');
-const props=new Map(),cache=new Map();let failPart=false;const key='CONECTA_PRIVATE_SHORTCUTS_OWNERS';let acting='owner@example.test',effectiveOverride='',role='admin',active=true,seq=0,locks=0;const userStores=new Map();
-function userStore(){let m=userStores.get(acting);if(!m){m=new Map();userStores.set(acting,m);}return m;}
-const c=vm.createContext({getCurrentAuthContext_:()=>{if(!acting||!active)throw Error('Acesso negado');return {email:acting,user:{email:acting,ativo:active,role}};},roleOf_:u=>u.role,Session:{getEffectiveUser:()=>({getEmail:()=>effectiveOverride||acting})},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null}),getUserProperties:()=>{const own=userStore();return {getProperty:k=>own.get(k)||null,setProperty:(k,v)=>{if(failPart&&/_\d+$/.test(k)){failPart=false;throw Error('Simulated write failure');}return own.set(k,v);},deleteProperty:k=>own.delete(k)}}},CacheService:{getUserCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},LockService:{getUserLock:()=>({waitLock:()=>locks++,releaseLock:()=>locks--})},Utilities:{DigestAlgorithm:{SHA_256:'sha'},Charset:{UTF_8:'utf8'},computeDigest:(_a,v)=>Array.from(crypto.createHash('sha256').update(v).digest()),newBlob:v=>({getBytes:()=>Buffer.from(v)}),getUuid:()=>String(++seq).padStart(36,'0')}});
+const props=new Map(),cache=new Map(),db=new Map();let failPart=false,conflict=false,spoof=false;const key='CONECTA_PRIVATE_SHORTCUTS_OWNERS';let acting='owner@example.test',effectiveOverride='deployer@example.test',role='admin',active=true,seq=0,locks=0;
+function serverDb(path,method,payload,prefer){
+ assert.match(path,/^\/rest\/v1\/bacio_conecta_private_shortcuts\?/);
+ const params=new URLSearchParams(path.split('?')[1]),owner=params.get('owner_key')?.replace(/^eq\./,'');
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ if(method==='get'){assert.match(owner,/^[a-f0-9]{64}$/);return db.has(owner)?[copy(db.get(owner))]:[];}
+ if(failPart){failPart=false;throw Error('Database failure: must not echo private payload');}
+ assert.equal(prefer,'return=representation');
+ if(method==='post'){assert.match(payload.owner_key,/^[a-f0-9]{64}$/);assert(!db.has(payload.owner_key));db.set(payload.owner_key,copy(payload));return [{owner_key:payload.owner_key,revision:payload.revision}];}
+ assert.equal(method,'patch');assert.match(owner,/^[a-f0-9]{64}$/);assert.equal('owner_key' in payload,false);const old=db.get(owner);assert.match(params.get('revision'),/^eq\.\d+$/);if(conflict){conflict=false;return [];}if(!old||old.revision!==Number(params.get('revision').slice(3)))return [];db.set(owner,{owner_key:owner,...copy(payload)});return [{owner_key:owner,revision:payload.revision}];
+}
+const c=vm.createContext({getCurrentAuthContext_:()=>{if(!acting||!active)throw Error('Acesso negado');return {email:acting,user:{id:acting.split('@')[0]+'-id',email:spoof?'forged@example.test':acting,ativo:active,role}};},roleOf_:u=>u.role,Session:{getEffectiveUser:()=>({getEmail:()=>effectiveOverride})},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null})},supabaseRequest_:serverDb,CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},LockService:{getScriptLock:()=>({waitLock:()=>locks++,releaseLock:()=>locks--})},Utilities:{DigestAlgorithm:{SHA_256:'sha'},Charset:{UTF_8:'utf8'},computeDigest:(_a,v)=>Array.from(crypto.createHash('sha256').update(v).digest()),newBlob:v=>({getBytes:()=>Buffer.from(v)}),getUuid:()=>String(++seq).padStart(36,'0')}});
 vm.runInContext(server,c);
 const add=(title,url)=>c.saveConectaPrivateShortcut({title,url});
-assert.equal(c.getConectaPrivateShortcuts().allowed,true);
-props.set('CONECTA_PRIVATE_SHORTCUTS_ENABLED','false');assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>add('Test','https://example.test/a'));props.delete('CONECTA_PRIVATE_SHORTCUTS_ENABLED');
+assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>add('Sem rollout','https://example.test/no'));
+props.set('CONECTA_PRIVATE_SHORTCUTS_ENABLED','false');assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>add('Test','https://example.test/a'));props.set('CONECTA_PRIVATE_SHORTCUTS_ENABLED','true');
 const initial=c.getConectaPrivateShortcuts();assert.equal(initial.allowed,true);assert.equal(initial.items.length,0);
 const sample='https://example.test:4010/app?x=1#test';
 const a=add('Exemplo',sample);const id=a.items[0].id;
@@ -21,7 +30,7 @@ assert.equal(c.getConectaPrivateShortcuts().items.length,0);assert.throws(()=>c.
 const b=add('Outro','https://example.test/b');assert.equal(b.items.length,1);
 acting='owner@example.test';assert.equal(c.getConectaPrivateShortcuts().items.length,1);assert.throws(()=>c.resolveConectaPrivateShortcut(b.items[0].id));
 let edit=c.getConectaPrivateShortcutForEdit(id);assert.equal(edit.url,sample);assert.throws(()=>c.updateConectaPrivateShortcut({...edit,revision:'forged'}));let edited=c.updateConectaPrivateShortcut({...edit,title:'Favorito atualizado',category:'Pessoal'});assert.equal(edited.items[0].category,'Pessoal');assert.equal(edited.items[0].title,'Favorito atualizado');assert.throws(()=>c.updateConectaPrivateShortcut({...edit,title:'Antigo'}));
-effectiveOverride='other@example.test';assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>c.resolveConectaPrivateShortcut(id));effectiveOverride='';
+effectiveOverride='other@example.test';assert.equal(c.getConectaPrivateShortcuts().allowed,true);assert.equal(c.resolveConectaPrivateShortcut(id).url,sample);effectiveOverride='deployer@example.test';spoof=true;assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>c.resolveConectaPrivateShortcut(id));spoof=false;
 role='consultor';assert.equal(c.getConectaPrivateShortcuts().allowed,true);
 role='loja';assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>add('Loja','https://example.test/c'));role='admin';
 active=false;assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>c.resolveConectaPrivateShortcut(id));active=true;
@@ -35,9 +44,13 @@ assert.throws(()=>c.importConectaPrivateShortcuts(lines+'\nhttps://example.test/
 acting='owner@example.test';assert.throws(()=>c.importConectaPrivateShortcuts(lines,preview.nonce));acting='other@example.test';
 let imported=c.importConectaPrivateShortcuts(lines,preview.nonce);assert.equal(imported.items.length,4);assert(imported.items.some(x=>x.category==='Painéis'));assert(imported.items.some(x=>x.category==='Planilhas'));assert.throws(()=>c.importConectaPrivateShortcuts(lines,preview.nonce));
 const before=c.getConectaPrivateShortcuts().items.length;
+const editedRow=c.getConectaPrivateShortcutForEdit(b.items[0].id);
+assert.throws(()=>c.updateConectaPrivateShortcut({...editedRow,id:id,owner_key:'forged',revision:editedRow.revision}));
+conflict=true;assert.throws(()=>add('Conflito','https://example.test/conflict'),/lista mudou/);assert.equal(c.getConectaPrivateShortcuts().items.length,before);
+
 let v=c.previewConectaPrivateShortcutsImport('https://example.test/falha');failPart=true;assert.throws(()=>c.importConectaPrivateShortcuts('https://example.test/falha',v.nonce));assert.equal(c.getConectaPrivateShortcuts().items.length,before);
 const large=Array.from({length:150},(_,i)=>'Favorito '+i+'\thttps://example.test/dados/'+i+'/'+ 'x'.repeat(180)+'\tDocumentos').join('\n');
-const vlarge=c.previewConectaPrivateShortcutsImport(large);assert.equal(vlarge.accepted,150);const many=c.importConectaPrivateShortcuts(large,vlarge.nonce);assert.equal(many.items.length,154);assert(Array.from(userStores.values()).every(store=>Array.from(store.values()).every(v=>Buffer.byteLength(v)<7500)));assert.equal(locks,0);
+const vlarge=c.previewConectaPrivateShortcutsImport(large);assert.equal(vlarge.accepted,150);const many=c.importConectaPrivateShortcuts(large,vlarge.nonce);assert.equal(many.items.length,154);assert.equal(db.size,2);assert(Array.from(db.values()).every(row=>row.shortcuts.length<=200&&Buffer.byteLength(JSON.stringify(row.shortcuts))<200000));assert.equal(locks,0);
 acting='';assert.equal(c.getConectaPrivateShortcuts().allowed,false);assert.throws(()=>c.resolveConectaPrivateShortcut(id));
 // Bootstrap stays untouched; UI is hidden and never stores URLs persistently.
 assert.match(index,/id="conectaPrivateShortcuts"[^>]* hidden/);assert.ok(!server.includes('milanocomercio')&&!script.includes('milanocomercio'));
@@ -88,4 +101,10 @@ assert.match(index,/<div class="login-brand">[\s\S]*?<h1><span class="conecta-br
 assert.match(index,/<div class="brand">\s*<h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
 
 
+const migration=read('docs/conecta-private-shortcuts-draft.sql');
+assert.match(migration,/enable row level security/i);assert.match(migration,/force row level security/i);
+assert.match(migration,/revoke all on table public\.bacio_conecta_private_shortcuts from public, anon, authenticated, service_role/i);
+assert.match(migration,/grant select, insert, update on table public\.bacio_conecta_private_shortcuts to service_role/i);
+assert.ok(!/create policy|security definer|alter table (?!public\.bacio_conecta_private_shortcuts)/i.test(migration));
+assert.ok(!/getEffectiveUser|getUserProperties|getUserCache/.test(server));
 console.log('OK — privado: autenticação ativa, corporativo ativo e flags de rollout/revogação, proprietário, outro administrador, loja, revogação, URL segura, limites, sem URL na lista e limpeza por sessão.');
