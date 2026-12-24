@@ -1,8 +1,9 @@
 'use strict';
 const fs=require('fs'),vm=require('vm'),crypto=require('crypto'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');const server=read('PrivateShortcuts.js'),script=read('Scripts.html'),index=read('Index.html');
-const props=new Map(),cache=new Map(),db=new Map();let failPart=false,conflict=false,spoof=false;const key='CONECTA_PRIVATE_SHORTCUTS_OWNERS';let acting='owner@example.test',effectiveOverride='deployer@example.test',role='admin',active=true,seq=0,locks=0;
+const props=new Map(),cache=new Map(),db=new Map();let failPart=false,conflict=false,spoof=false,dbCalls=0;const key='CONECTA_PRIVATE_SHORTCUTS_OWNERS';let acting='owner@example.test',effectiveOverride='deployer@example.test',role='admin',active=true,seq=0,locks=0;
 function serverDb(path,method,payload,prefer){
+ dbCalls++;
  assert.match(path,/^\/rest\/v1\/bacio_conecta_private_shortcuts\?/);
  const params=new URLSearchParams(path.split('?')[1]),owner=params.get('owner_key')?.replace(/^eq\./,'');
  const copy=x=>JSON.parse(JSON.stringify(x));
@@ -60,7 +61,7 @@ assert.ok(uiCode.includes('getConectaPrivateShortcuts()')&&uiCode.includes('reso
 let resetCount=0,renderCount=0,hidden=false;
 const pane={hidden:false},list={replaceChildren(){renderCount++}},form={reset(){resetCount++}},status={textContent:''},addBtn={disabled:false};
 const nodes={conectaPrivateShortcuts:pane,conectaPrivateShortcutList:list,conectaPrivateShortcutForm:form,conectaPrivateStatus:status,conectaPrivateAdd:addBtn};
-const u=vm.createContext({APP_DATA:{user:{email:'owner@example.test'}},AUTH_MODE:'corporate',CURRENT_ROLE:'admin',CURRENT_PAGE:'home',document:{get hidden(){return hidden;},getElementById:id=>nodes[id]},URL,Date});
+const u=vm.createContext({APP_DATA:{user:{email:'owner@example.test'}},AUTH_MODE:'corporate',CURRENT_ROLE:'admin',CURRENT_PAGE:'privateFavorites',document:{get hidden(){return hidden;},getElementById:id=>nodes[id]},URL,Date});
 vm.runInContext(uiCode,u);assert.equal(u.conectaPrivateIdentity_(),'owner@example.test');
 const old=u.conectaPrivateSeq_;u.conectaPrivateReset_();assert.equal(pane.hidden,true);assert.equal(resetCount,1);assert.equal(u.conectaPrivateValid_('owner@example.test',old),false);
 u.AUTH_MODE='store';assert.equal(u.conectaPrivateIdentity_(),'');u.AUTH_MODE='corporate';u.APP_DATA.user.email='other@example.test';assert.equal(u.conectaPrivateValid_('owner@example.test',u.conectaPrivateSeq_),false);
@@ -73,7 +74,7 @@ assert.match(index,/id="conectaPrivateOrganize"[^>]+aria-expanded="false"/);
 function el(tag='div'){return {tag,hidden:false,textContent:'',value:'',open:false,children:[],attrs:{},disabled:false,appendChild(x){this.children.push(x);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attrs[k]=v;},reset(){this.value='';}};}
 const dom={};for(const m of index.matchAll(/id="(conectaPrivate[^"]+)"/g))dom[m[1]]=el();
 dom.conectaPrivateOrganization.hidden=true;dom.conectaPrivateShortcuts.hidden=true;
-const vdom=vm.createContext({APP_DATA:{user:{email:'owner@example.test'}},AUTH_MODE:'corporate',CURRENT_ROLE:'admin',CURRENT_PAGE:'home',document:{hidden:false,getElementById:id=>dom[id],createElement:tag=>el(tag)},Date,URL,confirm:()=>true});
+const vdom=vm.createContext({APP_DATA:{user:{email:'owner@example.test'}},AUTH_MODE:'corporate',CURRENT_ROLE:'admin',CURRENT_PAGE:'privateFavorites',document:{hidden:false,getElementById:id=>dom[id],createElement:tag=>el(tag)},Date,URL,confirm:()=>true});
 vm.runInContext(uiCode,vdom);
 const renderSeq=vdom.conectaPrivateSeq_;
 vdom.conectaPrivateRender_({allowed:true,items:[{id:'a',title:'Exemplo A',category:'Ferramentas'},{id:'b',title:'Exemplo B',category:'Planilhas'}]},'owner@example.test',renderSeq);
@@ -97,7 +98,7 @@ assert.ok(styles.includes('body.dark-mode #conectaPrivateShortcutList .conecta-p
 assert.deepEqual(shown(),labels.map((_,i)=>['Exemplo '+i+' ↗']));
 const brandMarks=index.match(/<svg class="conecta-heart-mark"[^>]*>[\s\S]*?<\/svg>/g)||[];
 assert.equal(brandMarks.length,4);assert.ok(brandMarks.every(mark=>mark===brandMarks[0]));assert.ok(brandMarks[0].includes('aria-hidden="true"')&&brandMarks[0].includes('focusable="false"'));
-assert.match(index,/<h3 id="conectaPrivateShortcutsTitle"><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
+assert.match(index,/<h2 class="page-title" id="conectaPrivateShortcutsTitle"><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
 assert.match(index,/<div class="login-brand">[\s\S]*?<h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
 assert.match(index,/<div class="brand">\s*<h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
 
@@ -108,4 +109,27 @@ assert.match(migration,/revoke all on table public\.bacio_conecta_private_shortc
 assert.match(migration,/grant select, insert, update on table public\.bacio_conecta_private_shortcuts to service_role/i);
 assert.ok(!/create policy|security definer|alter table (?!public\.bacio_conecta_private_shortcuts)/i.test(migration));
 assert.ok(!/getEffectiveUser|getUserProperties|getUserCache/.test(server));
+// BR-095: capability somente booleano, sem acesso à coleção.
+acting='owner@example.test';const callsBefore=dbCalls;assert.deepEqual(JSON.parse(JSON.stringify(c.getConectaPrivateShortcutCapability())),{allowed:true});assert.equal(dbCalls,callsBefore);
+role='loja';assert.equal(c.getConectaPrivateShortcutCapability().allowed,false);role='admin';
+props.set('CONECTA_PRIVATE_SHORTCUTS_ENABLED','false');assert.equal(c.getConectaPrivateShortcutCapability().allowed,false);props.set('CONECTA_PRIVATE_SHORTCUTS_ENABLED','true');
+assert.match(index,/<section id="page-privateFavorites" class="page"/);
+assert.ok(index.indexOf('<section id="conectaPrivateShortcuts"')>index.indexOf('<section id="page-privateFavorites"'));
+assert.ok(index.indexOf('<section id="conectaPrivateShortcuts"')>index.indexOf('<section id="page-home"'));
+assert.match(script,/if\(page==='privateFavorites'&&!conectaPrivateCanEnter_\(\)\)/);
+assert.match(script,/if\(page==='privateFavorites'\)conectaPrivateLoad_\(\)/);
+assert.match(script,/getConectaPrivateShortcutCapability\(\)/);
+assert.match(styles,/\.conecta-private-hero[^}]+var\(--conecta-bacio-photo\)/);
+u.CURRENT_PAGE='home';hidden=false;u.conectaPrivateReset_();assert.equal(u.conectaPrivateIdentity_(),'');assert.equal(u.conectaPrivateCanEnter_(),false);
+u.conectaPrivateAccessEmail_='owner@example.test';assert.equal(u.conectaPrivateCanEnter_(),true);u.CURRENT_ROLE='loja';assert.equal(u.conectaPrivateCanEnter_(),false);
+u.CURRENT_ROLE='admin';u.CURRENT_PAGE='privateFavorites';assert.equal(u.conectaPrivateIdentity_(),'owner@example.test');u.CURRENT_PAGE='home';assert.equal(u.conectaPrivateIdentity_(),'');
+// Mock do entrypoint real: Home faz apenas RPC de capacidade e entrada faz a lista.
+const calls=[],pending=[];const fakeRun=()=>({withSuccessHandler(fn){this.success=fn;return this;},withFailureHandler(fn){this.fail=fn;return this;},getConectaPrivateShortcutCapability(){calls.push('capability');pending.push(this.success);},getConectaPrivateShortcuts(){calls.push('list');pending.push(this.success);}});
+const dom2={};for(const m of index.matchAll(/id="(conectaPrivate[^"]+)"/g)){dom2[m[1]]=el();dom2[m[1]].addEventListener=()=>{};}
+const navctx=vm.createContext({APP_DATA:{user:{email:'owner@example.test'}},AUTH_MODE:'corporate',CURRENT_ROLE:'admin',CURRENT_PAGE:'home',document:{hidden:false,getElementById:id=>dom2[id],createElement:tag=>el(tag),addEventListener(){}},window:{addEventListener(){},setInterval(){}},renderConectaHomeCatalog_(){},google:{script:{get run(){return fakeRun();}}},Date,URL});
+vm.runInContext(uiCode,navctx);navctx.conectaPrivateCheckAccess_();assert.deepEqual(calls,['capability']);assert.equal(navctx.conectaPrivateCanEnter_(),false);pending.shift()({allowed:true});assert.equal(navctx.conectaPrivateCanEnter_(),true);assert.equal(navctx.conectaPrivateItems_.length,0);
+navctx.CURRENT_PAGE='privateFavorites';navctx.conectaPrivateReset_(false,true);navctx.conectaPrivateLoad_();assert.deepEqual(calls,['capability','list']);const oldList=pending.shift();navctx.CURRENT_PAGE='home';navctx.conectaPrivateReset_();oldList({allowed:true,items:[{id:'s',title:'Segredo fictício',category:'Pessoal'}]});assert.equal(navctx.conectaPrivateItems_.length,0);assert.equal(dom2.conectaPrivateShortcutList.children.length,0);
+navctx.conectaPrivateCheckAccess_();const oldCap=pending.shift();navctx.APP_DATA.user.email='other@example.test';navctx.conectaPrivateReset_();oldCap({allowed:true});assert.equal(navctx.conectaPrivateCanEnter_(),false);
+
+
 console.log('OK — privado: autenticação ativa, corporativo ativo e flags de rollout/revogação, proprietário, outro administrador, loja, revogação, URL segura, limites, sem URL na lista e limpeza por sessão.');

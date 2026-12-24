@@ -90,6 +90,11 @@ function conectaPrivateShortcutCategory_(value,url){
 function conectaPrivateShortcutList_(items){
  return {allowed:true,items:items.map(function(i){return {id:i.id,title:i.title,category:conectaPrivateShortcutCategory_(i.category,i.url)};})};
 }
+// Capacidade do card: somente booleano, sem acessar tabela nem carregar favoritos.
+function getConectaPrivateShortcutCapability(){
+ try{conectaPrivateShortcutContext_();return {allowed:true};}
+ catch(e){return {allowed:false};}
+}
 function getConectaPrivateShortcuts(){
   // Perfis não autorizados recebem apenas ausência de recurso, sem dados ou identidade.
   var ctx;

@@ -45,18 +45,18 @@ jobs:
       - name: Verify Apps Script project
         run: clasp status
 
-      - name: PR73 - reconferir v267 e backup integral
-        if: github.event_name == 'push' && github.event.before == '1b3a4c3d0a86d66a870b7fac1b221c2e5cee2d20'
+      - name: BR095 - reconferir v268 e backup integral
+        if: github.event_name == 'push' && github.event.before == '7c6b4b2430de1a2656568d95bb67fe234acf3429'
         run: |
           set -euo pipefail
-          base='1b3a4c3d0a86d66a870b7fac1b221c2e5cee2d20'
+          base='7c6b4b2430de1a2656568d95bb67fe234acf3429'
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
           targets=(Index.html PrivateShortcuts.js Scripts.html Styles.html)
           test "$(git diff --name-only "$base" "$GITHUB_SHA" -- '*.js' '*.gs' '*.html' appsscript.json | grep -v '^\.' | sort)" = "$(printf '%s\n' "${targets[@]}" | sort)"
-          test "$(git rev-parse "$GITHUB_SHA:Index.html")" = "331381f499400799babad57caf0b192cf4776a01"
-          test "$(git rev-parse "$GITHUB_SHA:PrivateShortcuts.js")" = "03dc28eafd72b1f322e2b6c13a20b62f87b6021e"
-          test "$(git rev-parse "$GITHUB_SHA:Scripts.html")" = "691977cf488d5b6e3ea2097095e55f00cf7d4433"
-          test "$(git rev-parse "$GITHUB_SHA:Styles.html")" = "e92c68df38077d63839a9f440b9ec16003941952"
+          test "$(git rev-parse "$GITHUB_SHA:Index.html")" = "4994f043b0d9b8c28b398d35c77d8ffc34c46df2"
+          test "$(git rev-parse "$GITHUB_SHA:PrivateShortcuts.js")" = "f616792bb753ec5ecf5f61fc8c4e3644f0ae08cd"
+          test "$(git rev-parse "$GITHUB_SHA:Scripts.html")" = "24e7fbdfdbc90b60f9f1af66d74bd280df49aef2"
+          test "$(git rev-parse "$GITHUB_SHA:Styles.html")" = "a4b697abcc77406121c6f2588b9360b0512e0b59"
           node .github/scripts/verify-central-folders.cjs
           node .github/scripts/verify-conecta-visual-identity.cjs
           node .github/scripts/verify-home-dates.cjs
@@ -67,11 +67,11 @@ jobs:
           cd "$RUNNER_TEMP/conecta-head"
           clasp pull
           implantacao=$(clasp list-deployments | grep -F "$deployment @")
-          test "$implantacao" = "- $deployment @267 - GitHub $base"
+          test "$implantacao" = "- $deployment @268 - GitHub $base"
           printf '%s\n' "$implantacao" > "$RUNNER_TEMP/conecta-implantacao"
           cp .clasp.json "$RUNNER_TEMP/conecta-publicado/"
           cd "$RUNNER_TEMP/conecta-publicado"
-          clasp pull --versionNumber 267
+          clasp pull --versionNumber 268
           cd "$RUNNER_TEMP/conecta-base"
           while IFS= read -r f; do
             mkdir -p "$(dirname "$f")"
@@ -87,11 +87,11 @@ jobs:
           cd "$RUNNER_TEMP/conecta-final"
           find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
           test "$(wc -l < "$RUNNER_TEMP/conecta-final.sha")" -eq 25
-      - name: PR73 - guardar backup integral antes de gravar
-        if: github.event_name == 'push' && github.event.before == '1b3a4c3d0a86d66a870b7fac1b221c2e5cee2d20'
+      - name: BR095 - guardar backup integral antes de gravar
+        if: github.event_name == 'push' && github.event.before == '7c6b4b2430de1a2656568d95bb67fe234acf3429'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-pr73-backup-publicacao-${{ github.run_id }}
+          name: conecta-br095-backup-publicacao-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -100,8 +100,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-      - name: PR73 - reconfirmar fonte e implantacao imediatamente antes do push
-        if: github.event_name == 'push' && github.event.before == '1b3a4c3d0a86d66a870b7fac1b221c2e5cee2d20'
+      - name: BR095 - reconfirmar fonte e implantacao imediatamente antes do push
+        if: github.event_name == 'push' && github.event.before == '7c6b4b2430de1a2656568d95bb67fe234acf3429'
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
@@ -111,7 +111,7 @@ jobs:
           cd "$RUNNER_TEMP/conecta-recheck"
           clasp pull
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-head"
-          echo 'PR73: fonte oficial, backup e escopo reconfirmados.'
+          echo 'BR095: fonte oficial, backup e escopo reconfirmados.'
 
       - name: Push source to Apps Script
         run: clasp push --force
@@ -132,14 +132,14 @@ jobs:
       - name: Update Web App deployment
         run: clasp deploy --deploymentId "AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA" --versionNumber "${{ steps.version.outputs.number }}" --description "GitHub ${GITHUB_SHA}"
 
-      - name: PR73 - verificar nova versao na mesma implantacao e todos os checksums
-        if: github.event_name == 'push' && github.event.before == '1b3a4c3d0a86d66a870b7fac1b221c2e5cee2d20'
+      - name: BR095 - verificar nova versao na mesma implantacao e todos os checksums
+        if: github.event_name == 'push' && github.event.before == '7c6b4b2430de1a2656568d95bb67fe234acf3429'
         env:
           VERSION: ${{ steps.version.outputs.number }}
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
-          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -gt 267 ]]
+          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -gt 268 ]]
           confirmado=''
           for tentativa in {1..20}; do
             atual=$(clasp list-deployments | grep -F "$deployment @" || true)
@@ -153,4 +153,4 @@ jobs:
           clasp pull --versionNumber "$VERSION"
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-final"
           sha256sum -c "$RUNNER_TEMP/conecta-final.sha"
-          echo "Conecta PR73 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."
+          echo "Conecta BR095 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."
