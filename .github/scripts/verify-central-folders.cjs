@@ -21,6 +21,7 @@ const context=vm.createContext({URL,safe(value){
  return String(value==null?'':value).replace(/&/g,'&amp;').replace(/</g,'&lt;')
  .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }});
+new vm.Script(scripts.slice(scripts.indexOf('function conectaCardIcon_('),scripts.indexOf('var CONECTA_HOME_MODULES_='))).runInContext(context);
 new vm.Script(scripts.slice(start,stop),{filename:'CentralOperations.js'}).runInContext(context);
 assert.equal(context.CENTRAL_LINKS_CATALOG.length,109,'111 referências menos os dois acessos Base Lojas obsoletos');
 assert.equal(new Set(context.CENTRAL_LINKS_CATALOG.map(x=>x.url)).size,109,'Nenhuma URL duplicada');
@@ -76,6 +77,7 @@ departments.forEach((dept,i)=>{
  assert.equal(nodes.centralOperationsExtras.hidden,dept!=='operacoes');
  assert.equal(nodes.centralFavoritesToggle.hidden,dept!=='operacoes');
  assert.equal((list.innerHTML.match(/class="central-link-item/g)||[]).length,counts[i],dept);
+ assert.equal((list.innerHTML.match(/data-conecta-icon="/g)||[]).length,counts[i],'Ícones de '+dept);
  assert.equal((list.innerHTML.match(/class="central-links-department"/g)||[]).length,1);
  assert.ok(list.innerHTML.includes('aria-label="'+context.safe(context.CENTRAL_DEPARTMENT_LABELS[dept])+'"'));
  for(const link of context.conectaCatalogForProfile_(nodes.sidebar,'corporate','admin').filter(x=>x.department===dept&&x.url))assert.ok(list.innerHTML.includes(context.safe(link.url)),link.name);
