@@ -53,7 +53,7 @@ jobs:
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
           targets=(Index.html PrivateShortcuts.js Scripts.html Styles.html)
           test "$(git diff --name-only "$base" "$GITHUB_SHA" -- '*.js' '*.gs' '*.html' appsscript.json | grep -v '^\.' | sort)" = "$(printf '%s\n' "${targets[@]}" | sort)"
-          test "$(git rev-parse "$GITHUB_SHA:Index.html")" = "edbb039af9bd887155162ad2a2666f354536da1b"
+          test "$(git rev-parse "$GITHUB_SHA:Index.html")" = "331381f499400799babad57caf0b192cf4776a01"
           test "$(git rev-parse "$GITHUB_SHA:PrivateShortcuts.js")" = "03dc28eafd72b1f322e2b6c13a20b62f87b6021e"
           test "$(git rev-parse "$GITHUB_SHA:Scripts.html")" = "691977cf488d5b6e3ea2097095e55f00cf7d4433"
           test "$(git rev-parse "$GITHUB_SHA:Styles.html")" = "e92c68df38077d63839a9f440b9ec16003941952"
