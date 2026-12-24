@@ -4500,6 +4500,17 @@ body.dark-mode .app-shell #page-home{--hub-bg:#1c1818;--hub-card:#2a2322;--hub-i
 .conecta-notice-status{display:block;margin-top:3px}
 .conecta-notice-arrow{grid-column:3;font-size:16px;line-height:1}
 .app-shell #page-home .conecta-notice-empty{margin:4px 0;font-size:12px}
+/* BR-095 — página particular, segue o cabeçalho de Painéis de Operações com foto Bacio existente. */
+.app-shell #page-privateFavorites{font-family:"Work Sans",system-ui,sans-serif}
+.app-shell #page-privateFavorites .conecta-private-hero{padding:24px clamp(18px,4vw,42px);min-height:182px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:18px;background:linear-gradient(90deg,#301911 0%,#301911 33%,#301911e6 48%,#30191130 100%),var(--conecta-bacio-photo) center right/cover no-repeat;color:#fff6ea;border:1px solid #8a6349;border-radius:16px}
+.app-shell #page-privateFavorites .page-title{color:inherit;font:600 clamp(30px,4vw,48px)/1.1 Cormorant,Georgia,serif;margin:7px 0 8px}
+.app-shell #page-privateFavorites .conecta-private-back{color:#fff6ea;background:#301911;border-color:#a37a5e}
+.app-shell #page-home .conecta-private-home-card>strong{display:flex;gap:8px;align-items:center;min-width:0}
+.app-shell #page-home .conecta-private-home-card .conecta-heart-mark{width:30px;height:30px;flex:0 0 30px}
+#page-privateFavorites #conectaPrivateShortcutList{max-height:none;overflow-y:visible}
+#page-privateFavorites .conecta-private-shortcuts>.section-head{justify-content:flex-end}
+@media(max-width:600px){.app-shell #page-privateFavorites .conecta-private-hero{min-height:150px;background-position:center right}.app-shell #page-home .conecta-private-home-card .conecta-heart-mark{width:25px;height:25px;flex-basis:25px}}
+
 /* BR-082 — cabeçalhos de catálogo de Operações e Delivery: identidade Conecta e contraste em ambos os temas. */
 .app-shell :is(#page-paineisOperacoes,#page-deliveryTools){font-family:"Work Sans",system-ui,sans-serif}
 .app-shell :is(#page-paineisOperacoes,#page-deliveryTools) .conecta-ops-panels-header{padding:24px clamp(18px,4vw,42px);background:linear-gradient(115deg,#301911,#654334);color:#fff6ea;border:1px solid #8a6349;border-radius:16px}
@@ -4775,4 +4786,5 @@ body.dark-mode #conectaPrivateShortcutList .conecta-private-category-icon{backgr
 .conecta-brand-lockup .conecta-heart-mark{width:28px;height:28px;flex:0 0 28px;box-sizing:border-box;padding:3px;border-radius:7px;background:#301911;vertical-align:middle}
 #loginScreen .conecta-brand-lockup .conecta-heart-mark{width:38px;height:38px;flex-basis:38px;padding:4px}
 @media(max-width:480px){#conectaPrivateShortcutsTitle .conecta-brand-lockup{gap:6px}#conectaPrivateShortcutsTitle .conecta-heart-mark{width:25px;height:25px;flex-basis:25px}}
+
 </style>
