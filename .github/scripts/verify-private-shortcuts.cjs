@@ -81,5 +81,11 @@ const styles=read('Styles.html');icons.forEach(name=>assert.ok(styles.includes('
 assert.ok(styles.includes('.conecta-private-category-icon{display:block;width:25px;height:25px;'));
 assert.ok(styles.includes('body.dark-mode #conectaPrivateShortcutList .conecta-private-category-icon'));
 assert.deepEqual(shown(),labels.map((_,i)=>['Exemplo '+i+' ↗']));
+const brandMarks=index.match(/<svg class="conecta-heart-mark"[^>]*>[\s\S]*?<\/svg>/g)||[];
+assert.equal(brandMarks.length,4);assert.ok(brandMarks.every(mark=>mark===brandMarks[0]));assert.ok(brandMarks[0].includes('aria-hidden="true"')&&brandMarks[0].includes('focusable="false"'));
+assert.match(index,/<h3 id="conectaPrivateShortcutsTitle"><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
+assert.match(index,/<div class="login-brand">[\s\S]*?<h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
+assert.match(index,/<div class="brand">\s*<h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
+
 
 console.log('OK — privado: autenticação ativa, corporativo ativo e flags de rollout/revogação, proprietário, outro administrador, loja, revogação, URL segura, limites, sem URL na lista e limpeza por sessão.');
