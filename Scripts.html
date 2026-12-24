@@ -234,6 +234,7 @@ function bindEvents(){
 
 function startApp(data){
   try{
+    if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();
     APP_DATA=data||{};
     if(typeof DELIVERY_REQUEST_SEQ!=='undefined'){
       DELIVERY_REQUEST_SEQ++;DELIVERY_CALENDAR_CACHE={};DELIVERY_SELECTED_STORE='';DELIVERY_STORE_SCOPE=null;
@@ -354,6 +355,7 @@ function showPage(page,departmentQuery){
   if(page==='relatorios'&&CURRENT_ROLE!=='admin'){showToast('Relatórios disponíveis para a administração.');return;}
   if(page==='respostas'&&CURRENT_ROLE==='loja'){showToast('Esta área é da gestão.');return;}
   CURRENT_PAGE=page;
+  if(typeof conectaPrivateReset_==='function'){if(page==='home')conectaPrivateLoad_();else conectaPrivateReset_();}
   var returnHome=document.getElementById('conectaReturnHome');
   if(returnHome){if(page==='home')returnHome.setAttribute('aria-current','page');else returnHome.removeAttribute('aria-current');}
   var contentRoot=document.querySelector('.app-shell .content');
@@ -630,7 +632,165 @@ function closeHomeImportantCalendar_(){
  var dialog=document.getElementById('homeImportantDatesDialog');if(dialog&&dialog.open)dialog.close();
 }
 
+
+// BR-094 — interface privada; resposta autorizada por RPC, nunca catálogo/APP_DATA.
+var conectaPrivateSeq_=0,conectaPrivateOpenEpoch_=0,conectaPrivateBusy_=false,conectaPrivateLast_=0,conectaPrivateBound_=false,conectaPrivateItems_=[],conectaPrivateImportNonce_="",conectaPrivateEditing_=null;
+function conectaPrivateAuthIdentity_(){
+ var email=String((APP_DATA&&APP_DATA.user||{}).email||'').trim().toLowerCase();
+ return AUTH_MODE==='corporate'&&CURRENT_ROLE!=='loja'&&CURRENT_PAGE==='home'&&email?email:'';
+}
+function conectaPrivateIdentity_(){return document.hidden?'':conectaPrivateAuthIdentity_();}
+function conectaPrivateReset_(preserveOpening){
+ if(preserveOpening!==true)conectaPrivateOpenEpoch_++;
+ conectaPrivateSeq_++;conectaPrivateBusy_=false;conectaPrivateLast_=0;conectaPrivateItems_=[];conectaPrivateImportNonce_="";conectaPrivateEditing_=null;
+ var section=document.getElementById('conectaPrivateShortcuts');
+ if(!section)return;
+ section.hidden=true;
+ var list=document.getElementById('conectaPrivateShortcutList'),form=document.getElementById('conectaPrivateShortcutForm'),status=document.getElementById('conectaPrivateStatus'),add=document.getElementById('conectaPrivateAdd');
+ if(list)list.replaceChildren();if(form)form.reset();if(status)status.textContent='';if(add){add.disabled=false;add.textContent='+ Adicionar atalho';}var cancelEdit=document.getElementById('conectaPrivateCancelEdit');if(cancelEdit)cancelEdit.hidden=true;
+ ['conectaPrivateSearch','conectaPrivateFilter','conectaPrivateImportText'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+ var pv=document.getElementById('conectaPrivatePreviewList'),bc=document.getElementById('conectaPrivateConfirm'),bp=document.getElementById('conectaPrivatePreview');if(pv)pv.replaceChildren();if(bc)bc.disabled=true;if(bp)bp.disabled=false;
+}
+function conectaPrivateValid_(id,seq){return !!id&&id===conectaPrivateIdentity_()&&seq===conectaPrivateSeq_;}
+function conectaPrivateRender_(data,id,seq){
+ if(!conectaPrivateValid_(id,seq))return;
+ if(!data||data.allowed!==true||!Array.isArray(data.items)){conectaPrivateReset_();return;}
+
+ var section=document.getElementById('conectaPrivateShortcuts');if(!section)return;
+ conectaPrivateItems_=data.items.slice();conectaPrivateRenderList_();
+ section.hidden=false;conectaPrivateLast_=Date.now();
+}
+function conectaPrivateRenderList_(){
+ var list=document.getElementById('conectaPrivateShortcutList');if(!list)return;
+ var q=String((document.getElementById('conectaPrivateSearch')||{}).value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ var selected=String((document.getElementById('conectaPrivateFilter')||{}).value||'');
+ list.replaceChildren();
+ var groups=['Ferramentas','Planilhas','Documentos','Formulários','Painéis','Projetos/IA','Pessoal'],count=0;
+ groups.forEach(function(cat){
+  if(selected&&selected!==cat)return;
+  var items=conectaPrivateItems_.filter(function(item){return (item.category||'Ferramentas')===cat&&String(item.title||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf(q)>=0;});
+  if(!items.length)return;
+  var heading=document.createElement('h4');heading.textContent=cat+' · '+items.length;list.appendChild(heading);
+  items.forEach(function(item){
+   count++;
+   var row=document.createElement('div');row.className='conecta-private-row';
+   var open=document.createElement('button');open.type='button';open.className='btn soft';open.textContent=item.title+' ↗';open.onclick=function(){conectaPrivateOpen_(item.id);};
+   var del=document.createElement('button');del.type='button';del.className='btn soft';del.textContent='Remover';del.setAttribute('aria-label','Remover atalho '+item.title);del.onclick=function(){if(confirm('Remover este atalho particular?'))conectaPrivateMutate_('delete',item.id);};
+   var edit=document.createElement('button');edit.type='button';edit.className='btn soft';edit.textContent='Editar';edit.setAttribute('aria-label','Editar atalho '+item.title);edit.onclick=function(){conectaPrivateEdit_(item.id);};row.appendChild(open);row.appendChild(edit);row.appendChild(del);list.appendChild(row);
+  });
+ });
+ if(!count){var p=document.createElement('p');p.className='helper';p.textContent=conectaPrivateItems_.length?'Nenhum favorito encontrado.':'Nenhum atalho particular. Adicione seus links abaixo.';list.appendChild(p);}
+}
+
+function conectaPrivateCancelEdit_(){
+ conectaPrivateEditing_=null;document.getElementById('conectaPrivateShortcutForm').reset();document.getElementById('conectaPrivateAdd').textContent='+ Adicionar atalho';document.getElementById('conectaPrivateCancelEdit').hidden=true;
+}
+function conectaPrivateEdit_(shortcutId){
+ var id=conectaPrivateIdentity_();if(!id||conectaPrivateBusy_)return;
+ var seq=++conectaPrivateSeq_;conectaPrivateBusy_=true;
+ google.script.run.withSuccessHandler(function(item){
+  if(!conectaPrivateValid_(id,seq))return;
+  conectaPrivateBusy_=false;conectaPrivateEditing_={id:item.id,revision:item.revision};
+  document.getElementById('conectaPrivateTitle').value=item.title;
+  document.getElementById('conectaPrivateUrl').value=item.url;
+  document.getElementById('conectaPrivateCategory').value=item.category;
+  document.getElementById('conectaPrivateAdd').textContent='Salvar edição';document.getElementById('conectaPrivateCancelEdit').hidden=false;
+ }).withFailureHandler(function(){if(conectaPrivateValid_(id,seq)){conectaPrivateReset_();conectaPrivateLoad_();}}).getConectaPrivateShortcutForEdit(shortcutId);
+}
+function conectaPrivateImportInvalidate_(){
+ conectaPrivateImportNonce_='';var btn=document.getElementById('conectaPrivateConfirm'),list=document.getElementById('conectaPrivatePreviewList');if(btn)btn.disabled=true;if(list)list.replaceChildren();
+}
+function conectaPrivateImportPreview_(){
+ var id=conectaPrivateIdentity_();if(!id||conectaPrivateBusy_)return;
+ var seq=++conectaPrivateSeq_,text=document.getElementById('conectaPrivateImportText').value,btn=document.getElementById('conectaPrivatePreview'),list=document.getElementById('conectaPrivatePreviewList');
+ conectaPrivateImportInvalidate_();conectaPrivateBusy_=true;btn.disabled=true;list.textContent='Preparando prévia…';
+ google.script.run.withSuccessHandler(function(data){
+  if(!conectaPrivateValid_(id,seq))return;
+  conectaPrivateBusy_=false;btn.disabled=false;
+  if(document.getElementById('conectaPrivateImportText').value!==text){conectaPrivateImportInvalidate_();return;}
+  conectaPrivateImportNonce_=data.nonce;list.replaceChildren();
+  var summary=document.createElement('p');summary.textContent=data.accepted+' novo(s) favorito(s); nada gravado.';list.appendChild(summary);
+  (data.report||[]).forEach(function(r){var el=document.createElement('p');el.textContent='Linha '+r.line+' · '+r.status+' · '+(r.title||r.motivo||'')+(r.host?' ('+r.host+')':'')+(r.category?' · '+r.category:'')+(r.nota?' · '+r.nota:'');list.appendChild(el);});
+  document.getElementById('conectaPrivateConfirm').disabled=!data.accepted;
+ }).withFailureHandler(function(){if(!conectaPrivateValid_(id,seq))return;conectaPrivateBusy_=false;btn.disabled=false;list.textContent='Não foi possível gerar a prévia. Confira o limite ou o acesso.';}).previewConectaPrivateShortcutsImport(text);
+}
+function conectaPrivateImportConfirm_(){
+ var id=conectaPrivateIdentity_(),nonce=conectaPrivateImportNonce_;
+ if(!id||!nonce||conectaPrivateBusy_||!confirm('Importar somente os favoritos válidos da prévia para sua área particular?'))return;
+ var seq=++conectaPrivateSeq_,text=document.getElementById('conectaPrivateImportText').value,btn=document.getElementById('conectaPrivateConfirm'),list=document.getElementById('conectaPrivatePreviewList');
+ conectaPrivateBusy_=true;btn.disabled=true;list.textContent='Importando…';
+ google.script.run.withSuccessHandler(function(data){
+  if(!conectaPrivateValid_(id,seq))return;
+  conectaPrivateBusy_=false;document.getElementById('conectaPrivateImportText').value='';conectaPrivateImportInvalidate_();list.textContent='Favoritos importados.';conectaPrivateRender_(data,id,seq);
+ }).withFailureHandler(function(){if(!conectaPrivateValid_(id,seq))return;conectaPrivateBusy_=false;conectaPrivateImportInvalidate_();list.textContent='Não gravado: gere uma nova prévia.';}).importConectaPrivateShortcuts(text,nonce);
+}
+
+function conectaPrivateLoad_(){
+ var section=document.getElementById('conectaPrivateShortcuts');
+ if(!section)return;
+ var id=conectaPrivateIdentity_();
+ if(!id){conectaPrivateReset_();return;}
+ if(!conectaPrivateBound_){
+  var form=document.getElementById('conectaPrivateShortcutForm');if(!form)return;
+  form.addEventListener('submit',function(e){e.preventDefault();var payload={title:document.getElementById('conectaPrivateTitle').value,url:document.getElementById('conectaPrivateUrl').value,category:document.getElementById('conectaPrivateCategory').value};if(conectaPrivateEditing_){payload.id=conectaPrivateEditing_.id;payload.revision=conectaPrivateEditing_.revision;conectaPrivateMutate_('update',payload);}else conectaPrivateMutate_('save',payload);});
+  document.getElementById('conectaPrivateCancelEdit').onclick=conectaPrivateCancelEdit_;
+  document.getElementById('conectaPrivateSearch').addEventListener('input',conectaPrivateRenderList_);
+  document.getElementById('conectaPrivateFilter').addEventListener('change',conectaPrivateRenderList_);
+  document.getElementById('conectaPrivateImportText').addEventListener('input',conectaPrivateImportInvalidate_);
+  document.getElementById('conectaPrivatePreview').onclick=conectaPrivateImportPreview_;
+  document.getElementById('conectaPrivateConfirm').onclick=conectaPrivateImportConfirm_;
+  window.addEventListener('pagehide',conectaPrivateReset_);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)conectaPrivateReset_(true);else conectaPrivateLoad_();});
+  window.setInterval(function(){if(conectaPrivateIdentity_()&&Date.now()-conectaPrivateLast_>=60000)conectaPrivateLoad_();},60000);
+  conectaPrivateBound_=true;
+ }
+ if(conectaPrivateBusy_||Date.now()-conectaPrivateLast_<30000)return;
+ var seq=++conectaPrivateSeq_;conectaPrivateBusy_=true;
+ google.script.run.withSuccessHandler(function(data){
+  if(!conectaPrivateValid_(id,seq))return;
+  conectaPrivateBusy_=false;conectaPrivateRender_(data,id,seq);
+ }).withFailureHandler(function(){if(conectaPrivateValid_(id,seq))conectaPrivateReset_();}).getConectaPrivateShortcuts();
+}
+function conectaPrivateMutate_(action,value){
+ var id=conectaPrivateIdentity_(),section=document.getElementById('conectaPrivateShortcuts');
+ if(!id||!section||section.hidden||conectaPrivateBusy_)return;
+ var seq=++conectaPrivateSeq_,status=document.getElementById('conectaPrivateStatus'),add=document.getElementById('conectaPrivateAdd');
+ conectaPrivateBusy_=true;add.disabled=true;status.textContent='Salvando…';
+ var run=google.script.run.withSuccessHandler(function(data){
+  if(!conectaPrivateValid_(id,seq))return;
+  conectaPrivateBusy_=false;add.disabled=false;
+  conectaPrivateCancelEdit_();status.textContent='Alteração salva.';conectaPrivateRender_(data,id,seq);
+ }).withFailureHandler(function(err){
+  if(!conectaPrivateValid_(id,seq))return;
+  var message=String(err&&err.message||'');
+  if(/Informe um (nome|endereço HTTPS)|Limite de |Este endereço já está cadastrado/.test(message)){
+   conectaPrivateBusy_=false;add.disabled=false;status.textContent='Não foi possível salvar: confira o nome, o endereço e o limite de atalhos.';return;
+  }
+  conectaPrivateReset_();conectaPrivateLoad_();
+ });
+ if(action==='save')run.saveConectaPrivateShortcut(value);else if(action==='update')run.updateConectaPrivateShortcut(value);else if(action==='delete')run.deleteConectaPrivateShortcut(value);
+}
+function conectaPrivateOpen_(shortcutId){
+ var id=conectaPrivateIdentity_(),section=document.getElementById('conectaPrivateShortcuts');
+ if(!id||!section||section.hidden)return;
+ var pop=window.open('about:blank','_blank');
+ if(!pop){showToast('O navegador bloqueou a nova aba. Permita a abertura de abas e tente novamente.');return;}
+ try{pop.opener=null;}catch(e){pop.close();return;}
+ var epoch=conectaPrivateOpenEpoch_;
+ google.script.run.withSuccessHandler(function(data){
+  if(epoch!==conectaPrivateOpenEpoch_||id!==conectaPrivateAuthIdentity_()){pop.close();return;}
+  try{
+   var url=new URL(String(data&&data.url||''));
+   if(url.protocol!=='https:'||url.username||url.password)throw Error('Destino inválido.');
+   // Referrer do portal não acompanha o destino particular.
+   var meta=pop.document.createElement('meta');meta.name='referrer';meta.content='no-referrer';pop.document.head.appendChild(meta);
+   pop.location.replace(url.href);
+  }catch(e){pop.close();showToast('Atalho indisponível.');}
+ }).withFailureHandler(function(){pop.close();if(epoch===conectaPrivateOpenEpoch_&&id===conectaPrivateAuthIdentity_()){conectaPrivateReset_();conectaPrivateLoad_();}}).resolveConectaPrivateShortcut(shortcutId);
+}
+
 function renderHome(){
+  if(typeof conectaPrivateLoad_==='function')conectaPrivateLoad_();
   scheduleHomeImportantCalendar_();
   var s=APP_DATA.summary||{};
   if(typeof renderConectaHomeCatalog_==='function')renderConectaHomeCatalog_();
@@ -3088,12 +3248,12 @@ function backToCorporateSession(){
  clearStoreSession();
  google.script.run.withSuccessHandler(function(data){AUTH_MODE='corporate';startApp(data);}).withFailureHandler(serverError).getBootstrapData();
 }
-function showStoreLogin(){visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
-function showStorePasswordChange(){visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
+function showStoreLogin(){if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
+function showStorePasswordChange(){if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
 function doStoreLogin(){var email=document.getElementById('storeLoginEmail').value.trim(),password=document.getElementById('storeLoginPassword').value;setBusy('storeLoginBtn',true,'Entrando...');document.getElementById('storeLoginMessage').textContent='';google.script.run.withSuccessHandler(function(result){setBusy('storeLoginBtn',false,'Entrar');STORE_REMEMBER_UNTIL=document.getElementById('storeRememberMe').checked?Date.now()+30*86400000:0;document.getElementById('storeLoginPassword').value='';STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||'';persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');AUTH_MODE='store';var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(e){setBusy('storeLoginBtn',false,'Entrar');document.getElementById('storeLoginMessage').textContent=e&&e.message?e.message:String(e);}).storeLogin(email,password);}
 function doStorePasswordChange(){var a=document.getElementById('storeNewPassword').value,b=document.getElementById('storeNewPassword2').value;if(a.length<8){showToast('A senha deve ter pelo menos 8 caracteres.');return;}if(a!==b){showToast('As senhas não são iguais.');return;}setBusy('storeChangePasswordBtn',true,'Salvando...');google.script.run.withSuccessHandler(function(){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');showToast('Senha alterada.');google.script.run.withSuccessHandler(function(data){data.authMode='store';startApp(data);}).withFailureHandler(serverError).getStoreBootstrap(STORE_ACCESS_TOKEN);}).withFailureHandler(function(e){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');serverError(e);}).storeChangePassword(STORE_ACCESS_TOKEN,a);}
 function tryStoreRefreshOrLogin(){if(!STORE_REFRESH_TOKEN){clearStoreSession();showStoreLogin();return;}google.script.run.withSuccessHandler(function(result){STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||STORE_REFRESH_TOKEN;persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(){clearStoreSession();showStoreLogin();}).storeRefreshSession(STORE_REFRESH_TOKEN);}
-function clearStoreSession(){stopStoreLiveSync_();if(typeof DELIVERY_REQUEST_SEQ!=='undefined'){DELIVERY_REQUEST_SEQ++;DELIVERY_CALENDAR_CACHE={};DELIVERY_SELECTED_STORE='';DELIVERY_STORE_SCOPE=null;}STORE_REMEMBER_UNTIL=0;try{localStorage.removeItem(STORE_REMEMBER_KEY);}catch(e){}STORE_ACCESS_TOKEN='';STORE_REFRESH_TOKEN='';sessionStorage.removeItem('bacio_store_access');sessionStorage.removeItem('bacio_store_refresh');}
+function clearStoreSession(){stopStoreLiveSync_();if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();if(typeof DELIVERY_REQUEST_SEQ!=='undefined'){DELIVERY_REQUEST_SEQ++;DELIVERY_CALENDAR_CACHE={};DELIVERY_SELECTED_STORE='';DELIVERY_STORE_SCOPE=null;}STORE_REMEMBER_UNTIL=0;try{localStorage.removeItem(STORE_REMEMBER_KEY);}catch(e){}STORE_ACCESS_TOKEN='';STORE_REFRESH_TOKEN='';sessionStorage.removeItem('bacio_store_access');sessionStorage.removeItem('bacio_store_refresh');}
 
 /* ============================================================
    V2: CALENDÁRIO
