@@ -45,20 +45,20 @@ jobs:
       - name: Verify Apps Script project
         run: clasp status
 
-      - name: BR096 - reconferir v269 e backup integral
+      - name: BR097 - reconferir v270 e backup integral
         run: |
           set -euo pipefail
-          base='1ca412a8a1821e06f05dc241bb9a955b41ea5d7d'
+          base='64b4ea9c1423c5b483ac5d1123a4df29da3a11e6'
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_REF" = refs/heads/main
           test '${{ github.event.before }}' = "$base"
           targets=(Index.html Scripts.html .github/scripts/verify-private-shortcuts.cjs docs/BANCO_DE_REGRAS_BACIO_CONECTA.md .github/workflows/sync-apps-script.yml)
           test "$(git diff --name-only "$base" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${targets[@]}" | sort)"
-          test "$(git rev-parse "$GITHUB_SHA:Index.html")" = "2306fd73a1996c6d82e5b589eeb80044a981a52b"
-          test "$(git rev-parse "$GITHUB_SHA:Scripts.html")" = "8176fe0be0c0fd281c1b90b97904877b1f9afbe3"
-          test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-private-shortcuts.cjs")" = "ab94a6368e7d00fa4c1a036453040a5e9a3fc71c"
-          test "$(git rev-parse "$GITHUB_SHA:docs/BANCO_DE_REGRAS_BACIO_CONECTA.md")" = "2b161aad840089da28dfbc8cebe98beb0efea343"
+          test "$(git rev-parse "$GITHUB_SHA:Index.html")" = "4ae9a10177290010623f80dec09d91f86de36c05"
+          test "$(git rev-parse "$GITHUB_SHA:Scripts.html")" = "41b971bc1410b5a0c264874a2319878d3fa895f4"
+          test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-private-shortcuts.cjs")" = "3266638e76a8240a736ef9e6756a7bccb40a1dd6"
+          test "$(git rev-parse "$GITHUB_SHA:docs/BANCO_DE_REGRAS_BACIO_CONECTA.md")" = "9fac8600234e9d3345a1127ace15a47ffa0268eb"
           test "$(git rev-parse "$GITHUB_SHA:PrivateShortcuts.js")" = "f616792bb753ec5ecf5f61fc8c4e3644f0ae08cd"
           test "$(git rev-parse "$GITHUB_SHA:Styles.html")" = "a4b697abcc77406121c6f2588b9360b0512e0b59"
           node .github/scripts/verify-central-folders.cjs
@@ -71,11 +71,11 @@ jobs:
           cd "$RUNNER_TEMP/conecta-head"
           clasp pull
           implantacao=$(clasp list-deployments | grep -F "$deployment @")
-          test "$implantacao" = "- $deployment @269 - GitHub $base"
+          test "$implantacao" = "- $deployment @270 - GitHub $base"
           printf '%s\n' "$implantacao" > "$RUNNER_TEMP/conecta-implantacao"
           cp .clasp.json "$RUNNER_TEMP/conecta-publicado/"
           cd "$RUNNER_TEMP/conecta-publicado"
-          clasp pull --versionNumber 269
+          clasp pull --versionNumber 270
           cd "$RUNNER_TEMP/conecta-base"
           while IFS= read -r f; do
             mkdir -p "$(dirname "$f")"
@@ -91,10 +91,10 @@ jobs:
           cd "$RUNNER_TEMP/conecta-final"
           find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
           test "$(wc -l < "$RUNNER_TEMP/conecta-final.sha")" -eq 25
-      - name: BR096 - guardar backup integral antes de gravar
+      - name: BR097 - guardar backup integral antes de gravar
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-br096-backup-publicacao-${{ github.run_id }}
+          name: conecta-br097-backup-publicacao-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -103,7 +103,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-      - name: BR096 - reconfirmar fonte e implantacao imediatamente antes do push
+      - name: BR097 - reconfirmar fonte e implantacao imediatamente antes do push
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
@@ -113,7 +113,7 @@ jobs:
           cd "$RUNNER_TEMP/conecta-recheck"
           clasp pull
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-head"
-          echo 'BR096: fonte oficial, backup e escopo reconfirmados.'
+          echo 'BR097: fonte oficial, backup e escopo reconfirmados.'
 
       - name: Push source to Apps Script
         run: clasp push --force
@@ -129,19 +129,19 @@ jobs:
             echo "Could not determine the Apps Script version."
             exit 1
           fi
-          test "$VERSION" = 270
+          test "$VERSION" = 271
           echo "number=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Update Web App deployment
         run: clasp deploy --deploymentId "AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA" --versionNumber "${{ steps.version.outputs.number }}" --description "GitHub ${GITHUB_SHA}"
 
-      - name: BR096 - verificar nova versao na mesma implantacao e todos os checksums
+      - name: BR097 - verificar nova versao na mesma implantacao e todos os checksums
         env:
           VERSION: ${{ steps.version.outputs.number }}
         run: |
           set -euo pipefail
           deployment='AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA'
-          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -eq 270 ]]
+          [[ "$VERSION" =~ ^[0-9]+$ && "$VERSION" -eq 271 ]]
           confirmado=''
           for tentativa in {1..20}; do
             atual=$(clasp list-deployments | grep -F "$deployment @" || true)
@@ -155,4 +155,4 @@ jobs:
           clasp pull --versionNumber "$VERSION"
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-final"
           sha256sum -c "$RUNNER_TEMP/conecta-final.sha"
-          echo "Conecta BR096 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."
+          echo "Conecta BR097 confirmado na versao $VERSION, mesma implantacao e todos os checksums conferidos. Nenhum dado real alterado."

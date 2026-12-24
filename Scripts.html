@@ -705,6 +705,16 @@ function conectaPrivateCaptureLaunch_(destination,makeDraft){
  var hash='salvar-conecta='+encodeURIComponent(JSON.stringify(draft));
  window.open(destination+'#'+hash,'_blank','noopener,noreferrer');
 }
+// Mesma classificação do endpoint, somente para sugerir categoria editável na tela.
+function conectaPrivateCaptureCategory_(url){
+ var u=String(url||'').toLowerCase();
+ if(/docs\.google\.com\/forms|forms\.gle/.test(u))return 'Formulários';
+ if(/docs\.google\.com\/spreadsheets/.test(u))return 'Planilhas';
+ if(/docs\.google\.com|docs\.googleusercontent\.com|drive\.google\.com/.test(u))return 'Documentos';
+ if(/lookerstudio\.google\.com|datastudio\.google\.com|grafana|metabase/.test(u))return 'Painéis';
+ if(/script\.google\.com|github\.com|supabase\.com|aistudio\.google\.com|chatgpt\.com|taskade|canva\.com/.test(u))return 'Projetos/IA';
+ return 'Ferramentas';
+}
 function conectaPrivateBookmarklet_(){
  var dest=typeof window==='undefined'?'':String(window.CONECTA_WEB_APP_URL||'');
  if(!/^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(dest))return '';
@@ -807,10 +817,11 @@ function conectaPrivateRender_(data,id,seq){
   conectaPrivateCaptureEditing_=true;
   document.getElementById('conectaPrivateTitle').value=capture.draft.title;
   document.getElementById('conectaPrivateUrl').value=capture.draft.url;
-  document.getElementById('conectaPrivateCategory').value='';
+  document.getElementById('conectaPrivateCategory').value=conectaPrivateCaptureCategory_(capture.draft.url);
   document.getElementById('conectaPrivateAdd').textContent='Confirmar e salvar';
   var cancel=document.getElementById('conectaPrivateCancelEdit');cancel.hidden=false;cancel.textContent='Cancelar';
-  document.getElementById('conectaPrivateStatus').textContent='Confira o nome e escolha uma categoria. Nada foi salvo.'+(capture.draft.removed?' Alguns parâmetros ou fragmentos foram removidos por segurança.':'');
+  document.getElementById('conectaPrivateStatus').textContent='Confira o nome, o link e a categoria sugerida. Você pode alterá-la. Nada foi salvo.'+(capture.draft.removed?' Alguns parâmetros ou fragmentos foram removidos por segurança.':'');
+  var incomingForm=document.getElementById('conectaPrivateShortcutForm'),incomingTitle=document.getElementById('conectaPrivateTitle');if(incomingForm&&typeof incomingForm.scrollIntoView==='function')incomingForm.scrollIntoView({block:'nearest'});if(incomingTitle&&typeof incomingTitle.focus==='function')incomingTitle.focus({preventScroll:true});
  }
  var install=document.getElementById('conectaPrivateBookmarkletCode');
  if(install){var code=conectaPrivateBookmarklet_();install.value=code;var instructions=document.getElementById('conectaPrivateBookmarkletInstall');if(instructions)instructions.hidden=!code;}
@@ -893,7 +904,7 @@ function conectaPrivateLoad_(){
  if(!id){conectaPrivateReset_();return;}
  if(!conectaPrivateBound_){
   var form=document.getElementById('conectaPrivateShortcutForm');if(!form)return;
-  form.addEventListener('submit',function(e){e.preventDefault();var payload={title:document.getElementById('conectaPrivateTitle').value,url:document.getElementById('conectaPrivateUrl').value,category:document.getElementById('conectaPrivateCategory').value};if(conectaPrivateCaptureEditing_&&!payload.category){document.getElementById('conectaPrivateStatus').textContent='Escolha uma categoria antes de salvar.';return;}if(conectaPrivateEditing_){payload.id=conectaPrivateEditing_.id;payload.revision=conectaPrivateEditing_.revision;conectaPrivateMutate_('update',payload);}else conectaPrivateMutate_('save',payload);});
+  form.addEventListener('submit',function(e){e.preventDefault();var payload={title:document.getElementById('conectaPrivateTitle').value,url:document.getElementById('conectaPrivateUrl').value,category:document.getElementById('conectaPrivateCategory').value};if(conectaPrivateCaptureEditing_&&!payload.category)payload.category=conectaPrivateCaptureCategory_(payload.url);if(conectaPrivateEditing_){payload.id=conectaPrivateEditing_.id;payload.revision=conectaPrivateEditing_.revision;conectaPrivateMutate_('update',payload);}else conectaPrivateMutate_('save',payload);});
   document.getElementById('conectaPrivateCancelEdit').onclick=conectaPrivateCancelEdit_;
   document.getElementById('conectaPrivateOrganize').onclick=conectaPrivateToggleOrganization_;
   document.getElementById('conectaPrivateSearch').addEventListener('input',conectaPrivateRenderList_);
@@ -923,9 +934,14 @@ function conectaPrivateMutate_(action,value){
  }).withFailureHandler(function(err){
   if(!conectaPrivateValid_(id,seq))return;
   var message=String(err&&err.message||'');
-  if(/Informe um (nome|endereço HTTPS)|Limite de |Este endereço já está cadastrado/.test(message)){
-   conectaPrivateBusy_=false;add.disabled=false;status.textContent='Não foi possível salvar: confira o nome, o endereço e o limite de atalhos.';return;
-  }
+  var friendly='';
+  if(/Este endereço já está cadastrado/.test(message))friendly='Este link já está nos seus favoritos.';
+  else if(/Limite de /.test(message))friendly='Limite de favoritos ou espaço atingido.';
+  else if(/Link temporário|Informe um endereço HTTPS|Endereço HTTPS inválido/.test(message))friendly='Link não permitido. Use um endereço HTTPS estável, sem credenciais ou tokens.';
+  else if(/Informe um nome|Categoria inválida/.test(message))friendly='Confira o nome e a categoria.';
+  else if(/lista mudou|Atualize a lista antes|Armazenamento particular indisponível/.test(message))friendly='Não foi possível concluir. Atualize a lista antes de tentar novamente.';
+  if(friendly){conectaPrivateBusy_=false;add.disabled=false;status.textContent=friendly;return;}
+
   conectaPrivateReset_();conectaPrivateLoad_();
  });
  if(action==='save')run.saveConectaPrivateShortcut(value);else if(action==='update')run.updateConectaPrivateShortcut(value);else if(action==='delete')run.deleteConectaPrivateShortcut(value);
