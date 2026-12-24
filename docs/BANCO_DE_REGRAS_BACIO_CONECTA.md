@@ -252,3 +252,5 @@ Toda regra nova aprovada entra aqui com data, alcance e teste correspondente. Se
 
 ### BR-094 — ajuste de experiência: modo Organizar favoritos (rascunho)
 A área particular abre exclusivamente em modo de consulta: busca, filtro, links agrupados por categoria e botão Organizar favoritos. Adicionar, editar, remover e importar ficam restritos ao modo de organização deliberado; Concluir retorna à consulta e limpa edição/prévia não gravadas. Navegação, revogação, logout e ocultação da página restauram o modo consulta e removem os dados em memória. As RPCs e proteções server-side permanecem inalteradas. Sem publicação; validação visual real e autenticação Google ainda pendentes.
+
+Complemento visual: cada categoria de Meus favoritos recebe um ícone contextual de 25 px no cabeçalho (ferramenta, tabela, documento, formulário, gráfico, aplicativo, pessoa), usando o SVG local da BR-093, decorativo e oculto para leitor de tela; o nome da categoria permanece textual e os temas claro/escuro são respeitados.
