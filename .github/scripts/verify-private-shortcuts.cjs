@@ -53,4 +53,22 @@ const old=u.conectaPrivateSeq_;u.conectaPrivateReset_();assert.equal(pane.hidden
 u.AUTH_MODE='store';assert.equal(u.conectaPrivateIdentity_(),'');u.AUTH_MODE='corporate';u.APP_DATA.user.email='other@example.test';assert.equal(u.conectaPrivateValid_('owner@example.test',u.conectaPrivateSeq_),false);
 u.APP_DATA.user.email='owner@example.test';hidden=true;const epoch=u.conectaPrivateOpenEpoch_;u.conectaPrivateReset_(true);assert.equal(u.conectaPrivateIdentity_(),'');assert.equal(u.conectaPrivateAuthIdentity_(),'owner@example.test');assert.equal(u.conectaPrivateOpenEpoch_,epoch);u.conectaPrivateReset_();assert.notEqual(u.conectaPrivateOpenEpoch_,epoch);
 assert.ok(script.includes("function clearStoreSession(){stopStoreLiveSync_();if(typeof conectaPrivateReset_"));
+// BR-094: o modo de consulta não monta controles de alteração; organização é deliberada.
+assert.match(index,/id="conectaPrivateOrganization" hidden/);
+assert.match(index,/id="conectaPrivateOrganize"[^>]+aria-expanded="false"/);
+function el(tag='div'){return {tag,hidden:false,textContent:'',value:'',open:false,children:[],attrs:{},disabled:false,appendChild(x){this.children.push(x);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attrs[k]=v;},reset(){this.value='';}};}
+const dom={};for(const m of index.matchAll(/id="(conectaPrivate[^"]+)"/g))dom[m[1]]=el();
+dom.conectaPrivateOrganization.hidden=true;dom.conectaPrivateShortcuts.hidden=true;
+const vdom=vm.createContext({APP_DATA:{user:{email:'owner@example.test'}},AUTH_MODE:'corporate',CURRENT_ROLE:'admin',CURRENT_PAGE:'home',document:{hidden:false,getElementById:id=>dom[id],createElement:tag=>el(tag)},Date,URL,confirm:()=>true});
+vm.runInContext(uiCode,vdom);
+const renderSeq=vdom.conectaPrivateSeq_;
+vdom.conectaPrivateRender_({allowed:true,items:[{id:'a',title:'Exemplo A',category:'Ferramentas'},{id:'b',title:'Exemplo B',category:'Planilhas'}]},'owner@example.test',renderSeq);
+const shown=()=>dom.conectaPrivateShortcutList.children.filter(x=>x.tag==='div').map(x=>x.children.map(b=>b.textContent));
+assert.deepEqual(shown(),[['Exemplo A ↗'],['Exemplo B ↗']]);assert.equal(dom.conectaPrivateOrganization.hidden,true);
+vdom.conectaPrivateMutate_('delete','a');vdom.conectaPrivateEdit_('a');vdom.conectaPrivateImportPreview_(); // no google.script RPC exists in default view
+vdom.conectaPrivateToggleOrganization_();assert.equal(dom.conectaPrivateOrganization.hidden,false);assert.equal(dom.conectaPrivateOrganize.textContent,'Concluir');assert.deepEqual(shown(),[['Exemplo A ↗','Editar','Remover'],['Exemplo B ↗','Editar','Remover']]);
+dom.conectaPrivateSearch.value='Exemplo B';vdom.conectaPrivateRenderList_();assert.equal(shown().length,1);
+vdom.conectaPrivateImportNonce_='fake';dom.conectaPrivateImportText.value='private input';dom.conectaPrivateImport.open=true;vdom.conectaPrivateEditing_={id:'a'};vdom.conectaPrivateToggleOrganization_();
+assert.equal(vdom.conectaPrivateEditing_,null);assert.equal(vdom.conectaPrivateImportNonce_,'');assert.equal(dom.conectaPrivateImportText.value,'');assert.equal(dom.conectaPrivateImport.open,false);assert.deepEqual(shown(),[['Exemplo B ↗']]);
+vdom.conectaPrivateToggleOrganization_();assert.equal(dom.conectaPrivateOrganization.hidden,false);vdom.conectaPrivateReset_();assert.equal(dom.conectaPrivateOrganization.hidden,true);assert.equal(dom.conectaPrivateShortcuts.hidden,true);assert.equal(dom.conectaPrivateShortcutList.children.length,0);assert.equal(vdom.conectaPrivateItems_.length,0);
 console.log('OK — privado: autenticação ativa, corporativo ativo e flags de rollout/revogação, proprietário, outro administrador, loja, revogação, URL segura, limites, sem URL na lista e limpeza por sessão.');
