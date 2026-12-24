@@ -1733,6 +1733,13 @@
                   <button type="submit" id="conectaPrivateAdd" class="btn primary">+ Adicionar atalho</button><button type="button" id="conectaPrivateCancelEdit" class="btn soft" hidden>Cancelar edição</button>
                 </form>
                 
+                <details id="conectaPrivateBookmarkletInstall" hidden>
+                  <summary>Salvar no Conecta pelo navegador</summary>
+                  <p>Adicione um favorito à barra do Chrome ou Edge com o nome Salvar no Conecta. Edite o endereço desse favorito e cole o código abaixo. Em uma página HTTPS, clique nele para abrir uma nova aba do Conecta, conferir o link, escolher uma categoria e salvar.</p>
+                  <p>Por segurança, somente parâmetros e fragmentos de navegação reconhecidos são preservados; links de autenticação e temporários são recusados. Não use em páginas de acesso restrito do navegador. Nada é salvo sem a sua confirmação.</p>
+                  <label for="conectaPrivateBookmarkletCode">Código do favorito (selecione e copie)</label>
+                  <textarea id="conectaPrivateBookmarkletCode" class="field" rows="3" readonly spellcheck="false" autocomplete="off"></textarea>
+                </details>
                 <details id="conectaPrivateImport">
                   <summary>Importar favoritos em lote</summary>
                   <label for="conectaPrivateImportText">Cole uma URL por linha ou Nome [TAB] URL [TAB] Categoria</label>
