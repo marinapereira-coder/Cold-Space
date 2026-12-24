@@ -83,9 +83,7 @@
           Acesso ao portal
         </span>
 
-        <h1>
-          Conecta
-        </h1>
+        <h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark" viewBox="0 0 60 52" aria-hidden="true" focusable="false"><path d="M30 45C21 38 5 28 5 16.5 5 3 23 1 30 14 37 1 55 3 55 16.5 55 28 39 38 30 45Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#301911" stroke="#d4ad73" stroke-width="2.6"><circle cx="5.5" cy="18" r="4"/><circle cx="54.5" cy="18" r="4"/><circle cx="30" cy="45" r="4"/></g></svg><span>Conecta</span></span></h1>
 
         <p>
           Portal de operações, comunicação e gestão.
@@ -220,9 +218,7 @@
 
       <div class="brand">
 
-        <h1>
-          Conecta
-        </h1>
+        <h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark" viewBox="0 0 60 52" aria-hidden="true" focusable="false"><path d="M30 45C21 38 5 28 5 16.5 5 3 23 1 30 14 37 1 55 3 55 16.5 55 28 39 38 30 45Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#301911" stroke="#d4ad73" stroke-width="2.6"><circle cx="5.5" cy="18" r="4"/><circle cx="54.5" cy="18" r="4"/><circle cx="30" cy="45" r="4"/></g></svg><span>Conecta</span></span></h1>
 
         <small>
           Operação integrada
@@ -597,6 +593,33 @@
               <h3 id="conectaHomeCatalogTitle">Módulos do Conecta</h3>
               <div id="conectaHomeModules" class="conecta-home-modules"></div>
               <p id="conectaHomeCount" class="helper" aria-live="polite"></p>
+              <section id="conectaPrivateShortcuts" class="section conecta-private-shortcuts" hidden aria-labelledby="conectaPrivateShortcutsTitle">
+                <div class="section-head"><div><h3 id="conectaPrivateShortcutsTitle"><span class="conecta-brand-lockup"><svg class="conecta-heart-mark" viewBox="0 0 60 52" aria-hidden="true" focusable="false"><path d="M30 45C21 38 5 28 5 16.5 5 3 23 1 30 14 37 1 55 3 55 16.5 55 28 39 38 30 45Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#301911" stroke="#d4ad73" stroke-width="2.6"><circle cx="5.5" cy="18" r="4"/><circle cx="54.5" cy="18" r="4"/><circle cx="30" cy="45" r="4"/></g></svg><span>Meus favoritos · Só para mim</span></span></h3></div><button id="conectaPrivateOrganize" type="button" class="btn soft" aria-expanded="false" aria-controls="conectaPrivateOrganization">Organizar favoritos</button></div>
+                
+                <div class="conecta-private-filters">
+                  <label>Buscar <input id="conectaPrivateSearch" type="search" class="field" autocomplete="off" placeholder="Buscar favorito"></label>
+                  <label>Categoria <select id="conectaPrivateFilter" class="field"><option value="">Todas</option><option>Ferramentas</option><option>Planilhas</option><option>Documentos</option><option>Formulários</option><option>Painéis</option><option>Projetos/IA</option><option>Pessoal</option></select></label>
+                </div>
+<div id="conectaPrivateShortcutList" aria-live="polite"></div>
+                <div id="conectaPrivateOrganization" hidden>
+                <form id="conectaPrivateShortcutForm" class="conecta-private-form" autocomplete="off">
+                  <label>Nome <input id="conectaPrivateTitle" type="text" class="field" maxlength="80" required autocomplete="off"></label>
+                  <label>Link HTTPS <input id="conectaPrivateUrl" type="url" class="field" maxlength="600" required autocomplete="off"></label>
+                  <label>Categoria <select id="conectaPrivateCategory" class="field"><option value="">Sugerir pelo link</option><option>Ferramentas</option><option>Planilhas</option><option>Documentos</option><option>Formulários</option><option>Painéis</option><option>Projetos/IA</option><option>Pessoal</option></select></label>
+                  <button type="submit" id="conectaPrivateAdd" class="btn primary">+ Adicionar atalho</button><button type="button" id="conectaPrivateCancelEdit" class="btn soft" hidden>Cancelar edição</button>
+                </form>
+                
+                <details id="conectaPrivateImport">
+                  <summary>Importar favoritos em lote</summary>
+                  <label for="conectaPrivateImportText">Cole uma URL por linha ou Nome [TAB] URL [TAB] Categoria</label>
+                  <textarea id="conectaPrivateImportText" class="field" rows="6" maxlength="140000" autocomplete="off" placeholder="Até 200 linhas; nenhum link é gravado durante a prévia."></textarea>
+                  <button type="button" id="conectaPrivatePreview" class="btn soft">Conferir prévia</button>
+                  <button type="button" id="conectaPrivateConfirm" class="btn primary" disabled>Confirmar importação</button>
+                  <div id="conectaPrivatePreviewList" role="status" aria-live="polite"></div>
+                </details>
+                </div>
+<p id="conectaPrivateStatus" role="status" aria-live="polite"></p>
+              </section>
             </section>
             <aside class="conecta-portal-agenda" aria-label="Atividades e comunicados">
 
@@ -1210,7 +1233,7 @@
 
         <section
           id="page-comunicados"
-          class="page">
+          class="page" data-conecta-icon="megaphone">
 
           <div class="page-head">
 
@@ -1300,18 +1323,18 @@
             <div class="central-favorites-panel" id="centralFavoritesPanel" hidden>
               <div class="central-favorites-heading"><strong>Sites mais usados</strong><span>Acessos do dia a dia</span></div>
               <div class="central-favorites-grid">
-                <a class="central-favorite-link" href="https://baciodilatte.com.br/" target="_blank" rel="noopener noreferrer"><strong>Bacio di Latte</strong><span>Site oficial ↗</span></a>
-                <a class="central-favorite-link" href="https://unibacio.baciodilatte.com.br/" target="_blank" rel="noopener noreferrer"><strong>Uni Bacio</strong><span>Aprendizagem ↗</span></a>
-                <a class="central-favorite-link" href="https://sites.google.com/bdil.com.br/corrieredelgelato/in%C3%ADcio?authuser=0" target="_blank" rel="noopener noreferrer"><strong>Corriere</strong><span>Portal oficial ↗</span></a>
-                <a class="central-favorite-link" href="https://sites.google.com/bdil.com.br/operacoesbacio/p%C3%A1gina-inicial" target="_blank" rel="noopener noreferrer"><strong>Portal de Operações</strong><span>Site corporativo ↗</span></a>
+                <a class="central-favorite-link" data-conecta-icon="link" href="https://baciodilatte.com.br/" target="_blank" rel="noopener noreferrer"><strong>Bacio di Latte</strong><span>Site oficial ↗</span></a>
+                <a class="central-favorite-link" data-conecta-icon="cap" href="https://unibacio.baciodilatte.com.br/" target="_blank" rel="noopener noreferrer"><strong>Uni Bacio</strong><span>Aprendizagem ↗</span></a>
+                <a class="central-favorite-link" data-conecta-icon="megaphone" href="https://sites.google.com/bdil.com.br/corrieredelgelato/in%C3%ADcio?authuser=0" target="_blank" rel="noopener noreferrer"><strong>Corriere</strong><span>Portal oficial ↗</span></a>
+                <a class="central-favorite-link" data-conecta-icon="link" href="https://sites.google.com/bdil.com.br/operacoesbacio/p%C3%A1gina-inicial" target="_blank" rel="noopener noreferrer"><strong>Portal de Operações</strong><span>Site corporativo ↗</span></a>
               </div>
               <div class="central-favorites-heading central-favorites-subheading"><strong>Ferramentas rápidas</strong></div>
               <div class="central-favorites-grid central-favorites-tools">
                 
-                <button type="button" class="central-favorite-link" id="centralBaseFavorite" hidden><strong>Base Lojas — portal</strong><span>Portal ↗</span></button>
-                <button type="button" class="central-favorite-link" data-central-quick="Vendas"><strong>Vendas</strong><span>Aplicativo ↗</span></button>
-                <button type="button" class="central-favorite-link" data-central-quick="Tomticket"><strong>Tomticket</strong><span>Chamados ↗</span></button>
-                <button type="button" class="central-favorite-link" data-central-quick="UNIBACIO"><strong>UNIBACIO — materiais</strong><span>Recurso cadastrado ↗</span></button>
+                <button type="button" class="central-favorite-link" data-conecta-icon="store" id="centralBaseFavorite" hidden><strong>Base Lojas — portal</strong><span>Portal ↗</span></button>
+                <button type="button" class="central-favorite-link" data-conecta-icon="chart" data-central-quick="Vendas"><strong>Vendas</strong><span>Aplicativo ↗</span></button>
+                <button type="button" class="central-favorite-link" data-conecta-icon="wrench" data-central-quick="Tomticket"><strong>Tomticket</strong><span>Chamados ↗</span></button>
+                <button type="button" class="central-favorite-link" data-conecta-icon="cap" data-central-quick="UNIBACIO"><strong>UNIBACIO — materiais</strong><span>Recurso cadastrado ↗</span></button>
               </div>
             </div>
             <form id="centralSearchForm" class="central-search-wrap" role="search">
@@ -1341,7 +1364,7 @@
 
         <section
           id="page-chat"
-          class="page">
+          class="page" data-conecta-icon="chat">
 
           <div class="page-head">
 
