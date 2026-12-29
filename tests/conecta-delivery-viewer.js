@@ -27,7 +27,7 @@ function conectaCardIcon_(item){return item.id==='promocoes'?'megaphone':'menu'}
 assert.equal(conectaDeliveryEmbedUrl_(items[0]),official);
 assert.equal(conectaDeliveryEmbedUrl_({id:'promocoes',url:official+'?unknown=1'}),'');
 assert.equal(conectaDeliveryEmbedUrl_({id:'cardapio',url:official}),'');
-for(const id of ['performance','cancelamentos']){const url=conectaApprovedEmbed_(id);assert.equal(conectaDeliveryEmbedUrl_({id,url}),url);assert.equal(conectaDeliveryEmbedUrl_({id,url:url+'?tamper=1'}),'');assert.equal(conectaDeliveryEmbedUrl_({id:'cardapio',url}),'');}
+for(const id of ['performance','cancelamentos','gerador']){const url=conectaApprovedEmbed_(id);assert.equal(conectaDeliveryEmbedUrl_({id,url}),url);assert.equal(conectaDeliveryEmbedUrl_({id,url:url+'?tamper=1'}),'');assert.equal(conectaDeliveryEmbedUrl_({id:'cardapio',url}),'');}
 assert.equal(conectaDeliveryEmbedUrl_({id:'vendas',url:conectaApprovedEmbed_('vendas')}),'');
 assert.equal(conectaSelectDeliveryTool_('promocoes'),true);
 assert.match(document.getElementById('deliveryToolsCatalog').innerHTML,/data-conecta-icon="megaphone"/);
@@ -45,6 +45,9 @@ assert.equal(viewer.children[0].children[1].rel,'noopener noreferrer');
 document.getElementById('deliveryToolsSearch').value='Campanhas';renderConectaDeliveryTools_();
 assert.match(document.getElementById('deliveryToolsCatalog').innerHTML,/Campanhas Promocionais/);
 assert.doesNotMatch(document.getElementById('deliveryToolsCatalog').innerHTML,/Gestão de Cardápio/);
+conectaResetDeliveryViewer_();assert.equal(viewer.children.length,0);
+items.push({id:'gerador',title:'Gerador de mensagens para gestão de cardápio',description:'Copiar sem enviar',url:conectaApprovedEmbed_('gerador')});
+assert.equal(conectaSelectDeliveryTool_('gerador'),true);const gf=viewer.children.find(x=>x.tag==='iframe');assert.equal(gf.src,conectaApprovedEmbed_('gerador'));assert.equal(gf.allow,'clipboard-write');assert.equal(viewer.children[0].children[1].href,gf.src);assert.equal(viewer.children[0].children[1].rel,'noopener noreferrer');
 conectaResetDeliveryViewer_();assert.equal(viewer.children.length,0);
 allowed=false;assert.equal(conectaSelectDeliveryTool_('promocoes'),false);
 allowed=true;CURRENT_PAGE='home';assert.equal(conectaSelectDeliveryTool_('promocoes'),false);

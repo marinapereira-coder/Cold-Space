@@ -1,4 +1,4 @@
-name: Sync to Google Apps Script — Renomear perdas v273
+name: Sync to Google Apps Script — Gerador de mensagens v274
 on:
   pull_request:
     branches: [main]
@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   push-to-apps-script:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/renomear-perdas-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '5cee7d86646510e96f4e13cbe13ce3603e61c85b')
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/gerador-mensagens-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'b29d6d570855c6e50c6502b4c031d25e852e8bed')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BASE_REVISADA: 5cee7d86646510e96f4e13cbe13ce3603e61c85b
-      HEAD_REVISADO: 76ff62e1a09fc982780d414ed59e242cecd062d6
-      VERSAO_PUBLICADA: '272'
-      NOVA_VERSAO: '273'
+      BASE_REVISADA: b29d6d570855c6e50c6502b4c031d25e852e8bed
+      HEAD_REVISADO: 8a20d9b3617959c075484eea65aaaa6d16c99569
+      VERSAO_PUBLICADA: '273'
+      NOVA_VERSAO: '274'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
     steps:
       - uses: actions/checkout@v4
@@ -36,14 +36,14 @@ jobs:
             test "${{ github.event.before }}" = "$BASE_REVISADA"
           fi
           targets=(Scripts.html)
-          reviewed=(Scripts.html .github/scripts/verify-conecta-entry.cjs)
+          reviewed=(Scripts.html .github/scripts/verify-conecta-entry.cjs .github/scripts/verify-central-folders.cjs tests/conecta-delivery-viewer.js)
           test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
-          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "ca16614f972ed6524c693bbff07ca58621b50eca"
-          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-renomear-perdas.patch"
-          test -s "$RUNNER_TEMP/conecta-renomear-perdas.patch"
+          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "2f7a40c5f6e2e23b4ec55dc650ec634a36549d51"
+          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-gerador-mensagens.patch"
+          test -s "$RUNNER_TEMP/conecta-gerador-mensagens.patch"
           node .github/scripts/verify-conecta.cjs
           node .github/scripts/verify-access-invitations.cjs
           node .github/scripts/verify-conecta-visual-identity.cjs
@@ -60,7 +60,7 @@ jobs:
           npm install --global @google/clasp
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           chmod 600 "$HOME/.clasprc.json"
-      - name: Conferir v272 e construir só o HTML aprovado — somente leitura
+      - name: Conferir v273 e construir só o HTML aprovado — somente leitura
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
@@ -116,7 +116,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-renomear-perdas-backup-v272-${{ github.run_id }}
+          name: conecta-gerador-mensagens-backup-v273-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -124,7 +124,7 @@ jobs:
             ${{ runner.temp }}/conecta-anterior.sha
             ${{ runner.temp }}/conecta-final.sha
             ${{ runner.temp }}/conecta-final-files
-            ${{ runner.temp }}/conecta-renomear-perdas.patch
+            ${{ runner.temp }}/conecta-gerador-mensagens.patch
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
