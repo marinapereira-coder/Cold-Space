@@ -97,7 +97,7 @@ input.value='CIAO!';context.renderCentralLinks_();assert.ok(list.innerHTML.inclu
 context.prepareCentralDepartment_('qualidade','CIAO!');context.renderCentralLinks_();assert.ok(list.innerHTML.includes('CIAO!'));
 input.value='xzyqnaonexiste';context.renderCentralLinks_();assert.ok(list.innerHTML.includes('Nenhum link encontrado')&&feedback.textContent.includes('0 resultados'));
 assert.equal(context.centralMovedDelivery_().length,3);
-assert.equal(context.conectaDeliveryTools_().length,5);
+assert.equal(context.conectaDeliveryTools_().length,7);
 context.renderConectaDeliveryTools_();
 assert.ok(index.includes('id="deliveryToolsSearch"')&&index.includes('id="deliveryToolsCount"')&&index.includes('conecta-panels-hero'),'Busca Delivery e hero Painéis');
 assert.ok(styles.includes('var(--conecta-bacio-photo)')&&styles.includes('central-search-home.conecta-panels-hero'),'Foto Bacio existente no hero');
@@ -106,7 +106,7 @@ nodes.deliveryToolsSearch={value:'otter'};nodes.deliveryToolsCount={textContent:
 nodes.deliveryToolsSearch.value='gestão cardápio';context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'2 ferramentas encontradas');
 nodes.deliveryToolsSearch.value='SAC';context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'1 ferramenta encontrada');assert.ok(nodes.deliveryToolsCatalog.innerHTML.includes('SAC e Suporte Delivery'));
 nodes.deliveryToolsSearch.value='naoexistente';context.renderConectaDeliveryTools_();assert.ok(nodes.deliveryToolsCatalog.innerHTML.includes('Nenhuma ferramenta encontrada.'));
-nodes.deliveryToolsSearch.value='';context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'5 ferramentas encontradas');
+nodes.deliveryToolsSearch.value='';context.renderConectaDeliveryTools_();assert.equal(nodes.deliveryToolsCount.textContent,'7 ferramentas encontradas');
 context.prepareCentralDepartment_('operacoes','Perda de Faturamento');context.renderCentralLinks_();
 assert.ok(list.innerHTML.includes('Perda de Faturamento'));
 input.value='Otter';context.renderCentralLinks_();assert.ok(!list.innerHTML.includes('data-central-delivery')&&list.innerHTML.includes('Nenhum link encontrado'));
