@@ -1,4 +1,4 @@
-name: Sync to Google Apps Script — Painéis oficiais v272
+name: Sync to Google Apps Script — Renomear perdas v273
 on:
   pull_request:
     branches: [main]
@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   push-to-apps-script:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/paineis-oficiais-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'febced745545d1489448e880e31096d73ddd0ddc')
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/renomear-perdas-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '5cee7d86646510e96f4e13cbe13ce3603e61c85b')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BASE_REVISADA: febced745545d1489448e880e31096d73ddd0ddc
-      HEAD_REVISADO: 3a540348e429e707457472013e52fda023a53d34
-      VERSAO_PUBLICADA: '271'
-      NOVA_VERSAO: '272'
+      BASE_REVISADA: 5cee7d86646510e96f4e13cbe13ce3603e61c85b
+      HEAD_REVISADO: 76ff62e1a09fc982780d414ed59e242cecd062d6
+      VERSAO_PUBLICADA: '272'
+      NOVA_VERSAO: '273'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
     steps:
       - uses: actions/checkout@v4
@@ -35,17 +35,15 @@ jobs:
           else
             test "${{ github.event.before }}" = "$BASE_REVISADA"
           fi
-          targets=(Index.html Scripts.html Styles.html)
-          reviewed=(Index.html Scripts.html Styles.html .github/scripts/verify-central-folders.cjs .github/scripts/verify-conecta-entry.cjs tests/conecta-delivery-viewer.js)
+          targets=(Scripts.html)
+          reviewed=(Scripts.html .github/scripts/verify-conecta-entry.cjs)
           test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
-          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "29ca620d0cadd0fc8e25cec6ce735143e7329199"
-          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "7f2d88acf7a4e5261f9488c7780fbe7292a731e7"
-          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "b87619941fea18e1c1cdc51ae644069b4f587bca"
-          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-paineis-oficiais.patch"
-          test -s "$RUNNER_TEMP/conecta-paineis-oficiais.patch"
+          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "ca16614f972ed6524c693bbff07ca58621b50eca"
+          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-renomear-perdas.patch"
+          test -s "$RUNNER_TEMP/conecta-renomear-perdas.patch"
           node .github/scripts/verify-conecta.cjs
           node .github/scripts/verify-access-invitations.cjs
           node .github/scripts/verify-conecta-visual-identity.cjs
@@ -62,7 +60,7 @@ jobs:
           npm install --global @google/clasp
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           chmod 600 "$HOME/.clasprc.json"
-      - name: Conferir v271 e construir só os três HTMLs aprovados — somente leitura
+      - name: Conferir v272 e construir só o HTML aprovado — somente leitura
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
@@ -92,12 +90,12 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/conecta-anterior.sha")" -eq 25
           cp -a . "$RUNNER_TEMP/conecta-final/"
           cd "$RUNNER_TEMP/conecta-final"
-          for f in Index.html Scripts.html Styles.html; do
+          for f in Scripts.html; do
             git -C "$GITHUB_WORKSPACE" show "$HEAD_REVISADO:$f" > "$f"
           done
           node <<'NODE'
           const fs=require('fs'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto'),cp=require('child_process');
-          const expected=new Set(['Index.html','Scripts.html','Styles.html']);
+          const expected=new Set(['Scripts.html']);
           const before=process.env.RUNNER_TEMP+'/conecta-publicado';
           const list=d=>fs.readdirSync(d,{recursive:true}).filter(f=>f!=='.clasp.json'&&fs.statSync(path.join(d,f)).isFile()).sort();
           assert.deepEqual(list('.'),list(before));assert.equal(list('.').length,25);
@@ -106,7 +104,7 @@ jobs:
             assert.equal(a.equals(b),!expected.has(f),'Diff inesperado: '+f);
             if(expected.has(f))assert.ok(a.equals(cp.execFileSync('git',['-C',process.env.GITHUB_WORKSPACE,'show',process.env.HEAD_REVISADO+':'+f])),'Arquivo diferente da revisão: '+f);
           }
-          console.log('Somente Index.html, Scripts.html, Styles.html alterados; outras 22 fontes idênticas, favoritos e ACL preservados.');
+          console.log('Somente Scripts.html alterado; outras 24 fontes idênticas, favoritos e ACL preservados.');
           NODE
           find . -type f ! -name '.clasp.json' -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
           test "$(wc -l < "$RUNNER_TEMP/conecta-final.sha")" -eq 25
@@ -118,7 +116,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-paineis-oficiais-backup-v271-${{ github.run_id }}
+          name: conecta-renomear-perdas-backup-v272-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -126,7 +124,7 @@ jobs:
             ${{ runner.temp }}/conecta-anterior.sha
             ${{ runner.temp }}/conecta-final.sha
             ${{ runner.temp }}/conecta-final-files
-            ${{ runner.temp }}/conecta-paineis-oficiais.patch
+            ${{ runner.temp }}/conecta-renomear-perdas.patch
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30

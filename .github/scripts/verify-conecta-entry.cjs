@@ -138,7 +138,7 @@ assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.url),[campaignFake,
 assert.deepEqual(ids('GESTÃO DE CARDÁPIO','corporate','admin',true),['deliveryTools']);
 assert.deepEqual(ids('CONFERÊNCIA DE CARDÁPIO','store','loja',false),['deliveryTools']);
 assert.deepEqual(ids('gestão de cardápio','store','marketing',false),[]);
-assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.title),['Campanhas Promocionais','Gestão de Cardápio','Indicadores de Gestão de Cardápio','SAC e Suporte Delivery','Delivery — Portal','Performance Operacional','Cancelamentos e Super Restaurante']);
+assert.deepEqual(Array.from(ctx.conectaDeliveryTools_(),x=>x.title),['Campanhas Promocionais','Gestão de Cardápio','Indicadores de Gestão de Cardápio','SAC e Suporte Delivery','Delivery — Portal','Perdas Financeiras e Desativações','Cancelamentos e Super Restaurante']);
 assert.ok(ctx.conectaDeliveryTools_()[1].description.includes('conta da sua loja')&&ctx.conectaDeliveryTools_()[1].description.includes('Menu'));
 const deliveryHost={innerHTML:''};
 const deliveryOldGet=ctx.document.getElementById;
