@@ -498,8 +498,13 @@ function conectaDeliveryToolsMatches_(item,query){
  return terms.every(function(term){return hay.indexOf(term)>=0;});
 }
 var CONECTA_DELIVERY_SELECTED='';
+var CONECTA_DELIVERY_REUSE_={}; // candidate HML only
+function conectaDeliveryKeep_(id){return id==='performance'||id==='cancelamentos';}
+function conectaDeliveryClearPanel_(id){var entry=CONECTA_DELIVERY_REUSE_[id];if(!entry)return;clearTimeout(entry.timer);if(entry.panel.parentNode)entry.panel.parentNode.removeChild(entry.panel);delete CONECTA_DELIVERY_REUSE_[id];}
+function conectaDeliveryHidePanel_(id){var entry=CONECTA_DELIVERY_REUSE_[id];if(!entry)return;entry.panel.hidden=true;clearTimeout(entry.timer);entry.timer=setTimeout(function(){if(CONECTA_DELIVERY_SELECTED!==id)conectaDeliveryClearPanel_(id);},120000);}
 function conectaResetDeliveryViewer_(){
  CONECTA_DELIVERY_SELECTED='';
+ Object.keys(CONECTA_DELIVERY_REUSE_).forEach(conectaDeliveryClearPanel_);
  var viewer=document.getElementById('deliveryToolsViewer');
  if(viewer)viewer.replaceChildren();
   conectaResetOpsEmbed_();
@@ -515,8 +520,15 @@ function conectaSelectDeliveryTool_(id){
  var viewer=document.getElementById('deliveryToolsViewer');
  if(!item||!viewer)return false;
  if(CONECTA_DELIVERY_SELECTED===id&&viewer.children.length)return true;
+ var prior=CONECTA_DELIVERY_SELECTED;
+ if(conectaDeliveryKeep_(prior))conectaDeliveryHidePanel_(prior);
+ Array.from(viewer.children).forEach(function(child){if(!Object.keys(CONECTA_DELIVERY_REUSE_).some(function(k){return CONECTA_DELIVERY_REUSE_[k].panel===child;}))viewer.removeChild(child);});
  CONECTA_DELIVERY_SELECTED=id;
- viewer.replaceChildren();
+ var cached=CONECTA_DELIVERY_REUSE_[id];
+ if(cached){clearTimeout(cached.timer);cached.panel.hidden=false;renderConectaDeliveryTools_();return true;}
+ var panel=document.createElement('div');
+ if(conectaDeliveryKeep_(id))CONECTA_DELIVERY_REUSE_[id]={panel:panel,timer:null};
+ viewer.append(panel);
  var header=document.createElement('header');header.className='conecta-delivery-viewer-head';
  var copy=document.createElement('div'),title=document.createElement('h3'),desc=document.createElement('p');
  title.textContent=item.title;desc.textContent=item.description;copy.append(title,desc);header.append(copy);
@@ -524,15 +536,16 @@ function conectaSelectDeliveryTool_(id){
  if(url){
   var open=document.createElement('a');open.className='conecta-delivery-original';open.textContent='Abrir original ↗';open.href=url;open.target='_blank';open.rel='noopener noreferrer';header.append(open);
  }
- viewer.append(header);
+ panel.append(header);
  if(embed){
   var note=document.createElement('p');note.className='conecta-delivery-viewer-note';note.textContent='Fonte oficial. Se o painel não carregar ou solicitar acesso, use Abrir original.';
-  var frame=document.createElement('iframe');frame.className='conecta-delivery-frame';frame.title=item.title;frame.referrerPolicy='no-referrer';frame.src=embed;viewer.append(note,frame);
+  var frame=document.createElement('iframe');frame.className='conecta-delivery-frame';frame.title=item.title;frame.referrerPolicy='no-referrer';frame.src=embed;panel.append(note,frame);
+  if(conectaDeliveryKeep_(id)){var refresh=document.createElement('button');refresh.type='button';refresh.className='btn soft';refresh.textContent='Recarregar painel';refresh.onclick=function(){if(CURRENT_PAGE==='deliveryTools'&&CONECTA_DELIVERY_SELECTED===id&&conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE))frame.src=embed;};header.append(refresh);}
  }else{
   var box=document.createElement('div');box.className='conecta-delivery-fallback';
   var label=document.createElement('strong');label.textContent=url?'Acesso ao painel oficial':'Link ainda não configurado';
   var detail=document.createElement('p');detail.textContent=url?'Use Abrir original. Este painel permanecerá disponível no menu enquanto validamos a incorporação e as permissões.':'Aguarde a configuração oficial desta ferramenta.';
-  box.append(label,detail);viewer.append(box);
+  box.append(label,detail);panel.append(box);
  }
  renderConectaDeliveryTools_();
  return true;
