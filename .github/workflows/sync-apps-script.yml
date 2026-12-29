@@ -84,7 +84,7 @@ jobs:
           while IFS= read -r f; do
             mkdir -p "$(dirname "$f")"
             git -C "$GITHUB_WORKSPACE" show "$BASE_REVISADA:$f" > "$f"
-          done < <(git -C "$GITHUB_WORKSPACE" ls-tree -r --name-only "$BASE_REVISADA" | grep -E '\.(js|gs|html|json)$' | grep -v '^\.')
+          done < <(git -C "$GITHUB_WORKSPACE" ls-tree -r --name-only "$BASE_REVISADA" | grep -E '\.(js|gs|html|json)$' | grep -v '^\.' | grep -v '^tests/')
           diff -qr --exclude='.clasp.json' "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado"
           diff -qr --exclude='.clasp.json' "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-publicado"
           cd "$RUNNER_TEMP/conecta-publicado"
