@@ -542,7 +542,7 @@ function renderConectaDeliveryTools_(){
  if(!items.length){host.innerHTML='<div class="conecta-delivery-empty"><strong>Nenhuma ferramenta encontrada.</strong><span>Experimente buscar por campanha, cardápio, SAC ou portal.</span></div>';return;}
  host.innerHTML=items.map(function(item){
   var selected=CONECTA_DELIVERY_SELECTED===item.id;
-  return '<button type="button" class="conecta-delivery-menu-item'+(selected?' active':'')+'" data-delivery-tool="'+safe(item.id)+'" '+(selected?'aria-current="page"':'')+'><strong>'+safe(item.title)+'</strong><span>'+safe(item.description)+'</span></button>';
+  return '<button type="button" class="conecta-delivery-menu-item'+(selected?' active':'')+'" data-delivery-tool="'+safe(item.id)+'" data-conecta-icon="'+conectaCardIcon_(item)+'" '+(selected?'aria-current="page"':'')+'><strong>'+safe(item.title)+'</strong></button>';
  }).join('');
 }
 function conectaOpsPanelsItems_(query){
