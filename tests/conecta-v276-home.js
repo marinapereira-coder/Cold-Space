@@ -1,0 +1,23 @@
+const assert=require('assert/strict'),fs=require('fs'),vm=require('vm');
+const src=fs.readFileSync('Scripts.html','utf8'),html=fs.readFileSync('Index.html','utf8'),css=fs.readFileSync('Styles.html','utf8');
+const ids=['campanhas','comunicados','central','calendario','agenda','cronograma','avaliacoes','chat','respostas','visitas','lojas','relatorios','acessos'];
+const map=new Map(ids.map(id=>[id,{style:{display:''},hidden:false}]));
+const sidebar={querySelector(s){let m=s.match(/data-page="([^"]+)"/);return m&&map.get(m[1]);}};
+const host={innerHTML:'',key:'',getAttribute(){return this.key;},setAttribute(_,v){this.key=v},querySelectorAll(){return[]},querySelector(){return null;}};
+const search={value:''},count={textContent:''},activity={dataset:{}},fakeTitle={querySelector(){return {outerHTML:'<svg></svg>'}}};
+const nodes={sidebar,conectaHomeCatalog:{},conectaHomeModules:host,conectaHomeSearch:search,conectaHomeCount:count,conectaPrivateShortcutsTitle:fakeTitle,conectaHomeActivityDetails:activity};
+const ctx={URL,window:{addEventListener(){}},document:{querySelector(){return null},getElementById(id){return nodes[id]||null}}};vm.createContext(ctx);
+vm.runInContext(src.replace(/^\s*<script>\s*/,'').replace(/<\/script>\s*$/,''),ctx);
+ctx.AUTH_MODE='corporate';ctx.CURRENT_ROLE='admin';ctx.APP_DATA={user:{email:'teste@bdil.com.br'},baseLojasPortalUrl:'https://sites.google.com/bdil.com.br/base-lojas/base-lojas'};ctx.conectaPrivateCanEnter_=()=>true;ctx.scheduleConectaDecorativeVisual_=()=>{};
+ctx.renderConectaHomeCatalog_();
+assert.match(host.innerHTML,/calendar\/u\/0\/r\?authuser=teste%40bdil.com.br/);
+assert.doesNotMatch(host.innerHTML,/data-page="(?:avaliacoes|cronograma|chat)"/);
+assert.match(host.innerHTML,/data-page="privateFavorites"/);
+const order=['paineisOperacoes','paineisRH','paineisQualidade','paineisManutencao','paineisTreinamento','paineisMarketing','deliveryTools','paineisFinanceiro'];
+let previous=-1;for(const id of order){const i=host.innerHTML.indexOf('data-page="'+id+'"');assert(i>previous,id);previous=i;}
+ctx.AUTH_MODE='store';ctx.CURRENT_ROLE='loja';ctx.APP_DATA={user:{email:'lj0000@bdil.com.br'},baseLojasPortalUrl:'https://sites.google.com/bdil.com.br/base-lojas/base-lojas'};ctx.conectaPrivateCanEnter_=()=>false;host.key='';ctx.renderConectaHomeCatalog_();
+assert.doesNotMatch(host.innerHTML,/calendar\.google\.com/);assert.match(host.innerHTML,/data-page="agenda"/);assert.doesNotMatch(host.innerHTML,/privateFavorites/);assert.equal(activity.open,true);
+for(const id of ['page-avaliacoes','page-cronograma','page-chat','topChatBtn','homeSummary','homePriorities','homeAnnouncements','homeStoreActivity','homeStoreRating','homeImportantDatesOpen','notificationButton','switchProfileLoginBtn','conectaPrivateShortcuts'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+assert.ok(css.includes('max-width:1500px')&&css.includes('height:150px')&&css.includes('height:132px')&&css.includes('repeat(4,minmax(0,1fr))')&&css.includes('Georgia,serif')&&css.includes('#3a1c13,#704b37')&&css.includes('#fcf7f2'));
+assert.ok(!src.includes('marina.pereira@bdil.com.br%'));
+console.log('v276 Minha Área: fontes e layout, 8 cards ordenados, Google Calendar por identidade corporate, ACL de loja/favoritos, rotas não removidas, chat existente.');
