@@ -39,7 +39,8 @@ jobs:
           reviewed=(Index.html Scripts.html Styles.html .github/scripts/verify-central-folders.cjs .github/scripts/verify-conecta-entry.cjs tests/conecta-delivery-viewer.js)
           test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
-          test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
+          test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/scripts/verify-conecta-visual-identity.cjs .github/workflows/sync-apps-script.yml | sort)"
+          test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
           test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "be4bb0acc35e7ce0fdc3f4f4b52f02b1667c6321"
           test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "cfaf314ab1ce57a436d16c445071a2ed32de5335"
           test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "7494df7b8ddfd695ffe12a1dc066c84fba037af0"
