@@ -294,6 +294,7 @@ function startApp(data){
 function syncVerifiedPortalRole_(){
   google.script.run.withSuccessHandler(function(cap){
     if(!cap||!cap.active||!cap.role){
+      if(CURRENT_PAGE==='deliveryTools'){conectaResetDeliveryViewer_();showPage('home');}
       conectaPrivateReset_();if(CURRENT_PAGE==='privateFavorites')showPage('home');else if(CURRENT_PAGE==='home')renderConectaHomeCatalog_();
       cancelConectaReportEntry_();
       return;
@@ -314,6 +315,7 @@ function syncVerifiedPortalRole_(){
     document.getElementById('newCalendarEventBtn').style.display=admin?'inline-block':'none';
     document.getElementById('switchProfileLoginBtn').style.display=admin?'inline-flex':'none';
     syncNavigationFoldVisibility_();
+    if(CURRENT_PAGE==='deliveryTools'&&!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE)){conectaResetDeliveryViewer_();showPage('home');}
     if(admin&&CURRENT_PAGE==='acessos'&&!ACCESS_DATA)loadAccesses();
     if(window.CONECTA_REPORT_ENTRY){
       var initial=window.CONECTA_REPORT_ENTRY;
