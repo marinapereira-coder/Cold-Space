@@ -1,4 +1,4 @@
-name: Sync to Google Apps Script — Delivery interno v271
+name: Sync to Google Apps Script — Painéis oficiais v272
 on:
   pull_request:
     branches: [main]
@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   push-to-apps-script:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/delivery-menu-interno-20261228') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '64b4ea9c1423c5b483ac5d1123a4df29da3a11e6')
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/paineis-oficiais-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'febced745545d1489448e880e31096d73ddd0ddc')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BASE_REVISADA: 64b4ea9c1423c5b483ac5d1123a4df29da3a11e6
-      HEAD_REVISADO: 73c1e050c441315e0e3a5623efa0a464d555bd45
-      VERSAO_PUBLICADA: '270'
-      NOVA_VERSAO: '271'
+      BASE_REVISADA: febced745545d1489448e880e31096d73ddd0ddc
+      HEAD_REVISADO: 3a540348e429e707457472013e52fda023a53d34
+      VERSAO_PUBLICADA: '271'
+      NOVA_VERSAO: '272'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
     steps:
       - uses: actions/checkout@v4
@@ -37,15 +37,15 @@ jobs:
           fi
           targets=(Index.html Scripts.html Styles.html)
           reviewed=(Index.html Scripts.html Styles.html .github/scripts/verify-central-folders.cjs .github/scripts/verify-conecta-entry.cjs tests/conecta-delivery-viewer.js)
-          test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
+          test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
-          test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/scripts/verify-conecta-visual-identity.cjs .github/workflows/sync-apps-script.yml | sort)"
+          test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
-          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "be4bb0acc35e7ce0fdc3f4f4b52f02b1667c6321"
-          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "cfaf314ab1ce57a436d16c445071a2ed32de5335"
-          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "7494df7b8ddfd695ffe12a1dc066c84fba037af0"
-          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-delivery.patch"
-          test -s "$RUNNER_TEMP/conecta-delivery.patch"
+          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "29ca620d0cadd0fc8e25cec6ce735143e7329199"
+          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "7f2d88acf7a4e5261f9488c7780fbe7292a731e7"
+          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "b87619941fea18e1c1cdc51ae644069b4f587bca"
+          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-paineis-oficiais.patch"
+          test -s "$RUNNER_TEMP/conecta-paineis-oficiais.patch"
           node .github/scripts/verify-conecta.cjs
           node .github/scripts/verify-access-invitations.cjs
           node .github/scripts/verify-conecta-visual-identity.cjs
@@ -62,7 +62,7 @@ jobs:
           npm install --global @google/clasp
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           chmod 600 "$HOME/.clasprc.json"
-      - name: Conferir v270 e construir só os três HTMLs aprovados — somente leitura
+      - name: Conferir v271 e construir só os três HTMLs aprovados — somente leitura
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
@@ -84,7 +84,7 @@ jobs:
           while IFS= read -r f; do
             mkdir -p "$(dirname "$f")"
             git -C "$GITHUB_WORKSPACE" show "$BASE_REVISADA:$f" > "$f"
-          done < <(git -C "$GITHUB_WORKSPACE" ls-tree -r --name-only "$BASE_REVISADA" | grep -E '\.(js|gs|html|json)$' | grep -v '^\.')
+          done < <(git -C "$GITHUB_WORKSPACE" ls-tree -r --name-only "$BASE_REVISADA" | grep -E '\.(js|gs|html|json)$' | grep -v '^\.' | grep -v '^tests/')
           diff -qr --exclude='.clasp.json' "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado"
           diff -qr --exclude='.clasp.json' "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-publicado"
           cd "$RUNNER_TEMP/conecta-publicado"
@@ -118,7 +118,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-delivery-backup-v270-${{ github.run_id }}
+          name: conecta-paineis-oficiais-backup-v271-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -126,7 +126,7 @@ jobs:
             ${{ runner.temp }}/conecta-anterior.sha
             ${{ runner.temp }}/conecta-final.sha
             ${{ runner.temp }}/conecta-final-files
-            ${{ runner.temp }}/conecta-delivery.patch
+            ${{ runner.temp }}/conecta-paineis-oficiais.patch
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
