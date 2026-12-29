@@ -17,7 +17,7 @@ vm.createContext(ctx);vm.runInContext(src.replace(/^\s*<script>\s*/i,'').replace
 const ids=(query,mode,role,v)=>Array.from(ctx.conectaHomeCatalogItems_(sidebar,query,mode,role,v),e=>e[0]);
 assert.deepEqual(ids('  RELATORIO ','corporate','admin',false),['paineisOperacoes','relatorios']);
 assert.deepEqual(ids('PERMISSÕES','corporate','admin',false),['acessos']);
-assert.deepEqual(ids('','store','marketing',true),['campanhas','cronograma','respostas']);
+assert.deepEqual(ids('','store','marketing',true),['campanhas','respostas']);
 assert.equal(ids('','store','loja',true).includes('lojas'),false);
 assert.equal(ids('','store','loja',true).includes('respostas'),false);
 assert.equal(ids('','corporate','consultor',true).includes('relatorios'),false);
@@ -25,6 +25,8 @@ assert.equal(ids('','corporate','consultor',true).includes('acessos'),false);
 assert.equal(ids('','corporate','admin',false).includes('visitas'),false);
 assert.equal(ids('','corporate','admin',true).includes('visitas'),true);
 assert.deepEqual(ids('','corporate','',true),[]);
+for(const hidden of ['cronograma','avaliacoes','chat'])assert.equal(ids('','corporate','admin',true).includes(hidden),false);
+assert.equal(ids('','corporate','admin',true).includes('agenda'),true);
 const privateIds=(q,mode,role,allowed)=>Array.from(ctx.conectaHomeCatalogItems_(sidebar,q,mode,role,false,allowed),e=>e[0]);
 assert.deepEqual(privateIds('meus favoritos','corporate','admin',true),['privateFavorites']);
 assert.deepEqual(privateIds('meus favoritos','corporate','admin',false),[]);
