@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     env:
       BASE_REVISADA: 6c69970786705b4fc4a3f441b5a69bb50a0a955c
-      HEAD_REVISADO: 21166a3873ba8087b4b814ad6c5d9894ece54f22
+      HEAD_REVISADO: ff8d214f36e0fb328a5fe14b0d73d7d5972002b2
       VERSAO_PUBLICADA: '277'
       NOVA_VERSAO: '278'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
@@ -36,7 +36,7 @@ jobs:
             test "${{ github.event.before }}" = "$BASE_REVISADA"
           fi
           targets=(Index.html)
-          reviewed=(Index.html)
+          reviewed=(Index.html .github/scripts/verify-private-shortcuts.cjs)
           test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
