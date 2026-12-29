@@ -1763,7 +1763,13 @@
             <img id="conectaDeliveryPhoto" class="conecta-delivery-photo" width="925" height="400" alt="" decoding="async" loading="lazy" hidden>
           </header>
           <div class="conecta-delivery-search-wrap"><label for="deliveryToolsSearch" class="label">Buscar em Delivery</label><input id="deliveryToolsSearch" class="field" type="search" autocomplete="off" placeholder="Campanha, cardápio, SAC ou ferramenta" aria-controls="deliveryToolsCatalog"><p id="deliveryToolsCount" class="helper" aria-live="polite"></p></div>
-          <div id="deliveryToolsCatalog" class="conecta-ops-panels-grid"></div>
+          <div class="conecta-delivery-workspace">
+            <aside class="conecta-delivery-sidebar" aria-label="Ferramentas de Delivery">
+              <h3>Ferramentas de Delivery</h3>
+              <nav id="deliveryToolsCatalog" aria-label="Menu de Delivery"></nav>
+            </aside>
+            <section id="deliveryToolsViewer" class="conecta-delivery-viewer" aria-label="Conteúdo de Delivery"></section>
+          </div>
         </section>
 
         <section id="page-paineisOperacoes" class="page" aria-labelledby="opsPanelsTitle">
