@@ -122,7 +122,7 @@ let go=nodes.centralDepartmentViewer.children[0].children.find(x=>x.tag==='butto
 context.prepareCentralDepartment_('marketing','tropicale');context.renderCentralLinks_();
 assert.ok(list.innerHTML.includes('Campanhas — Tropicale'));assert.equal(context.conectaSelectDepartmentTool_('0'),true);
 let original=nodes.centralDepartmentViewer.children[0].children.find(x=>x.tag==='a');assert.equal(original.href,camp);assert.equal(original.target,'_blank');assert.equal(original.rel,'noopener noreferrer');
-assert.equal(nodes.centralDepartmentViewer.children.some(x=>x.tag==='iframe'),false);
+assert.equal(nodes.centralDepartmentViewer.children.find(x=>x.tag==='iframe').src,camp);
 context.prepareCentralDepartment_('operacoes','Base Lojas');context.renderCentralLinks_();assert.equal(context.conectaSelectDepartmentTool_('0'),true);
 assert.equal(nodes.centralOpsEmbed.children.find(x=>x.tag==='iframe').src,context.conectaApprovedEmbed_('base'));
 context.prepareCentralDepartment_('operacoes','Vendas');context.renderCentralLinks_();let sale=context.CONECTA_DEPARTMENT_MENU_ITEMS.findIndex(x=>x.name==='Vendas');assert.ok(sale>=0);assert.equal(context.conectaSelectDepartmentTool_(String(sale)),true);assert.equal(nodes.centralOpsEmbed.children.find(x=>x.tag==='iframe').src,context.conectaApprovedEmbed_('vendas'));
