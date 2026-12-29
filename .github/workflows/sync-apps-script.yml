@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     env:
       BASE_REVISADA: 6c69970786705b4fc4a3f441b5a69bb50a0a955c
-      HEAD_REVISADO: b25fac266707b59c23ea2160613960e7f2fc9caf
+      HEAD_REVISADO: 21166a3873ba8087b4b814ad6c5d9894ece54f22
       VERSAO_PUBLICADA: '277'
       NOVA_VERSAO: '278'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
@@ -42,7 +42,7 @@ jobs:
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
           test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "557929f3d5089c3beceec5ad648e84cddcee453a"
-          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "446ad6a486316d00b8d1fda49b62863d56e517a0"
+          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "81e62f18893ab40ef4f385b8255b1d9c6ef3bbec"
           test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "f50fbb61bc8d5926dbf67238d29d6b0ca54f97f4"
           git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-menus-areas.patch"
           test -s "$RUNNER_TEMP/conecta-menus-areas.patch"
@@ -64,6 +64,7 @@ jobs:
           assert.equal((html.match(/id="notificationBadge"/g)||[]).length,1);
           assert.ok(h.includes('id="notificationButton"')&&h.indexOf('id="notificationButton"')<h.indexOf('class="conecta-topbar-more"'));
           assert.ok(h.includes('aria-label="Notificações"')&&h.includes('aria-expanded="false"'));
+          assert.ok(h.includes('class="conecta-heart-mark"')&&h.includes('viewBox="0 0 60 52"')&&h.includes('M30 45C21 38 5 28'));
           NODE
       - name: Configurar CLASP autorizado
         env:
