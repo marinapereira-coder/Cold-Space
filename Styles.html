@@ -4635,6 +4635,34 @@ body.dark-mode #page-deliveryTools .conecta-delivery-menu-item[data-conecta-icon
 .conecta-ops-embed-frame{display:block;width:100%;height:80vh;min-height:420px;border:1px solid var(--line);border-radius:10px;background:#fff;}
 @media(max-width:480px){#page-central .conecta-ops-embed,#page-paineisOperacoes .conecta-ops-embed{padding:10px;}}
 
+/* HML: menu de áreas idêntico ao padrão Delivery. */
+#page-central .conecta-department-workspace{display:grid;grid-template-columns:minmax(220px,270px) minmax(0,1fr);gap:16px;align-items:start}
+#page-central .conecta-department-sidebar,#page-central .conecta-department-viewer{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+#page-central .conecta-department-sidebar{max-height:78vh;overflow:auto;position:sticky;top:12px}
+#page-central .conecta-department-content{min-width:0}
+#page-central .conecta-department-group{margin-bottom:12px}
+#page-central .conecta-department-group h4{font:600 11px/1.2 system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--brown2);margin:14px 4px 7px}
+#page-central .conecta-department-menu-item{font:inherit;display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--brown);padding:10px;cursor:pointer;overflow-wrap:anywhere}
+#page-central .conecta-department-menu-item strong{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}
+#page-central .conecta-department-menu-item[data-conecta-icon] strong:before{content:"";width:21px;height:21px;flex:0 0 21px;background:var(--conecta-icon-light) center/contain no-repeat}
+body.dark-mode #page-central .conecta-department-menu-item[data-conecta-icon] strong:before{background-image:var(--conecta-icon-bright)}
+#page-central .conecta-department-menu-item:hover,#page-central .conecta-department-menu-item.active{background:var(--cream2);border-color:var(--line)}
+#page-central .conecta-department-menu-item:focus-visible{outline:2px solid var(--caramel);outline-offset:1px}
+#page-central .conecta-department-viewer{min-height:310px}
+#page-central .conecta-department-viewer[hidden]{display:none!important}
+#page-central .conecta-department-viewer-head{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#page-central .conecta-department-viewer-head h3{margin:0;font:600 28px/1.1 Cormorant,Georgia,serif}
+#page-central .conecta-department-viewer-head p,#page-central .conecta-department-message p{font-size:13px;color:var(--brown2);line-height:1.5}
+#page-central .conecta-department-message{background:var(--cream);border:1px solid var(--line);border-radius:11px;padding:23px;margin-top:13px}
+#page-central .conecta-department-content .conecta-ops-embed{margin:0}
+#page-home .conecta-portal-group>summary{display:flex;align-items:center;gap:10px;cursor:pointer;border-bottom:1px solid var(--line);padding:9px 2px}
+#page-home .conecta-portal-group>summary h4{margin:0;flex:1}
+#page-home .conecta-portal-group>summary::after{content:"›";font:700 22px/1 system-ui;transform:rotate(90deg)}
+#page-home .conecta-portal-group[open]>summary::after{transform:rotate(-90deg)}
+#page-home .conecta-group-count{font-size:12px;color:var(--brown2)}
+#page-home .conecta-portal-group[open]>.conecta-portal-group-grid{padding-top:10px}
+@media(max-width:850px){#page-central .conecta-department-workspace{grid-template-columns:minmax(0,1fr)}#page-central .conecta-department-sidebar{max-height:38vh;position:static}#page-central .conecta-department-menu-item{min-height:42px}#page-central .conecta-department-viewer{min-height:230px}}
+
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
@@ -4824,31 +4852,4 @@ body.dark-mode #conectaPrivateShortcutList .conecta-private-category-icon{backgr
 @media(max-width:480px){#conectaPrivateShortcutsTitle .conecta-brand-lockup{gap:6px}#conectaPrivateShortcutsTitle .conecta-heart-mark{width:25px;height:25px;flex-basis:25px}}
 
 
-/* HML: menu de áreas idêntico ao padrão Delivery. */
-#page-central .conecta-department-workspace{display:grid;grid-template-columns:minmax(220px,270px) minmax(0,1fr);gap:16px;align-items:start}
-#page-central .conecta-department-sidebar,#page-central .conecta-department-viewer{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
-#page-central .conecta-department-sidebar{max-height:78vh;overflow:auto;position:sticky;top:12px}
-#page-central .conecta-department-content{min-width:0}
-#page-central .conecta-department-group{margin-bottom:12px}
-#page-central .conecta-department-group h4{font:600 11px/1.2 system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--brown2);margin:14px 4px 7px}
-#page-central .conecta-department-menu-item{font:inherit;display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--brown);padding:10px;cursor:pointer;overflow-wrap:anywhere}
-#page-central .conecta-department-menu-item strong{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}
-#page-central .conecta-department-menu-item[data-conecta-icon] strong:before{content:"";width:21px;height:21px;flex:0 0 21px;background:var(--conecta-icon-light) center/contain no-repeat}
-body.dark-mode #page-central .conecta-department-menu-item[data-conecta-icon] strong:before{background-image:var(--conecta-icon-bright)}
-#page-central .conecta-department-menu-item:hover,#page-central .conecta-department-menu-item.active{background:var(--cream2);border-color:var(--line)}
-#page-central .conecta-department-menu-item:focus-visible{outline:2px solid var(--caramel);outline-offset:1px}
-#page-central .conecta-department-viewer{min-height:310px}
-#page-central .conecta-department-viewer[hidden]{display:none!important}
-#page-central .conecta-department-viewer-head{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#page-central .conecta-department-viewer-head h3{margin:0;font:600 28px/1.1 Cormorant,Georgia,serif}
-#page-central .conecta-department-viewer-head p,#page-central .conecta-department-message p{font-size:13px;color:var(--brown2);line-height:1.5}
-#page-central .conecta-department-message{background:var(--cream);border:1px solid var(--line);border-radius:11px;padding:23px;margin-top:13px}
-#page-central .conecta-department-content .conecta-ops-embed{margin:0}
-#page-home .conecta-portal-group>summary{display:flex;align-items:center;gap:10px;cursor:pointer;border-bottom:1px solid var(--line);padding:9px 2px}
-#page-home .conecta-portal-group>summary h4{margin:0;flex:1}
-#page-home .conecta-portal-group>summary::after{content:"›";font:700 22px/1 system-ui;transform:rotate(90deg)}
-#page-home .conecta-portal-group[open]>summary::after{transform:rotate(-90deg)}
-#page-home .conecta-group-count{font-size:12px;color:var(--brown2)}
-#page-home .conecta-portal-group[open]>.conecta-portal-group-grid{padding-top:10px}
-@media(max-width:850px){#page-central .conecta-department-workspace{grid-template-columns:minmax(0,1fr)}#page-central .conecta-department-sidebar{max-height:38vh;position:static}#page-central .conecta-department-menu-item{min-height:42px}#page-central .conecta-department-viewer{min-height:230px}}
 </style>
