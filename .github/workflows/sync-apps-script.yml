@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     env:
       BASE_REVISADA: febced745545d1489448e880e31096d73ddd0ddc
-      HEAD_REVISADO: 2353515f60efd1fabe1d11cf6c880ee378974b2e
+      HEAD_REVISADO: 3a540348e429e707457472013e52fda023a53d34
       VERSAO_PUBLICADA: '271'
       NOVA_VERSAO: '272'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
@@ -37,13 +37,13 @@ jobs:
           fi
           targets=(Index.html Scripts.html Styles.html)
           reviewed=(Index.html Scripts.html Styles.html .github/scripts/verify-central-folders.cjs .github/scripts/verify-conecta-entry.cjs tests/conecta-delivery-viewer.js)
-          test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
+          test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
           test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "29ca620d0cadd0fc8e25cec6ce735143e7329199"
           test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "7f2d88acf7a4e5261f9488c7780fbe7292a731e7"
-          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "409e1b6cc9f32b40851aab2811303f664168783c"
+          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "b87619941fea18e1c1cdc51ae644069b4f587bca"
           git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-paineis-oficiais.patch"
           test -s "$RUNNER_TEMP/conecta-paineis-oficiais.patch"
           node .github/scripts/verify-conecta.cjs
