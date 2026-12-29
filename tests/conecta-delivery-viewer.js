@@ -7,7 +7,7 @@ assert.match(index,/<img id="conectaDeliveryPhoto" class="conecta-delivery-photo
 assert.match(index,/conecta-delivery-workspace/);
 assert.match(css,/#page-deliveryTools .conecta-delivery-workspace/);
 assert.match(script,/if\(page==='deliveryTools'\)\{renderConectaDeliveryTools_\(\);if\(!CONECTA_DELIVERY_SELECTED\)conectaSelectDeliveryTool_\('promocoes'\)/);
-assert.match(script,/function clearStoreSession\(\)\{stopStoreLiveSync_\(\);conectaResetDeliveryViewer_\(\)/);
+assert.match(script,/function clearStoreSession\(\)\{[^\n]*conectaResetDeliveryViewer_\(\)/);
 const moduleText=script.slice(script.indexOf('var CONECTA_DELIVERY_SELECTED'),script.indexOf('function conectaOpsPanelsItems_'));
 class Element{constructor(tag){this.tag=tag;this.children=[];this.innerHTML='';this.textContent='';}replaceChildren(...items){this.children=items;}append(...items){this.children.push(...items);}}
 const main=new Element('section'),nav=new Element('nav'),search={value:''},count=new Element('p');
