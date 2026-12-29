@@ -1322,9 +1322,16 @@
           <div id="centralMainSections" class="central-main-sections">
             <section id="centralLinksArea" class="section central-section central-links-section" aria-label="Resultados e biblioteca de links">
               <div class="section-head central-links-head"><div><span class="eyebrow">Biblioteca de ferramentas</span><h3 id="centralLinksTitle">Links encontrados</h3><p id="centralLinksSubtitle">Consulte os recursos de Operações.</p></div></div>
-              <div id="centralLinksList" class="central-links-list" aria-live="polite"></div>
-               <section id="centralOpsEmbed" class="conecta-ops-embed" aria-label="Painel incorporado" hidden></section>
-              <p class="central-links-access-note">Links externos abrem em nova guia. Algumas ferramentas exigem login corporativo e respeitam suas permissões originais.</p>
+              <div class="conecta-department-workspace">
+                <aside class="conecta-department-sidebar" aria-label="Ferramentas do departamento">
+                  <nav id="centralLinksList" class="central-links-list" aria-label="Menu de ferramentas"></nav>
+                </aside>
+                <div class="conecta-department-content">
+                  <section id="centralDepartmentViewer" class="conecta-department-viewer" aria-label="Conteúdo da ferramenta" aria-live="polite"></section>
+                  <section id="centralOpsEmbed" class="conecta-ops-embed" aria-label="Painel incorporado" hidden></section>
+                </div>
+               </div>
+              <p class="central-links-access-note">Painéis compatíveis abrem aqui. Use Abrir original para outras ferramentas; as permissões de origem continuam valendo.</p>
             </section>
           </div>
           <div id="centralOperationsExtras" class="central-bottom-grid">
