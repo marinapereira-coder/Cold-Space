@@ -4803,6 +4803,25 @@ body .app-shell .topbar .conecta-theme-switch button[aria-pressed=true]{backgrou
 body .app-shell .topbar .conecta-theme-switch button[aria-pressed=false]{background:var(--paper);color:var(--brown)}
 @media(max-width:850px){body .app-shell #page-central .central-hero.conecta-panels-hero{padding:18px}body .app-shell .topbar .conecta-theme-switch button,body .app-shell .conecta-topbar-more>summary{padding:8px 10px}}
 
+
+/* V277: ajuste visual confirmado no portal real (referência aprovada HML).
+   Mantém o mesmo botão de chat e sua autorização; apenas muda sua posição. */
+body .app-shell #page-home .conecta-portal-hero.conecta-hml-hero{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left}
+body .app-shell #page-home .conecta-hml-home-title{width:100%;text-align:left}
+body .app-shell #page-home .conecta-hml-home-title p{max-width:none}
+body .app-shell #page-home .conecta-module-tile.conecta-primary-module[data-conecta-icon]>strong:before{display:none}
+body .app-shell #page-central .central-search-home.conecta-panels-hero,
+body .app-shell #page-central .central-search-home.conecta-panels-hero.conecta-visual-ready,
+body .app-shell #page-deliveryTools .conecta-delivery-hero.section,
+body .app-shell #page-deliveryTools .conecta-delivery-hero.section.conecta-visual-ready{background:linear-gradient(90deg,#3a1c13,#704b37)!important;color:#fff5e7!important}
+body .app-shell #page-central .central-search-home.conecta-panels-hero .page-title,
+body .app-shell #page-deliveryTools .conecta-delivery-hero .page-title{font-family:Georgia,serif!important;font-weight:600!important;color:#fff5e7!important}
+body .app-shell #page-central .central-search-home.conecta-panels-hero :is(.eyebrow,.subtitle),
+body .app-shell #page-deliveryTools .conecta-delivery-hero :is(.eyebrow,.subtitle,p){color:#fff5e7!important}
+body .app-shell #topChatBtn:not([hidden]){position:fixed!important;top:auto!important;left:auto!important;bottom:max(20px,env(safe-area-inset-bottom))!important;right:max(20px,env(safe-area-inset-right))!important;margin:0!important;transform:none!important;z-index:1000}
+body .app-shell #topChatBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:850px){body .app-shell #topChatBtn:not([hidden]){bottom:14px!important;right:14px!important}}
+
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
