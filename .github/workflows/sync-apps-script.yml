@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     env:
       BASE_REVISADA: 384a166665ad6c2aa99fe290deb274ee62f63df0
-      HEAD_REVISADO: 8b3291e602fbfed093a825721e71b62aeb9e3133
+      HEAD_REVISADO: cd43ed88e23e386a42ed869ab5c1a34ed3ddeb77
       VERSAO_PUBLICADA: '274'
       NOVA_VERSAO: '275'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
@@ -43,7 +43,7 @@ jobs:
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
           test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "0fbaa8cef983ab080a8c7cc112ac14f0bec12c58"
           test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "fab25b3f77d9e5a84a19d67ef01cfbf2b71b8714"
-          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "fe22600d07e710a82689470f5912f8f6112396c9"
+          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "db8a20b637046f8d8e8cde82e2a152812483f134"
           git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-menus-areas.patch"
           test -s "$RUNNER_TEMP/conecta-menus-areas.patch"
           node .github/scripts/verify-conecta.cjs
