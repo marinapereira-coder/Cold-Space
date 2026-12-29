@@ -20,11 +20,14 @@ function conectaDeliveryTools_(){return items}
 function centralSafeUrl_(url){return /^https:\\/\\//.test(url||'')?url:''}
 function conectaDeliveryToolsMatches_(item,query){return item.title.toLowerCase().includes(query.toLowerCase())}
 function safe(x){return String(x)}
+function conectaCardIcon_(item){return item.id==='promocoes'?'megaphone':'menu'}
 `+moduleText+`
 assert.equal(conectaDeliveryEmbedUrl_(items[0]),official);
 assert.equal(conectaDeliveryEmbedUrl_({id:'promocoes',url:official+'?unknown=1'}),'');
 assert.equal(conectaDeliveryEmbedUrl_({id:'cardapio',url:official}),'');
 assert.equal(conectaSelectDeliveryTool_('promocoes'),true);
+assert.match(document.getElementById('deliveryToolsCatalog').innerHTML,/data-conecta-icon="megaphone"/);
+assert.equal(document.getElementById('deliveryToolsCatalog').innerHTML.includes('<span>Calendário</span>'),false);
 const viewer=document.getElementById('deliveryToolsViewer');
 assert.equal(viewer.children.filter(x=>x.tag==='iframe').length,1);
 assert.equal(viewer.children.find(x=>x.tag==='iframe').src,official);
