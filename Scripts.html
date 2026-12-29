@@ -485,7 +485,8 @@ function conectaDeliveryTools_(){
  var promo=String((APP_DATA||{}).deliveryPromocoesUrl||'');
  return [
   {id:'promocoes',title:'Campanhas Promocionais',description:'Consulte o calendário e as ofertas do delivery.',url:/^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(promo)?promo:''},
-  {id:'cardapio',title:'Gestão de Cardápio',description:'Entre na Otter (Order Manager) com a conta da sua loja e acesse Menu para fazer a gestão do cardápio.',url:'https://app.tryotter.com/'}
+  {id:'cardapio',title:'Gestão de Cardápio',description:'Entre na Otter (Order Manager) com a conta da sua loja e acesse Menu para fazer a gestão do cardápio.',url:'https://app.tryotter.com/'},
+  {id:'gerador',title:'Gerador de mensagens para gestão de cardápio',description:'Monte, copie e cole sua solicitação no WhatsApp. Acesso com conta Bacio.',url:conectaApprovedEmbed_('gerador')}
  ].concat(CENTRAL_LINKS_CATALOG.filter(function(item){return item.department==='delivery'&&!!centralSafeUrl_(item.url);}).map(function(item,i){return {id:'delivery-catalog-'+i,title:item.name,description:item.group+' · '+item.type,url:item.url};})).concat([{id:'performance',title:'Perdas Financeiras e Desativações',description:'Indicadores de Delivery',url:conectaApprovedEmbed_('performance')},{id:'cancelamentos',title:'Cancelamentos e Super Restaurante',description:'Indicadores de Delivery',url:conectaApprovedEmbed_('cancelamentos')}]);
 }
 function conectaOpenDeliveryTool_(id){
@@ -507,7 +508,7 @@ function conectaResetDeliveryViewer_(){
 function conectaDeliveryEmbedUrl_(item){
  // Growth permanece restrito ao bootstrap; novos painéis requerem ID e URL exatos.
  if(item&&item.id==='promocoes'&&/^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(item.url||''))return item.url;
- return item&&['performance','cancelamentos'].indexOf(item.id)>=0&&item.url===conectaApprovedEmbed_(item.id)?item.url:'';
+ return item&&['performance','cancelamentos','gerador'].indexOf(item.id)>=0&&item.url===conectaApprovedEmbed_(item.id)?item.url:'';
 }
 function conectaSelectDeliveryTool_(id){
  if(CURRENT_PAGE!=='deliveryTools'||!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE))return false;
@@ -526,8 +527,8 @@ function conectaSelectDeliveryTool_(id){
  }
  viewer.append(header);
  if(embed){
-  var note=document.createElement('p');note.className='conecta-delivery-viewer-note';note.textContent='Fonte oficial. Se o painel não carregar ou solicitar acesso, use Abrir original.';
-  var frame=document.createElement('iframe');frame.className='conecta-delivery-frame';frame.title=item.title;frame.referrerPolicy='no-referrer';frame.src=embed;viewer.append(note,frame);
+  var note=document.createElement('p');note.className='conecta-delivery-viewer-note';note.textContent=id==='gerador'?'Ferramenta interna Bacio. Se o painel pedir login ou a cópia não funcionar, use Abrir original. Não envia nem registra solicitações.':'Fonte oficial. Se o painel não carregar ou solicitar acesso, use Abrir original.';
+  var frame=document.createElement('iframe');frame.className='conecta-delivery-frame';frame.title=item.title;frame.referrerPolicy='no-referrer';if(id==='gerador')frame.allow='clipboard-write';frame.src=embed;viewer.append(note,frame);
  }else{
   var box=document.createElement('div');box.className='conecta-delivery-fallback';
   var label=document.createElement('strong');label.textContent=url?'Acesso ao painel oficial':'Link ainda não configurado';
@@ -551,7 +552,7 @@ function renderConectaDeliveryTools_(){
 }
 var CONECTA_OPS_EMBED_SELECTED='';
 function conectaApprovedEmbed_(key){
- var urls={"performance":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbxIs1EHL-0RO4ttwB769dMP8BE0f-CatzPQeTHzvs66FxR4n1odQBvKyViKgSZ43P34dw/exec","cancelamentos":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbxVZqqKxAj8YALr6e6kdA-3_8yyOoErvnaZwvUEmzGHRxrPDi9JUsz0zhpLaYUuIKMNGA/exec","vendas":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbx5QQY_P3wvgw4xlOvA4xqTAt6g-PfnDHrGpAAkj4t1_SnGwwVI3XhC8H0muG2JtEi2/exec#hp","base":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbyEuDYCUvDqyaz2bROvSBdOq57qwmqUkJ_vDxS_SxXkoCeRDPhmNt48eMeluNVmYY3S/exec"};
+ var urls={"gerador":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbxLDDP5_ThPHRaZegwGlLVTy2mdxaVqkY0myuxl7JdCOedRFiR1t-aN2YLAlR0D-dXTXQ/exec","performance":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbxIs1EHL-0RO4ttwB769dMP8BE0f-CatzPQeTHzvs66FxR4n1odQBvKyViKgSZ43P34dw/exec","cancelamentos":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbxVZqqKxAj8YALr6e6kdA-3_8yyOoErvnaZwvUEmzGHRxrPDi9JUsz0zhpLaYUuIKMNGA/exec","vendas":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbx5QQY_P3wvgw4xlOvA4xqTAt6g-PfnDHrGpAAkj4t1_SnGwwVI3XhC8H0muG2JtEi2/exec#hp","base":"https://script.google.com/a/macros/bdil.com.br/s/AKfycbyEuDYCUvDqyaz2bROvSBdOq57qwmqUkJ_vDxS_SxXkoCeRDPhmNt48eMeluNVmYY3S/exec"};
  return Object.prototype.hasOwnProperty.call(urls,key)?urls[key]:'';
 }
 function conectaResetOpsEmbed_(){
