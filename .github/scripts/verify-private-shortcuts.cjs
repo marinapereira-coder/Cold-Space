@@ -97,7 +97,10 @@ assert.ok(styles.includes('.conecta-private-category-icon{display:block;width:25
 assert.ok(styles.includes('body.dark-mode #conectaPrivateShortcutList .conecta-private-category-icon'));
 assert.deepEqual(shown(),labels.map((_,i)=>['Exemplo '+i+' ↗']));
 const brandMarks=index.match(/<svg class="conecta-heart-mark"[^>]*>[\s\S]*?<\/svg>/g)||[];
-assert.equal(brandMarks.length,4);assert.ok(brandMarks.every(mark=>mark===brandMarks[0]));assert.ok(brandMarks[0].includes('aria-hidden="true"')&&brandMarks[0].includes('focusable="false"'));
+assert.equal(brandMarks.length,5);
+const topbarMarkStyle=' style="width:24px;height:21px;flex:0 0 24px;display:block;color:inherit"';
+assert.equal(brandMarks.filter(mark=>mark.includes(topbarMarkStyle)).length,1);
+assert.ok(brandMarks.every(mark=>mark.replace(topbarMarkStyle,'')===brandMarks[0]));assert.ok(brandMarks[0].includes('aria-hidden="true"')&&brandMarks[0].includes('focusable="false"'));
 assert.match(index,/<h2 class="page-title" id="conectaPrivateShortcutsTitle"><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
 assert.match(index,/<div class="login-brand">[\s\S]*?<h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);
 assert.match(index,/<div class="brand">\s*<h1><span class="conecta-brand-lockup"><svg class="conecta-heart-mark"/);

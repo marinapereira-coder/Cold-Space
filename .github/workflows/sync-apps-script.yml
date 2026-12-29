@@ -1,4 +1,4 @@
-name: Sync to Google Apps Script — Navegação de áreas v277
+name: Sync to Google Apps Script — Navegação de áreas v278
 on:
   pull_request:
     branches: [main]
@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   push-to-apps-script:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/conecta-ajustes-visuais-v277-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'bdfc19393824f03ef2968a83ea95248f1868634f')
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/conecta-notificacoes-topo-v278-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '6c69970786705b4fc4a3f441b5a69bb50a0a955c')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BASE_REVISADA: bdfc19393824f03ef2968a83ea95248f1868634f
-      HEAD_REVISADO: 8852dd87341967072238d544a1011225e6411363
-      VERSAO_PUBLICADA: '276'
-      NOVA_VERSAO: '277'
+      BASE_REVISADA: 6c69970786705b4fc4a3f441b5a69bb50a0a955c
+      HEAD_REVISADO: ff8d214f36e0fb328a5fe14b0d73d7d5972002b2
+      VERSAO_PUBLICADA: '277'
+      NOVA_VERSAO: '278'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
     steps:
       - uses: actions/checkout@v4
@@ -35,14 +35,14 @@ jobs:
           else
             test "${{ github.event.before }}" = "$BASE_REVISADA"
           fi
-          targets=(Index.html Scripts.html Styles.html)
-          reviewed=(Index.html Scripts.html Styles.html)
+          targets=(Index.html)
+          reviewed=(Index.html .github/scripts/verify-private-shortcuts.cjs)
           test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
           test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "557929f3d5089c3beceec5ad648e84cddcee453a"
-          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "611dd3fd1e0f6cc40b985d7a7358ea23cf22b09e"
+          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "81e62f18893ab40ef4f385b8255b1d9c6ef3bbec"
           test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "f50fbb61bc8d5926dbf67238d29d6b0ca54f97f4"
           git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-menus-areas.patch"
           test -s "$RUNNER_TEMP/conecta-menus-areas.patch"
@@ -56,6 +56,16 @@ jobs:
           node .github/scripts/verify-central-folders.cjs
           node tests/conecta-delivery-viewer.js
           node tests/conecta-v276-home.js
+          node <<'NODE'
+          const fs=require('fs'),assert=require('assert/strict');
+          const html=fs.readFileSync('Index.html','utf8');
+          const h=html.slice(html.indexOf('<header class="topbar">'),html.indexOf('<!-- PAINEL NOTIFICAÇÕES -->'));
+          assert.equal((html.match(/id="notificationButton"/g)||[]).length,1);
+          assert.equal((html.match(/id="notificationBadge"/g)||[]).length,1);
+          assert.ok(h.includes('id="notificationButton"')&&h.indexOf('id="notificationButton"')<h.indexOf('class="conecta-topbar-more"'));
+          assert.ok(h.includes('aria-label="Notificações"')&&h.includes('aria-expanded="false"'));
+          assert.ok(h.includes('class="conecta-heart-mark"')&&h.includes('viewBox="0 0 60 52"')&&h.includes('M30 45C21 38 5 28'));
+          NODE
       - name: Configurar CLASP autorizado
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
@@ -65,7 +75,7 @@ jobs:
           npm install --global @google/clasp
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           chmod 600 "$HOME/.clasprc.json"
-      - name: Conferir v276 e construir só o HTML aprovado — somente leitura
+      - name: Conferir v277 e construir só o HTML aprovado — somente leitura
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
@@ -95,12 +105,12 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/conecta-anterior.sha")" -eq 25
           cp -a . "$RUNNER_TEMP/conecta-final/"
           cd "$RUNNER_TEMP/conecta-final"
-          for f in Index.html Scripts.html Styles.html; do
+          for f in Index.html; do
             git -C "$GITHUB_WORKSPACE" show "$HEAD_REVISADO:$f" > "$f"
           done
           node <<'NODE'
           const fs=require('fs'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto'),cp=require('child_process');
-          const expected=new Set(['Index.html','Scripts.html','Styles.html']);
+          const expected=new Set(['Index.html']);
           const before=process.env.RUNNER_TEMP+'/conecta-publicado';
           const list=d=>fs.readdirSync(d,{recursive:true}).filter(f=>f!=='.clasp.json'&&fs.statSync(path.join(d,f)).isFile()).sort();
           assert.deepEqual(list('.'),list(before));assert.equal(list('.').length,25);
@@ -109,7 +119,7 @@ jobs:
             assert.equal(a.equals(b),!expected.has(f),'Diff inesperado: '+f);
             if(expected.has(f))assert.ok(a.equals(cp.execFileSync('git',['-C',process.env.GITHUB_WORKSPACE,'show',process.env.HEAD_REVISADO+':'+f])),'Arquivo diferente da revisão: '+f);
           }
-          console.log('Somente Index.html, Scripts.html e Styles.html alterados; outras 22 fontes idênticas, favoritos e ACL preservados.');
+          console.log('Somente Index.html alterado; outras 24 fontes idênticas, favoritos e ACL preservados.');
           NODE
           find . -type f ! -name '.clasp.json' -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
           test "$(wc -l < "$RUNNER_TEMP/conecta-final.sha")" -eq 25
@@ -121,7 +131,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-menus-areas-backup-v276-${{ github.run_id }}
+          name: conecta-menus-areas-backup-v277-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
