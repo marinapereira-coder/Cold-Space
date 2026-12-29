@@ -72,6 +72,8 @@ function bindEvents(){
     if(vendas&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaSelectOpsEmbed_('vendas'))e.preventDefault();
     var opsPanel=e.target.closest('#opsPanelsCatalog [data-ops-panel]');
     if(opsPanel&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenOpsPanel_(opsPanel.getAttribute('href')))e.preventDefault();
+    var departmentTool=e.target.closest('#centralLinksList [data-conecta-department-tool]');
+    if(departmentTool&&conectaSelectDepartmentTool_(departmentTool.getAttribute('data-conecta-department-tool')))e.preventDefault();
     var delivery=e.target.closest('#deliveryToolsCatalog [data-delivery-tool]');
     if(delivery&&conectaSelectDeliveryTool_(delivery.getAttribute('data-delivery-tool')))e.preventDefault();
     var close=e.target.closest('[data-close]');if(close){closeModal(close.getAttribute('data-close'));}
@@ -499,8 +501,15 @@ function conectaDeliveryToolsMatches_(item,query){
  return terms.every(function(term){return hay.indexOf(term)>=0;});
 }
 var CONECTA_DELIVERY_SELECTED='';
+var CONECTA_DEPARTMENT_SELECTED='',CONECTA_DEPARTMENT_MENU_ITEMS=[];
+function conectaResetDepartment_(){
+ CONECTA_DEPARTMENT_SELECTED='';CONECTA_DEPARTMENT_MENU_ITEMS=[];
+ var viewer=document.getElementById('centralDepartmentViewer');
+ if(viewer){viewer.replaceChildren();viewer.hidden=false;}
+}
 function conectaResetDeliveryViewer_(){
  CONECTA_DELIVERY_SELECTED='';
+ conectaResetDepartment_();
  var viewer=document.getElementById('deliveryToolsViewer');
  if(viewer)viewer.replaceChildren();
   conectaResetOpsEmbed_();
@@ -569,16 +578,17 @@ function conectaSelectOpsEmbed_(id){
  conectaResetOpsEmbed_();
  CONECTA_OPS_EMBED_SELECTED=id;
  host.hidden=false;
+ var viewer=document.getElementById('centralDepartmentViewer');if(CURRENT_PAGE==='central'&&viewer)viewer.hidden=true;
  var titleText=id==='base'?'Base Lojas':'Vendas',url=conectaApprovedEmbed_(id);
  var header=document.createElement('header');header.className='conecta-ops-embed-head';
  var title=document.createElement('h3');title.textContent=titleText;
  var open=document.createElement('a');open.className='conecta-ops-embed-original';open.textContent='Abrir original ↗';open.href=url;open.target='_blank';open.rel='noopener noreferrer';
- var close=document.createElement('button');close.type='button';close.className='btn soft';close.textContent='Fechar painel';close.onclick=conectaResetOpsEmbed_;
+ var close=document.createElement('button');close.type='button';close.className='btn soft';close.textContent='Fechar painel';close.onclick=function(){conectaResetOpsEmbed_();if(CURRENT_PAGE==='central'){conectaResetDepartment_();renderCentralLinks_();}};
  header.append(title,open,close);
  var note=document.createElement('p');note.className='conecta-ops-embed-note';note.textContent='Fonte oficial. Use Abrir original se o painel não carregar ou pedir acesso. As permissões do painel continuam valendo.';
  var frame=document.createElement('iframe');frame.className='conecta-ops-embed-frame';frame.title=titleText;frame.referrerPolicy='no-referrer';frame.src=url;
  host.append(header,note,frame);
- if(typeof host.scrollIntoView==='function')host.scrollIntoView({behavior:'smooth',block:'start'});
+ if(CURRENT_PAGE!=='central'&&typeof host.scrollIntoView==='function')host.scrollIntoView({behavior:'smooth',block:'start'});
  return true;
 }
 function conectaOpsPanelsItems_(query){
@@ -682,11 +692,13 @@ function renderConectaHomeCatalog_(){
  var key=JSON.stringify(items.map(function(item){return item[0];}));
  if(host.getAttribute('data-rendered-modules')!==key){
   host.setAttribute('data-rendered-modules',key);
+  var openGroups=Array.prototype.map.call(host.querySelectorAll('details.conecta-portal-group[open]'),function(group){return group.getAttribute('data-home-group');});
+  var hadGroups=host.querySelector('details.conecta-portal-group')!==null;
   var visibleGroups=['Operação','Minha rotina','Gestão','Acesso direto'].map(function(group){
    return [group,items.filter(function(item){return item[2]===group;})];
   }).filter(function(group){return group[1].length;});
   host.innerHTML=visibleGroups.map(function(group){
-   return '<section class="conecta-portal-group"><h4>'+safe(group[0])+'</h4>'+
+   return '<details class="conecta-portal-group" data-home-group="'+safe(group[0])+'" '+(search.value.trim()||(!hadGroups&&group[0]==='Operação')||openGroups.indexOf(group[0])>=0?'open':'')+'><summary><h4>'+safe(group[0])+'</h4><span class="conecta-group-count">'+group[1].length+'</span></summary>'+
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
      if(item[0]==='privateFavorites'){var title=document.getElementById('conectaPrivateShortcutsTitle'),mark=title&&title.querySelector('.conecta-heart-mark');if(!mark)return '';return '<button type="button" class="conecta-module-tile conecta-private-home-card" data-page="privateFavorites"><strong>'+mark.outerHTML+'Meus favoritos</strong><span aria-hidden="true">→</span></button>';}
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas'].indexOf(item[0])>=0; var primary=!!centralDepartmentForPage_(item[0])||item[0]==='deliveryTools';
@@ -694,9 +706,10 @@ function renderConectaHomeCatalog_(){
      var photoKind=item[0]==='deliveryTools'?'delivery':(primary?'panel-'+centralDepartmentForPage_(item[0]):'');
      return '<button type="button" class="conecta-module-tile'+(featured?' conecta-featured-tile':'')+(primary?' conecta-primary-module':'')+'" data-page="'+safe(item[0])+'" data-conecta-icon="'+conectaCardIcon_({page:item[0]})+'">'+
       (photoKind?conectaPanelPhotoMarkup_(photoKind):'')+'<strong>'+safe(item[1])+'</strong><span aria-hidden="true">→</span></button>';
-    }).join('')+'</div></section>';
+    }).join('')+'</div></details>';
   }).join('');
  }
+ if(search.value.trim())Array.prototype.forEach.call(host.querySelectorAll('details.conecta-portal-group'),function(group){group.open=true;});
  var label=items.length===1?'1 módulo disponível':(items.length?items.length+' módulos disponíveis':'Nenhum módulo encontrado.');
  if(count.textContent!==label)count.textContent=label;
  scheduleConectaDecorativeVisual_('campanhas');
@@ -4580,6 +4593,48 @@ function centralMovedDelivery_(){
    !conectaOpsPanelsAllowed_(document.getElementById('sidebar'),typeof AUTH_MODE==='undefined'?'':AUTH_MODE,typeof CURRENT_ROLE==='undefined'?'':CURRENT_ROLE))return [];
  return CENTRAL_LINKS_CATALOG.filter(function(item){return item.department==='delivery';});
 }
+function conectaDepartmentKey_(item){return [item.department,item.name,item.kind||'',item.url||''].join('|');}
+function conectaDepartmentMenu_(items){
+ var groups={};items.forEach(function(item,i){var group=item.group||'Outros';if(!groups[group])groups[group]=[];groups[group].push({item:item,index:i});});
+ return Object.keys(groups).map(function(group){
+  return '<section class="conecta-department-group"><h4>'+safe(group)+'</h4>'+groups[group].map(function(entry){
+   var item=entry.item,selected=CONECTA_DEPARTMENT_SELECTED===conectaDepartmentKey_(item);
+   return '<button type="button" class="conecta-department-menu-item'+(selected?' active':'')+'" data-conecta-department-tool="'+entry.index+'" data-conecta-icon="'+conectaCardIcon_(item)+'" '+(selected?'aria-current="page"':'')+'><strong>'+safe(item.name)+'</strong></button>';
+  }).join('')+'</section>';
+ }).join('');
+}
+function conectaSelectDepartmentTool_(index){
+ if(CURRENT_PAGE!=='central'||!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE))return false;
+ if(!/^\d+$/.test(String(index)))return false;
+ var item=CONECTA_DEPARTMENT_MENU_ITEMS[Number(index)];
+ if(!item||item.department!==CENTRAL_SELECTED_DEPARTMENT||!centralCatalogItems_().some(function(x){return conectaDepartmentKey_(x)===conectaDepartmentKey_(item);}))return false;
+ var viewer=document.getElementById('centralDepartmentViewer');if(!viewer)return false;
+ var key=conectaDepartmentKey_(item);
+ if(CONECTA_DEPARTMENT_SELECTED===key&&((!viewer.hidden&&viewer.children.length)||CONECTA_OPS_EMBED_SELECTED))return true;
+ CONECTA_DEPARTMENT_SELECTED=key;
+ conectaResetOpsEmbed_();
+ viewer.replaceChildren();viewer.hidden=false;
+ var host=document.getElementById('centralLinksList');
+ if(host)Array.prototype.forEach.call(host.querySelectorAll('[data-conecta-department-tool]'),function(btn){
+ var active=Number(btn.getAttribute('data-conecta-department-tool'))===Number(index);btn.classList.toggle('active',active);if(active)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+ });
+ if(item.kind==='base'&&conectaSelectOpsEmbed_('base'))return true;
+ if(item.name==='Vendas'&&item.department==='operacoes'&&item.url===conectaApprovedEmbed_('vendas')&&conectaSelectOpsEmbed_('vendas'))return true;
+ var h=document.createElement('header');h.className='conecta-department-viewer-head';
+ var copy=document.createElement('div'),title=document.createElement('h3'),desc=document.createElement('p');
+ title.textContent=item.name;desc.textContent=[item.group,item.type].filter(Boolean).join(' · ');copy.append(title,desc);h.append(copy);viewer.append(h);
+ var url=centralSafeUrl_(item.url),box=document.createElement('div');box.className='conecta-department-message';
+ var label=document.createElement('strong'),detail=document.createElement('p');
+ if(item.kind==='internal'){
+ label.textContent='Acesso interno do Conecta';detail.textContent='Confira as solicitações e o histórico sem sair do Conecta.';
+ var go=document.createElement('button');go.type='button';go.className='btn primary';go.textContent='Abrir solicitações';go.onclick=function(){showPage('campanhas');};h.append(go);
+ }else{
+ label.textContent='Acesso à ferramenta oficial';detail.textContent='Use Abrir original. A incorporação desta ferramenta ainda não foi validada; o acesso respeita as permissões de origem.';
+ if(url){var open=document.createElement('a');open.className='conecta-ops-embed-original';open.href=url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Abrir original ↗';h.append(open);}
+ }
+ box.append(label,detail);viewer.append(box);
+ return true;
+}
 function renderCentralLinks_(){
  var host=document.getElementById('centralLinksList');
  if(!host)return;
@@ -4602,30 +4657,21 @@ function renderCentralLinks_(){
  if(title)title.textContent=searching?'Resultados em '+CENTRAL_DEPARTMENT_LABELS[selected]:CENTRAL_DEPARTMENT_LABELS[selected];
  if(subtitle)subtitle.textContent=listed.length+' '+(listed.length===1?'link encontrado':'links encontrados')+(searching?' para "'+query+'"':'');
  if(feedback)feedback.textContent=searching?listed.length+' '+(listed.length===1?'resultado encontrado':'resultados encontrados')+' para "'+query+'".':'Consulte os recursos de '+CENTRAL_DEPARTMENT_LABELS[selected]+'.';
+ CONECTA_DEPARTMENT_MENU_ITEMS=listed;
+ var viewer=document.getElementById('centralDepartmentViewer');
+ var active=listed.findIndex(function(item){return conectaDepartmentKey_(item)===CONECTA_DEPARTMENT_SELECTED;});
  if(!listed.length){
-  host.innerHTML='<div class="central-links-empty"><strong>Nenhum link encontrado.</strong><span>Experimente outro nome ou volte à Minha Área para escolher um departamento.</span></div>';
+  host.innerHTML='<div class="central-links-empty"><strong>Nenhum link encontrado.</strong><span>Experimente outro nome.</span></div>';
+  if(viewer){conectaResetOpsEmbed_();viewer.hidden=false;viewer.textContent='Selecione uma ferramenta quando houver resultados.';}
+  CONECTA_DEPARTMENT_SELECTED='';
  }else{
-   var grouped={};
-   listed.forEach(function(item){
-    if(!grouped[item.department])grouped[item.department]=[];
-    grouped[item.department].push(item);
-   });
-   host.innerHTML=CENTRAL_DEPARTMENT_ORDER.filter(function(key){return grouped[key]&&grouped[key].length;}).map(function(key){
-    var items=grouped[key],byGroup={};
-    items.forEach(function(item){
-     var group=item.group||'Outros';
-     if(!byGroup[group])byGroup[group]=[];
-     byGroup[group].push(item);
-    });
-    var groups=Object.keys(byGroup).map(function(group){
-     return '<div class="central-link-subgroup"><div class="central-link-subhead">'+safe(group)+'</div>'+
-      '<div class="central-link-grid">'+byGroup[group].map(centralLinkItemHtml_).join('')+'</div></div>';
-    }).join('');
-    return '<section class="central-links-department" aria-label="'+safe(CENTRAL_DEPARTMENT_LABELS[key])+'">'+
-     groups+'</section>';
-   }).join('');
+  host.innerHTML=conectaDepartmentMenu_(listed);
+  if(active<0){
+   conectaResetOpsEmbed_();CONECTA_DEPARTMENT_SELECTED='';
+   if(viewer){viewer.hidden=false;viewer.innerHTML='<div class="conecta-department-message"><strong>Selecione uma ferramenta do menu</strong><p>Consulte o conteúdo aqui, com a opção de abrir a fonte original quando necessário.</p></div>';}
   }
-  if(typeof scheduleConectaDecorativeVisual_==='function'){scheduleConectaDecorativeVisual_('campanhas');scheduleConectaDecorativeVisual_('panel-'+selected);}
+ }
+ if(typeof scheduleConectaDecorativeVisual_==='function'){scheduleConectaDecorativeVisual_('panel-'+selected);}
 }
 
 </script>
