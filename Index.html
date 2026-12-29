@@ -453,17 +453,33 @@
 
         <div class="topbar-right">
 
-          <span
-            id="weather"
-            class="weather">
-          </span>
+          
 
 
           <button id="topChatBtn" class="icon-btn topbar-chat-btn" type="button" aria-label="Abrir chat" title="Abrir chat" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8 M8 14h5"/></svg>
           </button>
 
-          <button
+          
+
+
+          
+
+          <div id="themeToggle" class="conecta-theme-switch" role="group" aria-label="Tema do Conecta">
+            <button type="button" data-conecta-theme="light" aria-label="Modo claro" aria-pressed="false" title="Modo claro">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+              <span>Claro</span>
+            </button>
+            <button type="button" data-conecta-theme="dark" aria-label="Modo escuro" aria-pressed="true" title="Modo escuro">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 13.4A9 9 0 0 1 10.6 3 9 9 0 1 0 21 13.4Z"/></svg>
+              <span>Escuro</span>
+            </button>
+          </div>
+
+          <details class="conecta-topbar-more"><summary aria-label="Mais opções">Mais</summary><div class="conecta-topbar-more-panel"><span
+            id="weather"
+            class="weather">
+          </span><button
             id="notificationButton"
             class="notification-btn"
             aria-label="Notificações"
@@ -492,23 +508,7 @@
 
             </span>
 
-          </button>
-
-
-          
-
-          <div id="themeToggle" class="conecta-theme-switch" role="group" aria-label="Tema do Conecta">
-            <button type="button" data-conecta-theme="light" aria-label="Modo claro" aria-pressed="false" title="Modo claro">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
-              <span>Claro</span>
-            </button>
-            <button type="button" data-conecta-theme="dark" aria-label="Modo escuro" aria-pressed="true" title="Modo escuro">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 13.4A9 9 0 0 1 10.6 3 9 9 0 1 0 21 13.4Z"/></svg>
-              <span>Escuro</span>
-            </button>
-          </div>
-
-          <button id="switchProfileLoginBtn" class="btn soft" type="button" style="font-size:11px" onclick="switchProfileLogin()">Testar outro perfil</button>
+          </button><button id="switchProfileLoginBtn" class="btn soft" type="button" style="font-size:11px" onclick="switchProfileLogin()">Testar outro perfil</button></div></details>
 
         </div>
 
@@ -567,7 +567,8 @@
           id="page-home"
           class="page active">
 
-          <header class="conecta-portal-hero">
+          <header class="conecta-portal-hero conecta-hml-hero">
+            <div class="conecta-hml-home-title"><span class="eyebrow">Bacio di Latte · Operações</span><h2>Minha Área</h2><p>Módulos organizados por área, com acesso rápido à sua rotina.</p></div>
             <div class="conecta-portal-identity">
               <span class="conecta-portal-bacio">Bacio di Latte<small>OPERAÇÕES</small></span>
               <div>
@@ -576,26 +577,29 @@
               </div>
             </div>
             <div class="conecta-portal-hero-bottom">
-              <div>
-                <h2 id="welcomeTitle">Bem-vinda.</h2>
-                <p id="welcomeSubtitle">Veja o que precisa da sua atenção hoje.</p>
-              </div>
-              <div class="conecta-catalog-search">
+              
+              
+            </div>
+          </header>
+          <div class="conecta-catalog-search">
                 <label class="conecta-sr" for="conectaHomeSearch">Buscar módulo</label>
                 <input id="conectaHomeSearch" class="field" type="search" aria-controls="conectaHomeModules" placeholder="Módulo, área ou palavra-chave" autocomplete="off">
               </div>
-            </div>
-          </header>
-          <div id="homeSummary" class="summary conecta-portal-summary"></div>
-
           <div class="conecta-portal-columns">
             <section id="conectaHomeCatalog" class="conecta-home-catalog" aria-labelledby="conectaHomeCatalogTitle">
-              <h3 id="conectaHomeCatalogTitle">Módulos do Conecta</h3>
-              <div id="conectaHomeModules" class="conecta-home-modules"></div>
+              <h3 id="conectaHomeCatalogTitle" class="conecta-sr">Módulos do Conecta</h3>
               <p id="conectaHomeCount" class="helper" aria-live="polite"></p>
+              <div id="conectaHomeModules" class="conecta-home-modules"></div>
               
             </section>
             <aside class="conecta-portal-agenda" aria-label="Atividades e comunicados">
+              <details id="conectaHomeActivityDetails" class="conecta-home-activity-details">
+                <summary>Atividades, calendário e comunicados</summary>
+                <div>
+                <h2 id="welcomeTitle">Bem-vinda.</h2>
+                <p id="welcomeSubtitle">Veja o que precisa da sua atenção hoje.</p>
+              </div>
+                <div id="homeSummary" class="summary conecta-portal-summary"></div>
 
           <!-- Visão específica da loja: usa somente dados já autorizados no bootstrap. -->
           <section id="homeStoreActivity" class="section store-home-activity" hidden>
@@ -738,6 +742,7 @@
             <div id="homeAnnouncements"></div>
           </section>
 
+              </details>
             </aside>
           </div>
         </section>
@@ -1311,14 +1316,15 @@
                 <button type="button" class="central-favorite-link" data-conecta-icon="cap" data-central-quick="UNIBACIO"><strong>UNIBACIO — materiais</strong><span>Recurso cadastrado ↗</span></button>
               </div>
             </div>
-            <form id="centralSearchForm" class="central-search-wrap" role="search">
+            
+            <p id="centralSearchFeedback" class="central-search-feedback" aria-live="polite">Consulte os recursos de Operações.</p>
+          </div>
+          <form id="centralSearchForm" class="central-search-wrap" role="search">
               <label id="centralSearchLabel" class="central-search-label" for="centralSearch">Pesquisar nos Painéis de Operações</label>
               <svg class="central-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.8 15.8 5.2 5.2"/></svg>
               <input id="centralSearch" name="centralSearch" class="field central-search" type="search" autocomplete="off" placeholder="Pesquise por nome, sistema, documento ou departamento…" aria-controls="centralLinksList"/>
               <button id="centralSearchClear" class="central-search-clear" type="button" hidden aria-label="Limpar pesquisa">Limpar</button>
             </form>
-            <p id="centralSearchFeedback" class="central-search-feedback" aria-live="polite">Consulte os recursos de Operações.</p>
-          </div>
           <div id="centralMainSections" class="central-main-sections">
             <section id="centralLinksArea" class="section central-section central-links-section" aria-label="Resultados e biblioteca de links">
               <div class="section-head central-links-head"><div><span class="eyebrow">Biblioteca de ferramentas</span><h3 id="centralLinksTitle">Links encontrados</h3><p id="centralLinksSubtitle">Consulte os recursos de Operações.</p></div></div>
