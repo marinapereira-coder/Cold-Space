@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   push-to-apps-script:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/conecta-visual-v277-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'bdfc19393824f03ef2968a83ea95248f1868634f')
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/conecta-ajustes-visuais-v277-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'bdfc19393824f03ef2968a83ea95248f1868634f')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
