@@ -486,7 +486,7 @@ function conectaDeliveryTools_(){
  return [
   {id:'promocoes',title:'Campanhas Promocionais',description:'Consulte o calendário e as ofertas do delivery.',url:/^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(promo)?promo:''},
   {id:'cardapio',title:'Gestão de Cardápio',description:'Entre na Otter (Order Manager) com a conta da sua loja e acesse Menu para fazer a gestão do cardápio.',url:'https://app.tryotter.com/'}
- ].concat(CENTRAL_LINKS_CATALOG.filter(function(item){return item.department==='delivery'&&!!centralSafeUrl_(item.url);}).map(function(item,i){return {id:'delivery-catalog-'+i,title:item.name,description:item.group+' · '+item.type,url:item.url};})).concat([{id:'performance',title:'Performance Operacional',description:'Indicadores de Delivery',url:conectaApprovedEmbed_('performance')},{id:'cancelamentos',title:'Cancelamentos e Super Restaurante',description:'Indicadores de Delivery',url:conectaApprovedEmbed_('cancelamentos')}]);
+ ].concat(CENTRAL_LINKS_CATALOG.filter(function(item){return item.department==='delivery'&&!!centralSafeUrl_(item.url);}).map(function(item,i){return {id:'delivery-catalog-'+i,title:item.name,description:item.group+' · '+item.type,url:item.url};})).concat([{id:'performance',title:'Perdas Financeiras e Desativações',description:'Indicadores de Delivery',url:conectaApprovedEmbed_('performance')},{id:'cancelamentos',title:'Cancelamentos e Super Restaurante',description:'Indicadores de Delivery',url:conectaApprovedEmbed_('cancelamentos')}]);
 }
 function conectaOpenDeliveryTool_(id){
  var item=conectaDeliveryTools_().find(function(x){return x.id===id;});
