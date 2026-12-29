@@ -4663,6 +4663,146 @@ body.dark-mode #page-central .conecta-department-menu-item[data-conecta-icon] st
 #page-home .conecta-portal-group[open]>.conecta-portal-group-grid{padding-top:10px}
 @media(max-width:850px){#page-central .conecta-department-workspace{grid-template-columns:minmax(0,1fr)}#page-central .conecta-department-sidebar{max-height:38vh;position:static}#page-central .conecta-department-menu-item{min-height:42px}#page-central .conecta-department-viewer{min-height:230px}}
 
+
+/* HML v276: paridade explícita com a referência visual aprovada.
+   Escopo: portal inicial, áreas setoriais e visualizador Delivery; nenhuma regra de negócio. */
+body .app-shell .content:is(:has(#page-home.active),:has(#page-central.active),:has(#page-deliveryTools.active)){max-width:1500px;width:100%;margin:0 auto;padding:24px 24px 86px!important;font:14px/1.45 system-ui,sans-serif;background:var(--hml-bg)}
+body:not(.dark-mode) .app-shell .main:has(#page-home.active),
+body:not(.dark-mode) .app-shell .main:has(#page-central.active),
+body:not(.dark-mode) .app-shell .main:has(#page-deliveryTools.active){--hml-bg:#fcf7f2;--hml-paper:#fff;--hml-line:#ddcfc4;--hml-ink:#4f2b1f;--hml-muted:#785b4d;background:var(--hml-bg)!important}
+body.dark-mode .app-shell .main:has(#page-home.active),
+body.dark-mode .app-shell .main:has(#page-central.active),
+body.dark-mode .app-shell .main:has(#page-deliveryTools.active){--hml-bg:#26160f;--hml-paper:#39251b;--hml-line:#75533f;--hml-ink:#fff4e5;--hml-muted:#dfc3ab;background:var(--hml-bg)!important}
+body .app-shell :is(#page-home,#page-central,#page-deliveryTools){font:14px/1.45 system-ui,sans-serif;background:transparent;color:var(--hml-ink)}
+body .app-shell #page-home .conecta-portal-hero.conecta-hml-hero,
+body .app-shell #page-central .central-hero.conecta-panels-hero,
+body .app-shell #page-deliveryTools .conecta-delivery-hero.section{min-height:150px;height:150px;border:0;border-radius:17px;background:linear-gradient(90deg,#3a1c13,#704b37);color:#fff5e7;padding:22px 28px;margin:0 0 17px;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:0;overflow:hidden;isolation:isolate;box-shadow:none}
+body .app-shell #page-home .conecta-portal-hero .conecta-portal-identity,
+body .app-shell #page-home .conecta-portal-hero .conecta-portal-hero-bottom{display:none}
+body .app-shell #page-home .conecta-hml-home-title h2,
+body .app-shell #page-central .central-hero .page-title,
+body .app-shell #page-deliveryTools .conecta-delivery-hero .page-title{font:600 36px/1.12 Georgia,serif;margin:8px 0;color:#fff5e7}
+body .app-shell #page-home .conecta-hml-home-title p,
+body .app-shell #page-central .central-hero .subtitle,
+body .app-shell #page-deliveryTools .conecta-delivery-hero p{font:400 14px/1.45 system-ui,sans-serif;color:#fff5e7;margin:3px 0;max-width:70%}
+body .app-shell :is(#page-home,#page-central,#page-deliveryTools) :is(.conecta-hml-home-title,.conecta-delivery-hero-copy,.central-hero) .eyebrow{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#fff5e7}
+body .app-shell #page-central .central-hero .central-department-photo,
+body .app-shell #page-central .central-hero .conecta-department-photo,
+body .app-shell #page-deliveryTools .conecta-delivery-hero .conecta-delivery-photo{position:absolute;right:0;top:0;height:150px;width:38%;object-fit:cover;object-position:center;border-radius:0;mask-image:linear-gradient(90deg,transparent 0,#000 24%);opacity:.95;z-index:-1}
+body .app-shell #page-central .central-hero.conecta-visual-ready:before{display:none}
+body .app-shell #page-central .central-hero.conecta-visual-ready{background:linear-gradient(90deg,#3a1c13,#704b37);display:block;padding:22px 28px}
+body .app-shell #page-central .central-hero.conecta-visual-ready>.eyebrow{display:block;margin-top:5px}
+body .app-shell #page-central .central-hero .central-search-feedback{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+body .app-shell #page-deliveryTools .conecta-delivery-hero.conecta-visual-ready .conecta-delivery-hero-copy{padding:0;background:transparent}
+body .app-shell #page-home .conecta-catalog-search,
+body .app-shell #page-central #centralSearchForm,
+body .app-shell #page-deliveryTools .conecta-delivery-search-wrap{max-width:none;width:100%;margin:0 0 10px;padding:0}
+body .app-shell :is(#page-home,#page-central,#page-deliveryTools) :is(#conectaHomeSearch,#centralSearch,#deliveryToolsSearch){width:100%;height:41px;min-height:41px;border:1px solid var(--hml-line);background:var(--hml-paper);color:var(--hml-ink);font:400 14px system-ui,sans-serif;border-radius:10px;padding:12px 14px;box-shadow:none}
+body .app-shell #page-central #centralSearchForm .central-search-icon{display:none}
+body .app-shell #page-central #centralSearchForm .central-search-label,
+body .app-shell #page-deliveryTools .conecta-delivery-search-wrap .label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+body .app-shell #page-home .conecta-portal-columns{display:block;padding:0;margin:0}
+body .app-shell #page-home .conecta-home-catalog{padding:0;background:transparent;color:var(--hml-ink);margin:0;border:0}
+body .app-shell :is(#page-home,#page-central,#page-deliveryTools) :is(#conectaHomeCount,#centralLinksSubtitle,#deliveryToolsCount){font:400 12px/1.45 system-ui,sans-serif;color:var(--hml-muted);margin:4px 0 12px}
+body .app-shell #page-home .conecta-home-modules{display:flex;flex-direction:column;gap:10px}
+body .app-shell #page-home details.conecta-portal-group,body .app-shell #page-home details.conecta-home-activity-details{border:1px solid var(--hml-line);border-radius:12px;background:var(--hml-paper);padding:0 13px;margin:0;color:var(--hml-ink);box-shadow:none}
+body .app-shell #page-home details.conecta-portal-group>summary,
+body .app-shell #page-home details.conecta-home-activity-details>summary{cursor:pointer;display:list-item;font:700 13px/1.4 system-ui,sans-serif;color:var(--hml-ink);padding:14px 1px;border:0;margin:0}
+body .app-shell #page-home details.conecta-portal-group>summary h4{display:inline;font:700 13px/1.4 system-ui,sans-serif;text-transform:none;letter-spacing:normal;margin:0;color:inherit}
+body .app-shell #page-home details.conecta-portal-group>summary .conecta-group-count{display:inline;color:inherit;font:700 13px/1.4 system-ui,sans-serif}
+body .app-shell #page-home details.conecta-portal-group>summary .conecta-group-count:before{content:" · "}
+body .app-shell #page-home details.conecta-portal-group>summary::after{content:none}
+body .app-shell #page-home details.conecta-portal-group>.conecta-portal-group-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 0 13px}
+body .app-shell #page-home .conecta-module-tile{height:62px;min-height:62px;border:1px solid var(--hml-line);border-radius:11px;position:relative;overflow:hidden;background:var(--hml-paper);color:var(--hml-ink);text-align:left;padding:12px;display:flex;align-items:flex-start;justify-content:flex-end;min-width:0;box-shadow:none;text-decoration:none}
+body .app-shell #page-home .conecta-module-tile.conecta-primary-module{height:132px;min-height:132px;background:#503020;color:#fff9f1}
+body .app-shell #page-home .conecta-module-tile:before,
+body .app-shell #page-home .conecta-module-tile.conecta-visual-ready:before{background:none!important;display:none}
+body .app-shell #page-home .conecta-module-tile .conecta-panel-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.58;z-index:-1}
+body .app-shell #page-home .conecta-module-tile strong,
+body .app-shell #page-home .conecta-module-tile.conecta-visual-ready strong{position:relative;font:700 14px/1.2 system-ui,sans-serif;max-width:100%;color:inherit;padding:0;text-shadow:none;display:flex;align-items:center;gap:5px}
+body .app-shell #page-home .conecta-module-tile.conecta-primary-module strong{text-shadow:0 2px 6px #000}
+body .app-shell #page-home .conecta-module-tile[data-conecta-icon]>strong:before{width:14px;height:14px;flex:0 0 14px;background-image:var(--conecta-icon-light)}
+body .app-shell #page-home .conecta-module-tile.conecta-primary-module[data-conecta-icon]>strong:before{background-image:var(--conecta-icon-bright)}
+body .app-shell #page-home .conecta-module-tile>span[aria-hidden=true]{display:none}
+body .app-shell #page-home .conecta-portal-agenda{margin-top:10px}
+body .app-shell #page-home #conectaHomeActivityDetails[open]{padding-bottom:13px}
+body .app-shell #page-home #conectaHomeActivityDetails .conecta-portal-summary{margin:10px 0;border-radius:10px}
+body .app-shell #page-central .central-links-section{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+body .app-shell #page-central .central-links-head{margin:0;padding:0}
+body .app-shell #page-central .central-links-head :is(.eyebrow,#centralLinksTitle){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+body .app-shell #page-central .conecta-department-workspace,
+body .app-shell #page-deliveryTools .conecta-delivery-workspace{display:grid;grid-template-columns:minmax(220px,275px) minmax(0,1fr);gap:16px;align-items:start;margin:0}
+body .app-shell #page-central .conecta-department-sidebar,
+body .app-shell #page-central .conecta-department-viewer,
+body .app-shell #page-central .conecta-ops-embed,
+body .app-shell #page-deliveryTools .conecta-delivery-sidebar,
+body .app-shell #page-deliveryTools .conecta-delivery-viewer{background:var(--hml-paper);border:1px solid var(--hml-line);border-radius:13px;padding:12px;min-width:0;box-shadow:none}
+body .app-shell #page-deliveryTools .conecta-delivery-sidebar h3{display:none}
+body .app-shell #page-central .conecta-department-sidebar,
+body .app-shell #page-deliveryTools .conecta-delivery-sidebar{position:sticky;top:9px;max-height:74vh;overflow:auto}
+body .app-shell #page-central .conecta-department-menu-item,
+body .app-shell #page-deliveryTools .conecta-delivery-menu-item{border:1px solid transparent;border-radius:8px;min-height:40px;padding:8px;color:var(--hml-ink);background:transparent;font:600 13px/1.35 system-ui,sans-serif}
+body .app-shell #page-central .conecta-department-menu-item.active,
+body .app-shell #page-central .conecta-department-menu-item:hover,
+body .app-shell #page-deliveryTools .conecta-delivery-menu-item.active,
+body .app-shell #page-deliveryTools .conecta-delivery-menu-item:hover{background:var(--hml-bg);border-color:var(--hml-line)}
+body .app-shell #page-central .conecta-department-group h4{font:700 11px/1.35 system-ui,sans-serif;color:var(--hml-muted);letter-spacing:.04em;text-transform:uppercase;margin:14px 7px 5px}
+body .app-shell #page-central :is(.conecta-department-viewer,.conecta-ops-embed),
+body .app-shell #page-deliveryTools .conecta-delivery-viewer{min-height:320px}
+body .app-shell #page-central :is(.conecta-department-viewer-head,.conecta-ops-embed-head) h3,
+body .app-shell #page-deliveryTools .conecta-delivery-viewer-head h3{font:600 28px/1.15 Georgia,serif;margin:5px 0}
+body .app-shell #page-central .conecta-department-message,
+body .app-shell #page-deliveryTools .conecta-delivery-fallback{padding:22px;background:var(--hml-bg);border:1px solid var(--hml-line);border-radius:10px;margin:14px 0}
+body .app-shell #page-central :is(.conecta-department-viewer-head p,.conecta-department-message p),
+body .app-shell #page-deliveryTools :is(.conecta-delivery-viewer-head p,.conecta-delivery-viewer-note){font:400 14px/1.5 system-ui,sans-serif;color:var(--hml-muted)}
+body .app-shell #page-central .central-links-access-note{font:400 12px system-ui,sans-serif;color:var(--hml-muted)}
+/* Chat usa o botão e as permissões existentes; rota continua intacta. */
+body .app-shell #topChatBtn:not([hidden]){display:flex!important;align-items:center;justify-content:center;position:fixed;bottom:max(20px,env(safe-area-inset-bottom));right:max(20px,env(safe-area-inset-right));z-index:90;width:54px;height:54px;border-radius:50%;background:#654131!important;color:#fff6ea!important;border:1px solid #c8a17c!important;box-shadow:0 4px 18px #0004}
+body .app-shell #topChatBtn[hidden]{display:none!important}
+body .app-shell .sidebar .nav-btn[data-page=chat],
+body .app-shell .sidebar .nav-btn[data-page=cronograma],
+body .app-shell .sidebar .nav-btn[data-page=avaliacoes]{display:none!important}
+body .app-shell .topbar{font:14px system-ui,sans-serif}
+body .app-shell .topbar .conecta-theme-switch button{font:600 14px system-ui,sans-serif}
+@media(max-width:850px){
+ body .app-shell .content:is(:has(#page-home.active),:has(#page-central.active),:has(#page-deliveryTools.active)){padding:12px 12px 76px!important}
+ body .app-shell #page-home .conecta-portal-hero.conecta-hml-hero,
+ body .app-shell #page-central .central-hero.conecta-panels-hero,
+ body .app-shell #page-deliveryTools .conecta-delivery-hero.section{height:126px;min-height:126px;padding:18px}
+ body .app-shell #page-central .central-hero.conecta-visual-ready{padding:18px}
+ body .app-shell #page-home .conecta-hml-home-title h2,
+ body .app-shell #page-central .central-hero .page-title,
+ body .app-shell #page-deliveryTools .conecta-delivery-hero .page-title{font-size:28px}
+ body .app-shell #page-home details.conecta-portal-group>.conecta-portal-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .app-shell #page-central .conecta-department-workspace,body .app-shell #page-deliveryTools .conecta-delivery-workspace{grid-template-columns:minmax(0,1fr)}
+ body .app-shell #page-central .conecta-department-sidebar,body .app-shell #page-deliveryTools .conecta-delivery-sidebar{position:static;max-height:40vh}
+ body .app-shell #page-central .conecta-department-menu-item,body .app-shell #page-deliveryTools .conecta-delivery-menu-item{min-height:42px}
+ body .app-shell #topChatBtn:not([hidden]){width:48px;height:48px;right:14px;bottom:14px}
+}
+
+
+body .app-shell #page-central .central-hero.conecta-panels-hero{display:block;padding:22px 28px}
+body .app-shell #page-central .central-hero.conecta-panels-hero>.eyebrow{display:block;margin-top:5px}
+body .app-shell #page-central .central-hero.conecta-panels-hero .central-gelato-button{width:34px;height:34px;top:12px;right:12px}
+body .app-shell #page-central .central-hero.conecta-panels-hero .central-gelato-button span{font-size:19px}
+body .app-shell #page-central .central-hero:has(#centralFavoritesPanel:not([hidden])){overflow:visible;z-index:12}
+body .app-shell #page-central #centralSearchForm .central-search-clear:not([hidden]){right:9px;background:var(--hml-paper);color:var(--hml-ink)}
+body .app-shell #page-central #centralSearchForm:has(.central-search-clear:not([hidden])) #centralSearch{padding-right:80px}
+body.dark-mode .app-shell #page-home .conecta-module-tile[data-conecta-icon]>strong:before{background-image:var(--conecta-icon-bright)}
+body .app-shell .main:has(#page-home.active) #conectaReturnHome,
+body .app-shell .main:has(#page-home.active) #topName{display:none}
+body .app-shell .conecta-topbar-more-panel{position:absolute;right:18px;top:56px;z-index:130;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);color:var(--brown)}
+body .app-shell .conecta-topbar-more{position:relative;margin:0;padding:0}
+body .app-shell .conecta-topbar-more>summary{list-style:none;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--paper);cursor:pointer;font:600 13px system-ui,sans-serif;color:var(--brown)}
+body .app-shell .conecta-topbar-more>summary::-webkit-details-marker{display:none}
+body .app-shell .topbar:has(.conecta-topbar-more[open]){z-index:91}
+body .app-shell .topbar .conecta-theme-switch{gap:4px;padding:0;border:0;background:transparent}
+body .app-shell .topbar .conecta-theme-switch button{min-height:39px;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:inherit}
+body .app-shell .topbar .conecta-theme-switch button svg{display:none}
+body .app-shell .topbar .conecta-theme-switch button[aria-pressed=true]{background:var(--paper);color:var(--brown);border-color:#b88e66}
+body .app-shell .topbar .conecta-theme-switch button[aria-pressed=false]{background:var(--paper);color:var(--brown)}
+@media(max-width:850px){body .app-shell #page-central .central-hero.conecta-panels-hero{padding:18px}body .app-shell .topbar .conecta-theme-switch button,body .app-shell .conecta-topbar-more>summary{padding:8px 10px}}
+
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
