@@ -12,7 +12,9 @@ for(const k of kinds){let a=ctx.getConectaDecorativeVisual(k),b=ctx.getStoreCone
 assert.throws(()=>ctx.getConectaDecorativeVisual('unknown'),/Imagem não disponível/);
 const html=read('Index.html'),scripts=read('Scripts.html'),css=read('Styles.html');
 assert(html.includes('conecta-heart-mark')&&html.includes('conectaDepartmentPhoto'));
-assert(scripts.includes("conectaPanelPhotoMarkup_('panel-promocoes')")&&scripts.includes("'panel-'+centralDepartmentForPage_(item[0])"));
+assert(scripts.includes("'panel-'+centralDepartmentForPage_(item[0])"),'Fotos dos demais painéis preservadas');
+assert(html.includes('id="conectaDeliveryPhoto" class="conecta-delivery-photo"')&&scripts.includes("scheduleConectaDecorativeVisual_('delivery')"),'A capa Delivery original continua carregada pela fonte autenticada');
+assert(html.includes('class="conecta-delivery-workspace"')&&scripts.includes('conecta-delivery-menu-item'),'Os cartões Delivery tornaram-se menus de ícone e título, sem foto repetida');
 assert(css.includes('.conecta-panel-photo[hidden]')&&css.includes('.conecta-department-photo'));
 assert(!html.includes('data:image/webp;base64,'));
 console.log('OK — coração Conecta, 8 fotos originais de painéis e fotos legadas distintas, autenticação e carregamento tardio.');

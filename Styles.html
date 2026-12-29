@@ -4599,6 +4599,31 @@ body.dark-mode #page-central .central-link-grid>.central-link-item:hover,
  .app-shell #page-central .central-search-home.conecta-panels-hero .central-search-clear{right:9px;}
 }
 
+/* Delivery: navegação interna, sem alterar o hero existente. */
+#page-deliveryTools .conecta-delivery-workspace{display:grid;grid-template-columns:minmax(215px,275px) minmax(0,1fr);gap:18px;align-items:start;margin-top:14px;}
+#page-deliveryTools .conecta-delivery-sidebar,#page-deliveryTools .conecta-delivery-viewer{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);min-width:0;}
+#page-deliveryTools .conecta-delivery-sidebar{padding:16px 12px;}
+#page-deliveryTools .conecta-delivery-sidebar h3{font:600 22px/1.15 Cormorant,Georgia,serif;margin:0 8px 12px;color:var(--brown);}
+#page-deliveryTools #deliveryToolsCatalog{display:grid;gap:8px;}
+#page-deliveryTools .conecta-delivery-menu-item{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:var(--brown);border:1px solid transparent;border-radius:10px;padding:13px 12px;width:100%;cursor:pointer;}
+#page-deliveryTools .conecta-delivery-menu-item:hover{background:var(--cream2);}
+#page-deliveryTools .conecta-delivery-menu-item:focus-visible,#page-deliveryTools .conecta-delivery-original:focus-visible{outline:2px solid #a87724;outline-offset:2px;}
+#page-deliveryTools .conecta-delivery-menu-item.active{background:#4a2c20;color:#fff6ea;border-color:#a57b60;}
+#page-deliveryTools .conecta-delivery-menu-item strong{font:600 15px/1.25 Arial,sans-serif;}
+#page-deliveryTools .conecta-delivery-menu-item[data-conecta-icon]::before{content:"";display:block;flex:0 0 28px;width:28px;height:28px;background:var(--conecta-icon-light) center/contain no-repeat;}
+body.dark-mode #page-deliveryTools .conecta-delivery-menu-item[data-conecta-icon]::before,#page-deliveryTools .conecta-delivery-menu-item.active[data-conecta-icon]::before{background-image:var(--conecta-icon-bright);}
+@media(forced-colors:active){#page-deliveryTools .conecta-delivery-menu-item[data-conecta-icon]::before{display:none;}}
+#page-deliveryTools .conecta-delivery-viewer{padding:18px;min-height:350px;}
+#page-deliveryTools .conecta-delivery-viewer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+#page-deliveryTools .conecta-delivery-viewer-head h3{font:600 clamp(24px,3vw,32px)/1.05 Cormorant,Georgia,serif;margin:0 0 6px;}
+#page-deliveryTools .conecta-delivery-viewer-head p,#page-deliveryTools .conecta-delivery-viewer-note{font-size:13px;line-height:1.4;color:var(--brown2);margin:0 0 10px;}
+#page-deliveryTools .conecta-delivery-original{display:inline-flex;padding:9px 14px;background:#4a2c20;color:#fff6ea;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;}
+#page-deliveryTools .conecta-delivery-frame{width:100%;height:80vh;min-height:420px;display:block;border:1px solid var(--line);border-radius:10px;background:white;}
+#page-deliveryTools .conecta-delivery-fallback{margin-top:16px;background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:24px;color:var(--brown);}
+#page-deliveryTools .conecta-delivery-fallback p{font-size:14px;line-height:1.5;}
+@media(max-width:850px){#page-deliveryTools .conecta-delivery-workspace{grid-template-columns:minmax(0,1fr);}#page-deliveryTools #deliveryToolsCatalog{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));}}
+@media(max-width:480px){#page-deliveryTools .conecta-delivery-viewer{padding:10px;}#page-deliveryTools #deliveryToolsCatalog{grid-template-columns:minmax(0,1fr);}}
+
 /* BR-074 — somente as cores do Prisma no modo claro; tipografia do Conecta intacta. */
 body:not(.dark-mode){
   --cream:#fcf7f2;--cream2:#f3e8dd;--paper:#ffffff;
