@@ -1,4 +1,4 @@
-name: Sync to Google Apps Script — Gerador de mensagens v274
+name: Sync to Google Apps Script — Navegação de áreas v275
 on:
   pull_request:
     branches: [main]
@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   push-to-apps-script:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/gerador-mensagens-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'b29d6d570855c6e50c6502b4c031d25e852e8bed')
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/hml-menus-todas-areas-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '384a166665ad6c2aa99fe290deb274ee62f63df0')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BASE_REVISADA: b29d6d570855c6e50c6502b4c031d25e852e8bed
-      HEAD_REVISADO: 8a20d9b3617959c075484eea65aaaa6d16c99569
-      VERSAO_PUBLICADA: '273'
-      NOVA_VERSAO: '274'
+      BASE_REVISADA: 384a166665ad6c2aa99fe290deb274ee62f63df0
+      HEAD_REVISADO: cd43ed88e23e386a42ed869ab5c1a34ed3ddeb77
+      VERSAO_PUBLICADA: '274'
+      NOVA_VERSAO: '275'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
     steps:
       - uses: actions/checkout@v4
@@ -35,21 +35,25 @@ jobs:
           else
             test "${{ github.event.before }}" = "$BASE_REVISADA"
           fi
-          targets=(Scripts.html)
-          reviewed=(Scripts.html .github/scripts/verify-conecta-entry.cjs .github/scripts/verify-central-folders.cjs tests/conecta-delivery-viewer.js)
+          targets=(Index.html Scripts.html Styles.html)
+          reviewed=(Index.html Scripts.html Styles.html .github/scripts/verify-central-folders.cjs)
           test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
-          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "2f7a40c5f6e2e23b4ec55dc650ec634a36549d51"
-          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-gerador-mensagens.patch"
-          test -s "$RUNNER_TEMP/conecta-gerador-mensagens.patch"
+          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "0fbaa8cef983ab080a8c7cc112ac14f0bec12c58"
+          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "fab25b3f77d9e5a84a19d67ef01cfbf2b71b8714"
+          test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "db8a20b637046f8d8e8cde82e2a152812483f134"
+          git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-menus-areas.patch"
+          test -s "$RUNNER_TEMP/conecta-menus-areas.patch"
           node .github/scripts/verify-conecta.cjs
           node .github/scripts/verify-access-invitations.cjs
           node .github/scripts/verify-conecta-visual-identity.cjs
           node .github/scripts/verify-home-dates.cjs
           node .github/scripts/verify-private-shortcuts.cjs
           node .github/scripts/verify-conecta-icons.cjs
+          node .github/scripts/verify-conecta-entry.cjs
+          node .github/scripts/verify-central-folders.cjs
           node tests/conecta-delivery-viewer.js
       - name: Configurar CLASP autorizado
         env:
@@ -60,7 +64,7 @@ jobs:
           npm install --global @google/clasp
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           chmod 600 "$HOME/.clasprc.json"
-      - name: Conferir v273 e construir só o HTML aprovado — somente leitura
+      - name: Conferir v274 e construir só o HTML aprovado — somente leitura
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
@@ -90,12 +94,12 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/conecta-anterior.sha")" -eq 25
           cp -a . "$RUNNER_TEMP/conecta-final/"
           cd "$RUNNER_TEMP/conecta-final"
-          for f in Scripts.html; do
+          for f in Index.html Scripts.html Styles.html; do
             git -C "$GITHUB_WORKSPACE" show "$HEAD_REVISADO:$f" > "$f"
           done
           node <<'NODE'
           const fs=require('fs'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto'),cp=require('child_process');
-          const expected=new Set(['Scripts.html']);
+          const expected=new Set(['Index.html','Scripts.html','Styles.html']);
           const before=process.env.RUNNER_TEMP+'/conecta-publicado';
           const list=d=>fs.readdirSync(d,{recursive:true}).filter(f=>f!=='.clasp.json'&&fs.statSync(path.join(d,f)).isFile()).sort();
           assert.deepEqual(list('.'),list(before));assert.equal(list('.').length,25);
@@ -104,7 +108,7 @@ jobs:
             assert.equal(a.equals(b),!expected.has(f),'Diff inesperado: '+f);
             if(expected.has(f))assert.ok(a.equals(cp.execFileSync('git',['-C',process.env.GITHUB_WORKSPACE,'show',process.env.HEAD_REVISADO+':'+f])),'Arquivo diferente da revisão: '+f);
           }
-          console.log('Somente Scripts.html alterado; outras 24 fontes idênticas, favoritos e ACL preservados.');
+          console.log('Somente Index.html, Scripts.html e Styles.html alterados; outras 22 fontes idênticas, favoritos e ACL preservados.');
           NODE
           find . -type f ! -name '.clasp.json' -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
           test "$(wc -l < "$RUNNER_TEMP/conecta-final.sha")" -eq 25
@@ -116,7 +120,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-gerador-mensagens-backup-v273-${{ github.run_id }}
+          name: conecta-menus-areas-backup-v274-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -124,7 +128,7 @@ jobs:
             ${{ runner.temp }}/conecta-anterior.sha
             ${{ runner.temp }}/conecta-final.sha
             ${{ runner.temp }}/conecta-final-files
-            ${{ runner.temp }}/conecta-gerador-mensagens.patch
+            ${{ runner.temp }}/conecta-menus-areas.patch
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
@@ -174,4 +178,4 @@ jobs:
           clasp pull --versionNumber "$VERSION"
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-final"
           sha256sum -c "$RUNNER_TEMP/conecta-final.sha"
-          echo "Conecta Delivery confirmado na versao $VERSION, mesma implantacao e 25 checksums conferidos. Nenhum dado real alterado."
+          echo "Conecta navegação confirmada na versao $VERSION, mesma implantacao e 25 checksums conferidos. Nenhum dado real alterado."
