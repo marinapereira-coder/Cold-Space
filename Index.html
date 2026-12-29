@@ -1323,6 +1323,7 @@
             <section id="centralLinksArea" class="section central-section central-links-section" aria-label="Resultados e biblioteca de links">
               <div class="section-head central-links-head"><div><span class="eyebrow">Biblioteca de ferramentas</span><h3 id="centralLinksTitle">Links encontrados</h3><p id="centralLinksSubtitle">Consulte os recursos de Operações.</p></div></div>
               <div id="centralLinksList" class="central-links-list" aria-live="polite"></div>
+               <section id="centralOpsEmbed" class="conecta-ops-embed" aria-label="Painel incorporado" hidden></section>
               <p class="central-links-access-note">Links externos abrem em nova guia. Algumas ferramentas exigem login corporativo e respeitam suas permissões originais.</p>
             </section>
           </div>
@@ -1776,12 +1777,13 @@
           <header class="section conecta-ops-panels-header">
             <span class="eyebrow">Operação</span>
             <h2 id="opsPanelsTitle" class="page-title">Painéis de Operações</h2>
-            <p>Encontre painéis e consultas de Operações. Cada link abre em uma nova aba.</p>
+            <p>Encontre painéis e consultas de Operações. Os painéis compatíveis abrem no Conecta; outros abrem em uma nova aba.</p>
             <label for="opsPanelsSearch" class="label">Buscar painel</label>
             <input id="opsPanelsSearch" class="field" type="search" autocomplete="off" aria-controls="opsPanelsCatalog" placeholder="Painel, consulta ou área">
           </header>
           <p id="opsPanelsCount" class="helper" aria-live="polite"></p>
           <div id="opsPanelsCatalog" class="conecta-ops-panels-catalog"></div>
+           <section id="legacyOpsEmbed" class="conecta-ops-embed" aria-label="Painel incorporado" hidden></section>
         </section>
 
         <section id="page-relatorios" class="page">
