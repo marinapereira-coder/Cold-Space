@@ -71,7 +71,7 @@ function bindEvents(){
     var opsPanel=e.target.closest('#opsPanelsCatalog [data-ops-panel]');
     if(opsPanel&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenOpsPanel_(opsPanel.getAttribute('href')))e.preventDefault();
     var delivery=e.target.closest('#deliveryToolsCatalog [data-delivery-tool]');
-    if(delivery&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&conectaOpenDeliveryTool_(delivery.getAttribute('data-delivery-tool')))e.preventDefault();
+    if(delivery&&conectaSelectDeliveryTool_(delivery.getAttribute('data-delivery-tool')))e.preventDefault();
     var close=e.target.closest('[data-close]');if(close){closeModal(close.getAttribute('data-close'));}
   });
   initSidebarToggle_();
@@ -235,6 +235,7 @@ function bindEvents(){
 function startApp(data){
   try{
     if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();
+    conectaResetDeliveryViewer_();
     APP_DATA=data||{};
     if(typeof DELIVERY_REQUEST_SEQ!=='undefined'){
       DELIVERY_REQUEST_SEQ++;DELIVERY_CALENDAR_CACHE={};DELIVERY_SELECTED_STORE='';DELIVERY_STORE_SCOPE=null;
@@ -358,6 +359,7 @@ function showPage(page,departmentQuery){
   if(page==='acessos'&&CURRENT_ROLE!=='admin'){showToast('Área exclusiva para administradores.');return;}
   if(page==='relatorios'&&CURRENT_ROLE!=='admin'){showToast('Relatórios disponíveis para a administração.');return;}
   if(page==='respostas'&&CURRENT_ROLE==='loja'){showToast('Esta área é da gestão.');return;}
+  if(page!=='deliveryTools'||CURRENT_PAGE!=='deliveryTools')conectaResetDeliveryViewer_();
   CURRENT_PAGE=page;
   if(typeof conectaPrivateReset_==='function'){conectaPrivateReset_(false,page==='privateFavorites');}
   var returnHome=document.getElementById('conectaReturnHome');
@@ -388,7 +390,7 @@ function showPage(page,departmentQuery){
   if(page==='paineisOperacoes')renderConectaOpsPanels_();
   if(page==='home'){conectaPrivateCheckAccess_();renderConectaHomeCatalog_();}
   if(page==='privateFavorites')conectaPrivateLoad_();
-  if(page==='deliveryTools'){renderConectaDeliveryTools_();scheduleConectaDecorativeVisual_('delivery');}
+  if(page==='deliveryTools'){renderConectaDeliveryTools_();if(!CONECTA_DELIVERY_SELECTED)conectaSelectDeliveryTool_('promocoes');scheduleConectaDecorativeVisual_('delivery');}
   if(page==='lojas')renderStores();if(page==='agenda')renderAgenda();if(page==='cronograma'&&typeof renderConectaCronograma==='function')renderConectaCronograma();if(page==='comunicados')renderNotices();if(page==='central')renderCentralOperations();
   window.scrollTo(0,0);
 }
@@ -491,6 +493,44 @@ function conectaDeliveryToolsMatches_(item,query){
  var hay=centralNormalize_([item.title,item.description,item.id].join(' '));
  return terms.every(function(term){return hay.indexOf(term)>=0;});
 }
+var CONECTA_DELIVERY_SELECTED='';
+function conectaResetDeliveryViewer_(){
+ CONECTA_DELIVERY_SELECTED='';
+ var viewer=document.getElementById('deliveryToolsViewer');
+ if(viewer)viewer.replaceChildren();
+}
+function conectaDeliveryEmbedUrl_(item){
+ // A única incorporação homologada é o link de Growth entregue pelo bootstrap.
+ return item&&item.id==='promocoes'&&/^https:\/\/script\.google\.com\/a\/macros\/bdil\.com\.br\/s\/[a-zA-Z0-9_-]{30,}\/exec$/.test(item.url||'')?item.url:'';
+}
+function conectaSelectDeliveryTool_(id){
+ if(CURRENT_PAGE!=='deliveryTools'||!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE))return false;
+ var item=conectaDeliveryTools_().find(function(x){return x.id===id;});
+ var viewer=document.getElementById('deliveryToolsViewer');
+ if(!item||!viewer)return false;
+ if(CONECTA_DELIVERY_SELECTED===id&&viewer.children.length)return true;
+ CONECTA_DELIVERY_SELECTED=id;
+ viewer.replaceChildren();
+ var header=document.createElement('header');header.className='conecta-delivery-viewer-head';
+ var copy=document.createElement('div'),title=document.createElement('h3'),desc=document.createElement('p');
+ title.textContent=item.title;desc.textContent=item.description;copy.append(title,desc);header.append(copy);
+ var url=centralSafeUrl_(item.url),embed=conectaDeliveryEmbedUrl_(item);
+ if(url){
+  var open=document.createElement('a');open.className='conecta-delivery-original';open.textContent='Abrir original ↗';open.href=url;open.target='_blank';open.rel='noopener noreferrer';header.append(open);
+ }
+ viewer.append(header);
+ if(embed){
+  var note=document.createElement('p');note.className='conecta-delivery-viewer-note';note.textContent='Fonte oficial. Se o calendário não carregar ou solicitar acesso, use Abrir original.';
+  var frame=document.createElement('iframe');frame.className='conecta-delivery-frame';frame.title=item.title;frame.referrerPolicy='no-referrer';frame.src=embed;viewer.append(note,frame);
+ }else{
+  var box=document.createElement('div');box.className='conecta-delivery-fallback';
+  var label=document.createElement('strong');label.textContent=url?'Acesso ao painel oficial':'Link ainda não configurado';
+  var detail=document.createElement('p');detail.textContent=url?'Use Abrir original. Este painel permanecerá disponível no menu enquanto validamos a incorporação e as permissões.':'Aguarde a configuração oficial desta ferramenta.';
+  box.append(label,detail);viewer.append(box);
+ }
+ renderConectaDeliveryTools_();
+ return true;
+}
 function renderConectaDeliveryTools_(){
  var host=document.getElementById('deliveryToolsCatalog');
  if(!host)return;
@@ -499,12 +539,9 @@ function renderConectaDeliveryTools_(){
  if(count)count.textContent=items.length===1?'1 ferramenta encontrada':items.length+' ferramentas encontradas';
  if(!items.length){host.innerHTML='<div class="conecta-delivery-empty"><strong>Nenhuma ferramenta encontrada.</strong><span>Experimente buscar por campanha, cardápio, SAC ou portal.</span></div>';return;}
  host.innerHTML=items.map(function(item){
-  var photo=item.id==='promocoes'?conectaPanelPhotoMarkup_('panel-promocoes'):'';
-  var label=photo+'<strong>'+safe(item.title)+'</strong><span>'+safe(item.description)+'</span>';
-  return item.url?'<a class="conecta-ops-panel-tile" data-delivery-tool="'+safe(item.id)+'" data-conecta-icon="'+conectaCardIcon_(item)+'" href="'+safe(item.url)+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="conecta-ops-panel-open">Abrir em nova aba <span aria-hidden="true">↗</span></span></a>':
-   '<div class="conecta-ops-panel-tile" data-conecta-icon="'+conectaCardIcon_(item)+'">'+label+'<span class="conecta-ops-panel-open">Link ainda não configurado</span></div>';
+  var selected=CONECTA_DELIVERY_SELECTED===item.id;
+  return '<button type="button" class="conecta-delivery-menu-item'+(selected?' active':'')+'" data-delivery-tool="'+safe(item.id)+'" '+(selected?'aria-current="page"':'')+'><strong>'+safe(item.title)+'</strong><span>'+safe(item.description)+'</span></button>';
  }).join('');
- if(typeof scheduleConectaDecorativeVisual_==='function')scheduleConectaDecorativeVisual_('panel-promocoes');
 }
 function conectaOpsPanelsItems_(query){
  var norm=function(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();};
@@ -3408,12 +3445,12 @@ function backToCorporateSession(){
  clearStoreSession();
  google.script.run.withSuccessHandler(function(data){AUTH_MODE='corporate';startApp(data);}).withFailureHandler(serverError).getBootstrapData();
 }
-function showStoreLogin(){if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
-function showStorePasswordChange(){if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
+function showStoreLogin(){conectaResetDeliveryViewer_();if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
+function showStorePasswordChange(){conectaResetDeliveryViewer_();if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
 function doStoreLogin(){var email=document.getElementById('storeLoginEmail').value.trim(),password=document.getElementById('storeLoginPassword').value;setBusy('storeLoginBtn',true,'Entrando...');document.getElementById('storeLoginMessage').textContent='';google.script.run.withSuccessHandler(function(result){setBusy('storeLoginBtn',false,'Entrar');STORE_REMEMBER_UNTIL=document.getElementById('storeRememberMe').checked?Date.now()+30*86400000:0;document.getElementById('storeLoginPassword').value='';STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||'';persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');AUTH_MODE='store';var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(e){setBusy('storeLoginBtn',false,'Entrar');document.getElementById('storeLoginMessage').textContent=e&&e.message?e.message:String(e);}).storeLogin(email,password);}
 function doStorePasswordChange(){var a=document.getElementById('storeNewPassword').value,b=document.getElementById('storeNewPassword2').value;if(a.length<8){showToast('A senha deve ter pelo menos 8 caracteres.');return;}if(a!==b){showToast('As senhas não são iguais.');return;}setBusy('storeChangePasswordBtn',true,'Salvando...');google.script.run.withSuccessHandler(function(){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');showToast('Senha alterada.');google.script.run.withSuccessHandler(function(data){data.authMode='store';startApp(data);}).withFailureHandler(serverError).getStoreBootstrap(STORE_ACCESS_TOKEN);}).withFailureHandler(function(e){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');serverError(e);}).storeChangePassword(STORE_ACCESS_TOKEN,a);}
 function tryStoreRefreshOrLogin(){if(!STORE_REFRESH_TOKEN){clearStoreSession();showStoreLogin();return;}google.script.run.withSuccessHandler(function(result){STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||STORE_REFRESH_TOKEN;persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(){clearStoreSession();showStoreLogin();}).storeRefreshSession(STORE_REFRESH_TOKEN);}
-function clearStoreSession(){stopStoreLiveSync_();if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();if(typeof DELIVERY_REQUEST_SEQ!=='undefined'){DELIVERY_REQUEST_SEQ++;DELIVERY_CALENDAR_CACHE={};DELIVERY_SELECTED_STORE='';DELIVERY_STORE_SCOPE=null;}STORE_REMEMBER_UNTIL=0;try{localStorage.removeItem(STORE_REMEMBER_KEY);}catch(e){}STORE_ACCESS_TOKEN='';STORE_REFRESH_TOKEN='';sessionStorage.removeItem('bacio_store_access');sessionStorage.removeItem('bacio_store_refresh');}
+function clearStoreSession(){conectaResetDeliveryViewer_();stopStoreLiveSync_();if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();if(typeof DELIVERY_REQUEST_SEQ!=='undefined'){DELIVERY_REQUEST_SEQ++;DELIVERY_CALENDAR_CACHE={};DELIVERY_SELECTED_STORE='';DELIVERY_STORE_SCOPE=null;}STORE_REMEMBER_UNTIL=0;try{localStorage.removeItem(STORE_REMEMBER_KEY);}catch(e){}STORE_ACCESS_TOKEN='';STORE_REFRESH_TOKEN='';sessionStorage.removeItem('bacio_store_access');sessionStorage.removeItem('bacio_store_refresh');}
 
 /* ============================================================
    V2: CALENDÁRIO
