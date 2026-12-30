@@ -1,4 +1,4 @@
-name: Sync to Google Apps Script — Navegação de áreas v278
+name: Sync to Google Apps Script — Agenda e painéis incorporados v279
 on:
   pull_request:
     branches: [main]
@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   push-to-apps-script:
-    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/conecta-notificacoes-topo-v278-20261229') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '6c69970786705b4fc4a3f441b5a69bb50a0a955c')
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'mila/conecta-agenda-paineis-v279-20261230') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '15c6905abf00f84f10f59a9df3bd32b4b008a918')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BASE_REVISADA: 6c69970786705b4fc4a3f441b5a69bb50a0a955c
-      HEAD_REVISADO: ff8d214f36e0fb328a5fe14b0d73d7d5972002b2
-      VERSAO_PUBLICADA: '277'
-      NOVA_VERSAO: '278'
+      BASE_REVISADA: 15c6905abf00f84f10f59a9df3bd32b4b008a918
+      HEAD_REVISADO: 51ba45fa9639d1ac0ac59d97afa1bd490679c15a
+      VERSAO_PUBLICADA: '278'
+      NOVA_VERSAO: '279'
       DEPLOYMENT: AKfycbz3A2pocCs2YJAW7Zkyf1Uk0YWWHVSBcDjesGaDCxOzDQ-XHn5MTYQnpQ8gONeLZm45TA
     steps:
       - uses: actions/checkout@v4
@@ -35,14 +35,15 @@ jobs:
           else
             test "${{ github.event.before }}" = "$BASE_REVISADA"
           fi
-          targets=(Index.html)
-          reviewed=(Index.html .github/scripts/verify-private-shortcuts.cjs)
+          targets=(Index.html Scripts.html)
+          reviewed=(Index.html Scripts.html tests/conecta-v276-home.js)
           test "$(git diff --name-only "$BASE_REVISADA" "$HEAD_REVISADO" -- "${reviewed[@]}" | sort)" = "$(printf '%s\n' "${reviewed[@]}" | sort)"
           git diff --exit-code "$HEAD_REVISADO" "$GITHUB_SHA" -- "${reviewed[@]}"
           test "$(git diff --name-only "$BASE_REVISADA" "$GITHUB_SHA" | sort)" = "$(printf '%s\n' "${reviewed[@]}" .github/workflows/sync-apps-script.yml | sort)"
           test "$(git rev-parse "$GITHUB_SHA:.github/scripts/verify-conecta-visual-identity.cjs")" = "6c4e93e89174ca58311701ebc0849310a0dfc0ee"
-          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "557929f3d5089c3beceec5ad648e84cddcee453a"
-          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "81e62f18893ab40ef4f385b8255b1d9c6ef3bbec"
+          test "$(git rev-parse "$HEAD_REVISADO:Scripts.html")" = "1bbc30be1ae77619c263e7a763583843959d7966"
+          test "$(git rev-parse "$HEAD_REVISADO:Index.html")" = "153de8196fadfda4aaf42efe58181909fe43165e"
+          test "$(git rev-parse "$HEAD_REVISADO:tests/conecta-v276-home.js")" = "a4efc760872ace055440b02f67f09c4636ce66f0"
           test "$(git rev-parse "$HEAD_REVISADO:Styles.html")" = "f50fbb61bc8d5926dbf67238d29d6b0ca54f97f4"
           git diff --no-renames --binary "$BASE_REVISADA" "$HEAD_REVISADO" -- "${targets[@]}" > "$RUNNER_TEMP/conecta-menus-areas.patch"
           test -s "$RUNNER_TEMP/conecta-menus-areas.patch"
@@ -75,7 +76,7 @@ jobs:
           npm install --global @google/clasp
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           chmod 600 "$HOME/.clasprc.json"
-      - name: Conferir v277 e construir só o HTML aprovado — somente leitura
+      - name: Conferir v278 e construir só os HTML aprovados — somente leitura
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/conecta-head" "$RUNNER_TEMP/conecta-publicado" "$RUNNER_TEMP/conecta-base" "$RUNNER_TEMP/conecta-final"
@@ -105,12 +106,12 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/conecta-anterior.sha")" -eq 25
           cp -a . "$RUNNER_TEMP/conecta-final/"
           cd "$RUNNER_TEMP/conecta-final"
-          for f in Index.html; do
+          for f in Index.html Scripts.html; do
             git -C "$GITHUB_WORKSPACE" show "$HEAD_REVISADO:$f" > "$f"
           done
           node <<'NODE'
           const fs=require('fs'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto'),cp=require('child_process');
-          const expected=new Set(['Index.html']);
+          const expected=new Set(['Index.html','Scripts.html']);
           const before=process.env.RUNNER_TEMP+'/conecta-publicado';
           const list=d=>fs.readdirSync(d,{recursive:true}).filter(f=>f!=='.clasp.json'&&fs.statSync(path.join(d,f)).isFile()).sort();
           assert.deepEqual(list('.'),list(before));assert.equal(list('.').length,25);
@@ -119,7 +120,7 @@ jobs:
             assert.equal(a.equals(b),!expected.has(f),'Diff inesperado: '+f);
             if(expected.has(f))assert.ok(a.equals(cp.execFileSync('git',['-C',process.env.GITHUB_WORKSPACE,'show',process.env.HEAD_REVISADO+':'+f])),'Arquivo diferente da revisão: '+f);
           }
-          console.log('Somente Index.html alterado; outras 24 fontes idênticas, favoritos e ACL preservados.');
+          console.log('Somente Index.html e Scripts.html alterados; outras 23 fontes idênticas, favoritos e ACL preservados.');
           NODE
           find . -type f ! -name '.clasp.json' -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/conecta-final.sha"
           test "$(wc -l < "$RUNNER_TEMP/conecta-final.sha")" -eq 25
@@ -131,7 +132,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: conecta-menus-areas-backup-v277-${{ github.run_id }}
+          name: conecta-agenda-paineis-backup-v278-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/conecta-head/
             ${{ runner.temp }}/conecta-publicado/
@@ -163,6 +164,38 @@ jobs:
           cd "$RUNNER_TEMP/conecta-final"
           sha256sum -c "$RUNNER_TEMP/conecta-final.sha"
           find . -type f ! -name '.clasp.json' -printf '%P\n' | sort | cmp -s - "$RUNNER_TEMP/conecta-final-files"
+          # Rollback limitado ao próprio deploy se a verificação posterior falhar.
+          rollback_v278() {
+            local rc=$?
+            trap - EXIT
+            if [[ "$rc" -eq 0 ]]; then return 0; fi
+            set +e
+            cd "$RUNNER_TEMP/conecta-final" || exit "$rc"
+            local atual antigo novo
+            atual=$(clasp list-deployments | grep -F "$DEPLOYMENT @" || true)
+            antigo=$(cat "$RUNNER_TEMP/conecta-implantacao")
+            novo="- $DEPLOYMENT @$NOVA_VERSAO - GitHub $GITHUB_SHA"
+            if [[ "$atual" != "$antigo" && "$atual" != "$novo" ]]; then
+              echo 'Rollback automático bloqueado: implantação mudou por outro processo.'; exit "$rc"
+            fi
+            mkdir -p "$RUNNER_TEMP/conecta-rollback-recheck"
+            cp .clasp.json "$RUNNER_TEMP/conecta-rollback-recheck/"
+            cd "$RUNNER_TEMP/conecta-rollback-recheck" || exit "$rc"
+            clasp pull || exit "$rc"
+            if ! diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-final" >/dev/null && ! diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-publicado" >/dev/null; then
+              echo 'Rollback automático bloqueado: HEAD não corresponde a nenhum snapshot autorizado.'; exit "$rc"
+            fi
+            if [[ "$atual" == "$novo" ]]; then
+              clasp deploy --deploymentId "$DEPLOYMENT" --versionNumber "$VERSAO_PUBLICADA" --description "GitHub $BASE_REVISADA" || exit "$rc"
+            fi
+            cd "$RUNNER_TEMP/conecta-publicado" || exit "$rc"
+            sha256sum -c "$RUNNER_TEMP/conecta-anterior.sha" || exit "$rc"
+            clasp push --force || exit "$rc"
+            test "$(clasp list-deployments | grep -F "$DEPLOYMENT @")" = "$antigo" || exit "$rc"
+            echo 'Rollback da implantação para v278 confirmado; HEAD restaurado do backup autorizado.'
+            exit "$rc"
+          }
+          trap rollback_v278 EXIT
           clasp push --force
           mkdir "$RUNNER_TEMP/conecta-confirm-head"
           cp .clasp.json "$RUNNER_TEMP/conecta-confirm-head/"
@@ -189,4 +222,4 @@ jobs:
           clasp pull --versionNumber "$VERSION"
           diff -qr --exclude='.clasp.json' . "$RUNNER_TEMP/conecta-final"
           sha256sum -c "$RUNNER_TEMP/conecta-final.sha"
-          echo "Conecta navegação confirmada na versao $VERSION, mesma implantacao e 25 checksums conferidos. Nenhum dado real alterado."
+          echo "Conecta Agenda e dois painéis confirmados na versao $VERSION, mesma implantacao e 25 checksums conferidos. Nenhum dado real alterado."
