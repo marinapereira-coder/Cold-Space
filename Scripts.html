@@ -238,6 +238,7 @@ function bindEvents(){
 
 function startApp(data){
   try{
+    if(typeof conectaGoogleAgendaReset_==='function')conectaGoogleAgendaReset_();
     if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();
     if(typeof conectaResetDeliveryViewer_==='function')conectaResetDeliveryViewer_();
     APP_DATA=data||{};
@@ -248,7 +249,7 @@ function startApp(data){
     }
     CURRENT_ROLE=String((APP_DATA.user||{}).role||'').toLowerCase();
     AUTH_MODE=APP_DATA.authMode||AUTH_MODE||'corporate';
-    if(CURRENT_PAGE==='privateFavorites')showPage('home');
+    if(CURRENT_PAGE==='privateFavorites'||CURRENT_PAGE==='googleAgenda')showPage('home');
     document.getElementById('storeSignOutBtn').style.display=AUTH_MODE==='store'?'inline-flex':'none';
     if(AUTH_MODE!=='corporate')window.CONECTA_REPORT_ENTRY=null;
     if(!window.CONECTA_REPORT_ENTRY)document.getElementById('loading').style.display='none';
@@ -298,6 +299,7 @@ function startApp(data){
 function syncVerifiedPortalRole_(){
   google.script.run.withSuccessHandler(function(cap){
     if(!cap||!cap.active||!cap.role){
+      if(CURRENT_PAGE==='googleAgenda'||conectaVerifiedReportOpen_()){conectaGoogleAgendaReset_();conectaResetDeliveryViewer_();showPage('home');}
       if(CURRENT_PAGE==='deliveryTools'||CONECTA_OPS_EMBED_SELECTED){conectaResetDeliveryViewer_();showPage('home');}
       conectaPrivateReset_();if(CURRENT_PAGE==='privateFavorites')showPage('home');else if(CURRENT_PAGE==='home')renderConectaHomeCatalog_();
       cancelConectaReportEntry_();
@@ -305,6 +307,7 @@ function syncVerifiedPortalRole_(){
     }
     var verifiedRole=String(cap.role).toLowerCase();
     if(verifiedRole!==CURRENT_ROLE){
+      if(CURRENT_PAGE==='googleAgenda'||conectaVerifiedReportOpen_()){conectaGoogleAgendaReset_();conectaResetDeliveryViewer_();showPage('home');}
       CURRENT_ROLE=verifiedRole;
       if(APP_DATA&&APP_DATA.user)APP_DATA.user.role=verifiedRole;
       conectaPrivateReset_();if(CURRENT_PAGE==='privateFavorites')showPage('home');else if(CURRENT_PAGE==='home'){conectaPrivateCheckAccess_();renderConectaHomeCatalog_();}
@@ -349,7 +352,39 @@ function renderAllCore(){
   renderHome();renderAgenda();renderCampaignManagement();renderNotices();renderStores();renderNotifications();populateStoreFilters();renderStorePicker();
 }
 
+// Agenda pessoal: identidade corporativa autenticada e ACL nativa do Google; sem API ou OAuth.
+function conectaGoogleAgendaIdentity_(){
+ var user=APP_DATA&&APP_DATA.user||{};
+ var email=String(user.email||'').trim().toLowerCase();
+ return AUTH_MODE==='corporate'&&/^[^@\s]+@bdil\.com\.br$/.test(email)?email:'';
+}
+function conectaVerifiedReportOpen_(){
+ var key=String(CONECTA_DEPARTMENT_SELECTED||'');
+ return CURRENT_PAGE==='central'&&(/^(operacoes\|Experiência do Cliente\||financeiro\|Meio de Pagamento\|)/.test(key));
+}
+function conectaGoogleAgendaReset_(){
+ var host=document.getElementById('conectaGoogleAgendaHost');
+ if(host)host.replaceChildren();
+}
+function conectaRenderGoogleAgenda_(){
+ var email=conectaGoogleAgendaIdentity_(),host=document.getElementById('conectaGoogleAgendaHost');
+ if(!host)return false;
+ host.replaceChildren();
+ if(!email)return false;
+ var frame=document.createElement('iframe');frame.title='Minha Agenda Google';
+ frame.className='conecta-ops-embed-frame';frame.referrerPolicy='no-referrer';
+ // Exact Google Calendar embed format verified from the user's Settings > Integrate calendar.
+ frame.src='https://calendar.google.com/calendar/embed?src='+encodeURIComponent(email)+'&ctz=America%2FSao_Paulo';
+ frame.style.width='100%';frame.style.minHeight='66vh';frame.style.border='0';
+ var a=document.createElement('a');a.textContent='Abrir Google Agenda ↗';a.className='conecta-ops-embed-original';
+ a.href='https://calendar.google.com/calendar/u/0/r?authuser='+encodeURIComponent(email);a.target='_blank';a.rel='noopener noreferrer';
+ var p=document.createElement('p');p.textContent='A agenda usa sua sessão Google e mantém as permissões originais. Para editar ou se o quadro não carregar, abra a Agenda Google.';
+ host.append(a,p,frame);return true;
+}
+
 function showPage(page,departmentQuery){
+  if(page==='googleAgenda'&&!conectaGoogleAgendaIdentity_()){showToast('Agenda Google disponível apenas com seu login Bacio.');return;}
+  if(page!=='googleAgenda')conectaGoogleAgendaReset_();
   var department=centralDepartmentForPage_(page);
   if((department||page==='deliveryTools')&&!conectaOpsPanelsAllowed_(document.getElementById('sidebar'),AUTH_MODE,CURRENT_ROLE)){showToast('Painéis disponíveis para os perfis com acesso à Central de Operações.');return;}
   if(page==='privateFavorites'&&!conectaPrivateCanEnter_()){showToast('Área restrita às pessoas autorizadas.');return;}
@@ -398,6 +433,7 @@ function showPage(page,departmentQuery){
   if(page==='privateFavorites')conectaPrivateLoad_();
   if(page==='deliveryTools'){renderConectaDeliveryTools_();if(!CONECTA_DELIVERY_SELECTED)conectaSelectDeliveryTool_('promocoes');scheduleConectaDecorativeVisual_('delivery');}
   if(page==='lojas')renderStores();if(page==='agenda')renderAgenda();if(page==='cronograma'&&typeof renderConectaCronograma==='function')renderConectaCronograma();if(page==='comunicados')renderNotices();if(page==='central')renderCentralOperations();
+  if(page==='googleAgenda'){document.getElementById('topbarTitle').textContent='Minha Agenda';conectaRenderGoogleAgenda_();}
   window.scrollTo(0,0);
 }
 
@@ -706,7 +742,7 @@ function renderConectaHomeCatalog_(){
     '<div class="conecta-portal-group-grid">'+group[1].map(function(item){
      if(item[0]==='agenda'&&AUTH_MODE==='corporate'){
       var email=String((APP_DATA&&APP_DATA.user||{}).email||'').trim();
-      if(/^[^@\s]+@bdil\.com\.br$/i.test(email))return '<a class="conecta-module-tile conecta-google-agenda-tile" data-conecta-icon="calendar" href="https://calendar.google.com/calendar/u/0/r?authuser='+encodeURIComponent(email)+'" target="_blank" rel="noopener noreferrer"><strong>Agenda</strong><span aria-hidden="true">↗</span></a>';
+      if(/^[^@\s]+@bdil\.com\.br$/i.test(email))return '<button type="button" class="conecta-module-tile conecta-google-agenda-tile" data-conecta-icon="calendar" data-page="googleAgenda"><strong>Minha Agenda</strong><span aria-hidden="true">→</span></button>';
      }
      if(item[0]==='privateFavorites'){var title=document.getElementById('conectaPrivateShortcutsTitle'),mark=title&&title.querySelector('.conecta-heart-mark');if(!mark)return '';return '<button type="button" class="conecta-module-tile conecta-private-home-card" data-page="privateFavorites"><strong>'+mark.outerHTML+'Meus favoritos</strong><span aria-hidden="true">→</span></button>';}
      var featured=group[0]==='Operação'&&['painelCampanhas','campanhas'].indexOf(item[0])>=0; var primary=!!centralDepartmentForPage_(item[0])||item[0]==='deliveryTools';
@@ -3473,7 +3509,7 @@ function persistStoreSession_(){
   }else{STORE_REMEMBER_UNTIL=0;localStorage.removeItem(STORE_REMEMBER_KEY);}
  }catch(e){STORE_REMEMBER_UNTIL=0;showToast('Não foi possível manter conectado neste navegador. A sessão atual continua disponível.');}
 }
-function signOutStore(){
+function signOutStore(){if(typeof conectaGoogleAgendaReset_==='function')conectaGoogleAgendaReset_();
  clearStoreSession();sessionStorage.removeItem('bacio_force_password_login');
  document.getElementById('storeLoginPassword').value='';
  document.getElementById('storeRememberMe').checked=false;
@@ -3495,7 +3531,7 @@ function handleEntryState(state){
     google.script.run.withSuccessHandler(function(data){AUTH_MODE='store';data.authMode='store';if((data.user||{}).forcePasswordChange){showStorePasswordChange();}else{startApp(data);}}).withFailureHandler(function(){tryStoreRefreshOrLogin();}).getStoreBootstrap(STORE_ACCESS_TOKEN);
   }else if(STORE_REFRESH_TOKEN)tryStoreRefreshOrLogin();else showStoreLogin();
 }
-function switchProfileLogin(){
+function switchProfileLogin(){if(typeof conectaGoogleAgendaReset_==='function')conectaGoogleAgendaReset_();
  sessionStorage.setItem('bacio_force_password_login','1');
  clearStoreSession();
  AUTH_MODE='store';showStoreLogin();
@@ -3505,8 +3541,8 @@ function backToCorporateSession(){
  clearStoreSession();
  google.script.run.withSuccessHandler(function(data){AUTH_MODE='corporate';startApp(data);}).withFailureHandler(serverError).getBootstrapData();
 }
-function showStoreLogin(){if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();if(typeof conectaResetDeliveryViewer_==='function')conectaResetDeliveryViewer_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
-function showStorePasswordChange(){if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();if(typeof conectaResetDeliveryViewer_==='function')conectaResetDeliveryViewer_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
+function showStoreLogin(){if(typeof conectaGoogleAgendaReset_==='function')conectaGoogleAgendaReset_();if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();if(typeof conectaResetDeliveryViewer_==='function')conectaResetDeliveryViewer_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='block';document.getElementById('passwordChangeBox').style.display='none';document.getElementById('storeLoginMessage').textContent='';}
+function showStorePasswordChange(){if(typeof conectaGoogleAgendaReset_==='function')conectaGoogleAgendaReset_();if(typeof conectaPrivateReset_==='function')conectaPrivateReset_();visitasReset_();if(typeof conectaResetDeliveryViewer_==='function')conectaResetDeliveryViewer_();document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';document.getElementById('loginBox').style.display='none';document.getElementById('passwordChangeBox').style.display='block';}
 function doStoreLogin(){var email=document.getElementById('storeLoginEmail').value.trim(),password=document.getElementById('storeLoginPassword').value;setBusy('storeLoginBtn',true,'Entrando...');document.getElementById('storeLoginMessage').textContent='';google.script.run.withSuccessHandler(function(result){setBusy('storeLoginBtn',false,'Entrar');STORE_REMEMBER_UNTIL=document.getElementById('storeRememberMe').checked?Date.now()+30*86400000:0;document.getElementById('storeLoginPassword').value='';STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||'';persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');AUTH_MODE='store';var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(e){setBusy('storeLoginBtn',false,'Entrar');document.getElementById('storeLoginMessage').textContent=e&&e.message?e.message:String(e);}).storeLogin(email,password);}
 function doStorePasswordChange(){var a=document.getElementById('storeNewPassword').value,b=document.getElementById('storeNewPassword2').value;if(a.length<8){showToast('A senha deve ter pelo menos 8 caracteres.');return;}if(a!==b){showToast('As senhas não são iguais.');return;}setBusy('storeChangePasswordBtn',true,'Salvando...');google.script.run.withSuccessHandler(function(){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');showToast('Senha alterada.');google.script.run.withSuccessHandler(function(data){data.authMode='store';startApp(data);}).withFailureHandler(serverError).getStoreBootstrap(STORE_ACCESS_TOKEN);}).withFailureHandler(function(e){setBusy('storeChangePasswordBtn',false,'Salvar nova senha');serverError(e);}).storeChangePassword(STORE_ACCESS_TOKEN,a);}
 function tryStoreRefreshOrLogin(){if(!STORE_REFRESH_TOKEN){clearStoreSession();showStoreLogin();return;}google.script.run.withSuccessHandler(function(result){STORE_ACCESS_TOKEN=result.accessToken||'';STORE_REFRESH_TOKEN=result.refreshToken||STORE_REFRESH_TOKEN;persistStoreSession_();sessionStorage.setItem('bacio_force_password_login','1');var data=result.bootstrap||{};data.authMode='store';if((data.user||{}).forcePasswordChange)showStorePasswordChange();else startApp(data);}).withFailureHandler(function(){clearStoreSession();showStoreLogin();}).storeRefreshSession(STORE_REFRESH_TOKEN);}
@@ -4636,6 +4672,17 @@ function conectaSelectDepartmentTool_(index){
   var frame=document.createElement('iframe');frame.className='conecta-ops-embed-frame';frame.title=item.name;frame.referrerPolicy='no-referrer';frame.src=item.url;viewer.append(head,note,frame);return true;
  }
  if(item.name==='Vendas'&&item.department==='operacoes'&&item.url===conectaApprovedEmbed_('vendas')&&conectaSelectOpsEmbed_('vendas'))return true;
+ // Only provider-generated, canonical, independently verified embed; exact source card.
+ var officialEmbed='';
+ if(item.name==='Experiência do Cliente'&&item.department==='operacoes'&&item.url==='https://datastudio.google.com/u/0/reporting/7f07f42e-ecf5-4555-8b58-382be15e700b/page/b8yiC')officialEmbed='https://datastudio.google.com/embed/reporting/7f07f42e-ecf5-4555-8b58-382be15e700b/page/p_rk0gt8cx2d';
+ if(item.name==='Meio de Pagamento'&&item.department==='financeiro'&&item.url==='https://lookerstudio.google.com/s/lzIcXi-iRds')officialEmbed='https://datastudio.google.com/embed/reporting/ef9606a6-25fb-47c0-af9c-a70ee23c10d0/page/p_kpgfmf21jd';
+ if(officialEmbed){
+  var head=document.createElement('header');head.className='conecta-department-viewer-head';
+  var name=document.createElement('h3');name.textContent=item.name;
+  var original=document.createElement('a');original.className='conecta-ops-embed-original';original.textContent='Abrir original ↗';original.href=item.url;original.target='_blank';original.rel='noopener noreferrer';head.append(name,original);
+  var note=document.createElement('p');note.textContent='Fonte oficial. Entre com sua conta autorizada; use Abrir original se o quadro não carregar.';
+  var frame=document.createElement('iframe');frame.className='conecta-ops-embed-frame';frame.title=item.name;frame.referrerPolicy='no-referrer';frame.src=officialEmbed;frame.setAttribute('sandbox','allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');frame.allowFullscreen=true;viewer.append(head,note,frame);return true;
+ }
  var h=document.createElement('header');h.className='conecta-department-viewer-head';
  var copy=document.createElement('div'),title=document.createElement('h3'),desc=document.createElement('p');
  title.textContent=item.name;desc.textContent=[item.group,item.type].filter(Boolean).join(' · ');copy.append(title,desc);h.append(copy);viewer.append(h);
